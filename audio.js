@@ -674,7 +674,7 @@ const REC = {
 function zoneSongOf(id) {
   const G = typeof window !== 'undefined' && window.__g, F = (G && G.S && G.S.flags) || {};
   return ({ village: F.ch6 && !F.ch7 ? 'winter' : F.ch5 && !F.fest0 ? 'festival' : F.ch3 && !F.ch3boss ? 'moonless' : 'village', inkvale: 'inkvale', echoes: 'inkvale', kseal: 'inkvale', mistwood: 'forest', rooftops: 'hero', peak: 'peak', pass: 'frost', cliffs: 'cliffs', summit: 'cliffs',
-    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami' })[id] || null;
+    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'cliffs', cloudroof: 'cliffs' })[id] || null;
 }
 function trackFetch(T) {
   if (T.state !== 'idle' || typeof fetch === 'undefined') return;

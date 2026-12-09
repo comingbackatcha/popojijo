@@ -1565,6 +1565,14 @@ function sasanami(F) {
   Z.exits.push({ x0: -22, z0: 30.4, x1: -16, z1: 31.4, to: 'heronlake', at: [0, -17.2, 0], flag: 'c8hush' });
   // three grey patches where Nanashi passed: the game draws the grey and the lantern post in each
   Z.c8patch = [{ k: 'A', x: 9.6, z: 2.6 }, { k: 'B', x: -0.6, z: 13.4 }, { k: 'C', x: -15, z: -5 }];
+  // Chapter 9: the floating tea house's anchor rope, caught on the south end of the west bank, and the tea house far overhead
+  if (F && F.ch9) {
+    B.add(G.cyl(8), '#b89a68', -12.5, 30, -43, 0.11, 66, 0.11, -0.47, 0, 0); B.box('#4a4644', -12.5, 0.2, -28.4, 1.2, 0.4, 0.5); B.box('#4a4644', -12.5, 0.3, -28.4, 0.2, 0.6, 1.4);
+    for (const s of [-1, 1]) B.add(G.torus(0.08, 12), '#5a5654', -12.5 + s * 0.55, 0.5, -28.4, 0.32, 0.32, 0.32, Math.PI / 2, 0, 0);
+    S.push(circ(-12.5, -28.4, 0.6, 1)); if (!F.c9land) farTeaHouse(B, -12.5, 58, -58, 2.2);
+    Z.exits.push({ x0: -14.2, z0: -29.2, x1: -10.8, z1: -27.1, to: 'teahouse', at: [0, -27.4, 0] });
+    Z.signs.push({ x: -10.4, z: -26.6, yaw: Math.PI, text: 'A thick rope hangs down out of the sky. Someone has tied a tag to it: Kumo no Chaya, tea house. Climb up for tea!' });
+  }
   Z.npcs.push({ id: 'nagi', kind: 'nagi', name: 'Nagi', x: 8.2, z: 1.6, yaw: -Math.PI / 2 });
   Z.enemies.push(['wisp', -12.5, -7.5], ['wisp', -17.5, -2.5], ['wisp', -15, -8.8]);
   // far away: the mountains Popo crossed, and the evening haze over the river
@@ -1620,4 +1628,141 @@ function heronlake(F) {
   return Z;
 }
 
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake };
+/* ===================== Chapter 9: Kumo no Chaya, the tea house in the clouds ===================== */
+// a round wooden deck on a puff of cloud: planks on top, white cloud billowing underneath and round the rim
+function cloudDeck(B, x, z, r, R) {
+  B.cyl('#6a4a34', x, -0.2, z, r + 0.12, 0.34, 40); B.cyl('#a8805a', x, -0.01, z, r, 0.04, 40);
+  for (let k = 1; k < 6; k++) B.cyl(k % 2 ? '#9a7450' : '#a8805a', x, 0.0 + k * 0.0004, z, r * (1 - k * 0.16), 0.012, 36);
+  // the big puff under the deck stays below the boards, so it never bulges up through the floor
+  B.sph('#f4f2f6', x, -0.42 - r * 0.42, z, r * 1.02, r * 0.42, 16);
+  // small puffs hug the rim from outside, a little below the boards
+  for (let i = 0; i < Math.round(r * 3.2); i++) { const a = R() * 6.283, s = 0.9 + R() * 1.4, d = r + s * 0.55 + R() * 0.35 * s; B.sph(i % 3 ? '#f8f6fa' : '#ece8f2', x + Math.cos(a) * d, -0.55 - R() * 1.1, z + Math.sin(a) * d, s, s * 0.7, 10); }
+}
+// a steam vent sunk in the deck: an iron ring and grate over a boiling kettle below
+function steamVent(B, x, z) {
+  B.cyl('#3a3634', x, 0.03, z, 0.72, 0.06, 20); B.cyl('#2a2624', x, 0.05, z, 0.56, 0.05, 20);
+  for (let i = -2; i <= 2; i++) { B.box('#4a4644', x + i * 0.2, 0.08, z, 0.05, 0.03, 1.0 - Math.abs(i) * 0.18); B.box('#4a4644', x, 0.081, z + i * 0.2, 1.0 - Math.abs(i) * 0.18, 0.03, 0.05); }
+}
+// the floating tea house as seen from far below: a little roofed house on a puff of cloud
+function farTeaHouse(B, x, y, z, s) {
+  B.sph('#f6f4f8', x, y - 1.2 * s, z, 4.2 * s, 1.6 * s, 14); for (const [dx, dz, r] of [[-3, 1, 2.2], [3.2, -0.6, 2.4], [0.6, 2.8, 2], [-1.4, -2.6, 2.1]]) B.sph('#eeeaf2', x + dx * s, y - 1 * s, z + dz * s, r * s, r * s * 0.7, 10);
+  B.box('#efe4cc', x, y + 0.9 * s, z, 3.6 * s, 1.8 * s, 2.6 * s); B.cone('#5a3a32', x, y + 2.4 * s, z, 3.0 * s, 1.4 * s, 4, Math.PI / 4);
+  B.box('#ffd98a', x, y + 1.0 * s, z + 1.32 * s, 1.2 * s, 0.6 * s, 0.05 * s, 0, { emissive: '#d9822b' });
+}
+function teahouse(F) {
+  const landed = !!(F && F.c9land);
+  const Z = {
+    id: 'teahouse', name: 'Kumo no Chaya', jp: '雲の茶屋', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    noLeapHint: 'The sky between the decks is too wide to dash across. Look for a steam vent!',
+    sky: landed ? { top: '#3a5aa8', mid: '#a8c8e8', bot: '#f4e8d0', fog: '#dce4ee', near: 50, far: 220 } : { top: '#2f5cb0', mid: '#93bfee', bot: '#fff1dc', fog: '#e6eef8', near: 55, far: 240 },
+    light: { sky: '#fff4e4', ground: '#9aa0b8', hemi: 1.2, sun: '#fff0d0', sunI: 1.45, dir: [0.45, 0.55, -0.6] },
+    floors: [{ t: 'c', x: 0, z: -24, r: 5.5 }, rect(-1.4, -30.4, 1.4, -26), rect(-1.4, -19.4, 1.4, -15.2), { t: 'c', x: 0, z: -8, r: 8 },
+      { t: 'c', x: 20, z: -6, r: 6 }, { t: 'c', x: -20, z: -2, r: 6 }, { t: 'c', x: 0, z: 13, r: 4.5 }, rect(-1.4, 16, 1.4, 18.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -27.4, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(9090), lights = [];
+  // the decks: the landing, the tea room, the kettle kitchen, the chime tower and the little roof stair
+  cloudDeck(B, 0, -24, 5.5, R); cloudDeck(B, 0, -8, 8, R); cloudDeck(B, 20, -6, 6, R); cloudDeck(B, -20, -2, 6, R); cloudDeck(B, 0, 13, 4.5, R);
+  // the anchor rope: tied to a great bollard at the landing, running down through the clouds to the Lantern Road
+  B.box('#8a6a4a', 0, -0.06, -28.2, 2.8, 0.12, 4.4); B.cyl('#4a3426', 0, 0.6, -29.6, 0.42, 1.2, 10); B.cyl('#3a2a20', 0, 1.25, -29.6, 0.5, 0.12, 10);
+  B.add(G.cyl(8), '#b89a68', 0, -10, -31.6, 0.13, 21, 0.13, -0.2, 0, 0); B.add(G.torus(0.1, 16), '#b89a68', 0, 0.75, -29.6, 0.5, 0.5, 0.5, Math.PI / 2, 0, 0);
+  S.push(circ(0, -29.6, 0.5, 2));
+  Z.exits.push({ x0: -1.4, z0: -31, x1: 1.4, z1: -30.2, to: 'sasanami', at: [-12.5, -26.4, 0] });
+  for (const x of [-2.6, 2.6]) { stoneLantern(B, x, -21.2, lights, 0.85); S.push(circ(x, -21.2, 0.34, 2)); }
+  // a little arched bridge to the tea room deck
+  B.box('#9a6a44', 0, 0.02, -17.3, 2.8, 0.1, 4.4);
+  for (const sd of [-1, 1]) { B.box('#b8322a', sd * 1.45, 0.85, -17.3, 0.1, 0.1, 4.4); for (let z = -19.3; z <= -15.3; z += 1) B.box('#b8322a', sd * 1.45, 0.45, z, 0.1, 0.9, 0.1); S.push(box(sd * 1.5, -17.3, 0.1, 2.1, 1)); }
+  // the tea room: an open pavilion on posts, low tables and cushions, paper lanterns under the eaves
+  for (const [x, z] of [[-4.2, -12], [4.2, -12], [-4.2, -4], [4.2, -4]]) { B.cyl('#5a3a2a', x, 1.7, z, 0.16, 3.4, 8); S.push(circ(x, z, 0.24, 4)); }
+  B.box('#5a3a2a', 0, 3.45, -12, 8.8, 0.18, 0.2); B.box('#5a3a2a', 0, 3.45, -4, 8.8, 0.18, 0.2); B.box('#5a3a2a', -4.2, 3.45, -8, 0.2, 0.18, 8.2); B.box('#5a3a2a', 4.2, 3.45, -8, 0.2, 0.18, 8.2);
+  B.cone('#7a3a3a', 0, 4.5, -8, 7.4, 2.0, 4, Math.PI / 4);
+  // keep the camera out from under the tea room roof: it pulls in below the eaves instead
+  CAMOCC.push({ x: 0, z: -8, hw: 5.3, hd: 5.3, y0: 3.4, h: 6.4 }); B.cone('#8a4a44', 0, 5.6, -8, 1.2, 0.8, 4, Math.PI / 4);
+  for (const [x, z] of [[1.6, -6.4], [-1.8, -11.2]]) { B.box('#4a3020', x, 0.32, z, 1.4, 0.08, 0.9); for (const sx of [-0.55, 0.55]) for (const sz of [-0.32, 0.32]) B.box('#3a2418', x + sx, 0.15, z + sz, 0.08, 0.3, 0.08); S.push(box(x, z, 0.72, 0.48, 0.5));
+    B.cyl('#e8e2d4', x, 0.4, z, 0.12, 0.12, 10); for (const [cx, cz] of [[0, 0.95], [0, -0.95]]) B.box('#c86a6a', x + cx, 0.08, z + cz, 0.7, 0.12, 0.6); }
+  // the kettle kitchen: a little cookhouse, a stack of tea bowls, and a woodpile
+  house(B, 23.4, -6, 5, 3.6, -Math.PI / 2, { roof: '#5a3a32', h: 2.6 }); S.push(box(23.4, -6, 1.95, 2.65, 5));
+  for (let i = 0; i < 5; i++) B.cyl('#e8e2d4', 20.4 + (i % 3) * 0.3, 0.1 + Math.floor(i / 3) * 0.16, -9.4, 0.14, 0.12, 10);
+  B.box('#7a5a3a', 17.6, 0.35, -2.2, 1.2, 0.7, 0.8); S.push(box(17.6, -2.2, 0.62, 0.42, 0.8));
+  // the chime tower: three storeys of red pillars and swept roofs, with chimes ringing in the eaves
+  for (let k = 0; k < 3; k++) { const y = k * 2.4, w = 2.8 - k * 0.5; B.box(k === 0 ? '#efe4cc' : '#b8322a', -22.4, 1.1 + y, 1.6, w, 2.2, w); B.cone('#3e3a52', -22.4, 2.55 + y, 1.6, w * 0.95 + 0.6, 0.9, 4, Math.PI / 4);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.sph('#d8c890', -22.4 + sx * (w / 2 + 0.25), 2.05 + y, 1.6 + sz * (w / 2 + 0.25), 0.1, 0.12, 6); }
+  B.cone('#d8a83a', -22.4, 8.2, 1.6, 0.18, 1.2, 6); S.push(box(-22.4, 1.6, 1.5, 1.5, 9));
+  // three grey patches where Nanashi passed: the game draws the grey and the lantern post in each
+  Z.c9patch = [{ k: 'A', x: -2.0, z: -8.6 }, { k: 'B', x: 19.2, z: -2.6 }, { k: 'C', x: -18.4, z: -4.8 }];
+  // paper lanterns on poles round the decks, grey until the tea house remembers its song
+  Z.c9lamps = [];
+  const pole = (x, z, g) => { B.cyl('#4a3426', x, 1.2, z, 0.07, 2.4, 6); B.box('#4a3426', x, 2.35, z, 0.7, 0.07, 0.07); S.push(circ(x, z, 0.18, 3)); Z.c9lamps.push([x + 0.28, 1.95, z, g], [x - 0.28, 1.95, z, g]); };
+  for (const [x, z] of [[-5.6, -13.4], [5.6, -13.4], [-6.4, -3.4], [6.4, -3.4]]) pole(x, z, 0);
+  for (const [x, z] of [[17.2, -10.2], [24.4, -1.2]]) pole(x, z, 1);
+  for (const [x, z] of [[-24.6, -4.4], [-16.4, 2.6]]) pole(x, z, 2);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; Z.c9lamps.push([Math.sin(a) * 3.2, 3.15, -8 + Math.cos(a) * 3.2, 0]); }
+  // the steam vents: each one throws Popo across the sky to the deck its gold arrow points at
+  Z.c9vents = [{ x: 6.4, z: -8, lx: 15.8, lz: -6.4 }, { x: 15.0, z: -8.6, lx: 4.6, lz: -6.0 }, { x: -6.4, z: -8, lx: -16.0, lz: -2.6 }, { x: -15.2, z: 0.6, lx: -4.6, lz: -6.0 },
+    { x: 0, z: -1.2, lx: 0, lz: 11.2, need: 'c9hush' }, { x: 2.8, z: 14.6, lx: 2.6, lz: -2.6 }];
+  for (const v of Z.c9vents) steamVent(B, v.x, v.z);
+  // the roof stair: a red gate and steps up into the clouds to the Chime Roof
+  torii(B, 0, 16.4, 0, 0.9); S.push(circ(-1.37, 16.4, 0.24, 4), circ(1.37, 16.4, 0.24, 4));
+  for (let i = 0; i < 8; i++) B.box('#bdb6a8', 0, 0.12 + i * 0.36, 18.9 + i * 0.6, 2.8, 0.3, 0.62);
+  Z.exits.push({ x0: -1.4, z0: 17.8, x1: 1.4, z1: 18.6, to: 'cloudroof', at: [0, -17.6, 0], flag: 'c9hush' });
+  for (const x of [-2.6, 2.6]) { stoneLantern(B, x, 12.6, lights, 0.8); S.push(circ(x, 12.6, 0.32, 2)); }
+  Z.npcs.push({ id: 'kiri', kind: 'kiri', name: 'Kiri', x: 2.6, z: -9.6, yaw: -Math.PI / 2 });
+  Z.enemies.push(['crow', 18.2, -8.4], ['crow', 21.6, -1.2], ['wisp', -21.6, -5.2], ['wisp', -16.8, -1.4], ['wisp', -19.6, -6.6]);
+  Z.signs.push({ x: 2.6, z: -27.8, yaw: Math.PI, text: 'Kumo no Chaya. Tea for travellers, high above the Lantern Road. Please mind the edge.' },
+    { x: 6.8, z: -10.4, yaw: -Math.PI / 2, text: 'East: the kettle kitchen. West: the chime tower. (The kettles do the carrying. Just step on.)' });
+  // the sky: a sea of clouds far below, more clouds drifting past, and far mountain tops poking through
+  for (let i = 0; i < 240; i++) { const a = R() * 6.283, d = 12 + Math.sqrt(R()) * 200, x = Math.cos(a) * d, z = Math.sin(a) * d, r = 9 + R() * 16; B.sph(i % 3 ? '#f6f4f8' : '#fbeee2', x, (landed ? -26 : -30) - R() * 6, z, r, r * (0.35 + R() * 0.2), 10); }
+  for (let i = 0; i < 30; i++) { const a = R() * 6.283, d = 60 + R() * 110, r = 6 + R() * 10; B.sph('#f8f6fa', Math.cos(a) * d, -4 + R() * 26, Math.sin(a) * d, r, r * 0.45, 10); }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, d = 150 + R() * 40; farPeak(B, Math.cos(a) * d, -40, Math.sin(a) * d, 20 + R() * 12, 50 + R() * 26, 990 + k, '#5a6488', '#f2f4fa', '#c8d4ea', 0.5); }
+  if (landed) {
+    // set down at last on the windy cliffs: a green clifftop just under the clouds
+    B.add(new THREE.PlaneGeometry(400, 400, 1, 1), '#6f9a5e', 0, -6, 0, 1, 1, 1, -Math.PI / 2, 0, 0);
+    for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = 30 + R() * 60; B.add(G.cone(7), '#8a8478', Math.cos(a) * d, -6 + 2, Math.sin(a) * d, 2 + R() * 3, 4 + R() * 6, 2 + R() * 3, 0, R() * 3, 0); }
+  }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Chime Roof: the tea house's round roof garden, three wind chimes on red frames, and the Grey Kettle boiling over in the middle. */
+function cloudroof(F) {
+  const landed = !!(F && F.c9land);
+  const Z = {
+    id: 'cloudroof', name: 'The Chime Roof', jp: '風鈴の屋根', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    noLeapHint: 'The sky is too wide to dash across.',
+    sky: { top: '#2a4ea4', mid: '#8ab6ea', bot: '#ffe8d4', fog: '#e4ecf8', near: 55, far: 240 },
+    light: { sky: '#fff2e0', ground: '#9aa0b8', hemi: 1.2, sun: '#ffecd0', sunI: 1.5, dir: [-0.4, 0.5, 0.6] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 10 }, rect(-1.5, -17, 1.5, -9.6), rect(-4, -20.5, 4, -16.5)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -17.6, 0], arena: { x: 0, z: 0, r: 9.5 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(9191), lights = [];
+  cloudDeck(B, 0, 0, 10, R); cloudDeck(B, 0, -18.5, 4.2, R);
+  // the roof garden: a ring of grey-green tiles and a tea-stone circle in the middle
+  B.cyl('#7a8a7a', 0, 0.025, 0, 9.4, 0.01, 48); B.cyl('#a8805a', 0, 0.03, 0, 8.2, 0.01, 48); B.cyl('#d8ccb4', 0, 0.035, 0, 3, 0.01, 36);
+  for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; B.sph('#7a7468', Math.sin(a) * 9.7, 0.15, Math.cos(a) * 9.7, 0.32, 0.22, 6); }
+  // the walk in from the roof stair
+  B.box('#9a6a44', 0, -0.04, -13.3, 3, 0.14, 7.4); for (let z = -16.6; z <= -9.8; z += 0.7) B.box('#7e5638', 0, 0.04, z, 3, 0.02, 0.06);
+  torii(B, 0, -16.8, 0, 0.95); S.push(circ(-1.52, -16.8, 0.25, 4), circ(1.52, -16.8, 0.25, 4));
+  Z.exits.push({ x0: -4, z0: -21, x1: 4, z1: -20.2, to: 'teahouse', at: [0, 15.4, Math.PI] });
+  Z.gates.push({ flag: 'fighting', invert: true, x: 0, z: -10.3, hw: 1.6, hd: 0.4, h: 2.6, style: 'seal' });
+  // three wind chimes on red frames round the rim: the game hangs the chimes themselves
+  Z.c9chimes = [];
+  for (const [k, a] of [[0, 2.3], [1, -0.35], [2, -2.3]]) {
+    const x = Math.sin(a) * 8.4, z = Math.cos(a) * 8.4, ry = a + Math.PI / 2;
+    for (const s of [-1, 1]) { const px = x + Math.sin(ry) * s * 0.9, pz = z + Math.cos(ry) * s * 0.9; B.cyl('#b8322a', px, 1.6, pz, 0.1, 3.2, 8); S.push(circ(px, pz, 0.18, 4)); }
+    B.box('#3a2a22', x, 3.25, z, 2.2, 0.14, 0.18, ry); B.box('#b8322a', x, 3.4, z, 2.4, 0.1, 0.24, ry);
+    Z.c9chimes.push({ k, x, z, y: 3.15 });
+  }
+  // three steam vents in the roof: they only boil while the Grey Kettle is dizzy
+  Z.c9bvents = [{ x: 6.4, z: 0.4 }, { x: -6.4, z: 0.4 }, { x: 0, z: 6.6 }];
+  for (const v of Z.c9bvents) steamVent(B, v.x, v.z);
+  for (const x of [-2.8, 2.8]) { stoneLantern(B, x, -18.6, lights, 0.85); S.push(circ(x, -18.6, 0.34, 2)); }
+  for (let i = 0; i < 240; i++) { const a = R() * 6.283, d = 14 + Math.sqrt(R()) * 200, x = Math.cos(a) * d, z = Math.sin(a) * d, r = 9 + R() * 16; B.sph(i % 3 ? '#f6f4f8' : '#fbeee2', x, (landed ? -26 : -32) - R() * 6, z, r, r * (0.35 + R() * 0.2), 10); }
+  for (let i = 0; i < 30; i++) { const a = R() * 6.283, d = 60 + R() * 110, r = 6 + R() * 10; B.sph('#f8f6fa', Math.cos(a) * d, -2 + R() * 26, Math.sin(a) * d, r, r * 0.45, 10); }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, d = 150 + R() * 40; farPeak(B, Math.cos(a) * d, -40, Math.sin(a) * d, 20 + R() * 12, 50 + R() * 26, 995 + k, '#5a6488', '#f2f4fa', '#c8d4ea', 0.5); }
+  if (landed) B.add(new THREE.PlaneGeometry(400, 400, 1, 1), '#6f9a5e', 0, -8, 0, 1, 1, 1, -Math.PI / 2, 0, 0);
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof };

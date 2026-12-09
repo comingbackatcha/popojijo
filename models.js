@@ -145,7 +145,8 @@ export function makeVillager(kind) {
     ume: { owl: true },
     kazane: { fur: '#d9773a', fur2: '#f4eee4', robe: '#f2ead8', robe2: '#b8322a', ear: 'point', h: 1.05, foxTail: true, shrineBell: true },
     tsuru: { crane: true },
-    nagi: { fur: '#8a5a3a', fur2: '#e6c8a0', robe: '#3e6a86', robe2: '#2a4a62', ear: 'round', h: 0.92, hat: '#c8a870', otterTail: true, pole: true }
+    nagi: { fur: '#8a5a3a', fur2: '#e6c8a0', robe: '#3e6a86', robe2: '#2a4a62', ear: 'round', h: 0.92, hat: '#c8a870', otterTail: true, pole: true },
+    kiri: { fur: '#9a8268', fur2: '#e8dcc8', robe: '#8a4a6a', robe2: '#5e3048', ear: 'round', h: 0.88, wide: 1.18, apron: true, tanuki: true }
   }[kind];
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const S = G.sph(14), S8 = G.sph(9);
@@ -189,6 +190,11 @@ export function makeVillager(kind) {
   if (P.shrineBell) body.add(part(G.cyl(6), mat('#b8322a'), -0.4, 0.62 * h, 0.12, 0.025, 1.3 * h, 0.025), part(S8, mat('#e0b048', { metalness: 0.6, roughness: 0.3 }), -0.4, 1.3 * h, 0.12, 0.08));
   if (P.hat) { head.add(part(G.cone(16), mat(P.hat), 0, 0.3, 0, 0.5, 0.26, 0.5), part(G.cyl(16), mat('#8a6a3a'), 0, 0.18, 0, 0.5, 0.025, 0.5), part(G.torus(0.1, 20), mat('#b8322a'), 0, 0.2, 0, 0.27, 0.27, 0.3, Math.PI / 2)); }
   if (P.otterTail) { for (let i = 0; i < 4; i++) body.add(part(S8, fur, 0, 0.12 * h + i * 0.02, -0.34 - i * 0.16, 0.14 - i * 0.025, 0.1 - i * 0.015, 0.14)); add(head, part(S8, fur2, -0.07, -0.06, 0.25, 0.08, 0.06, 0.05), part(S8, fur2, 0.07, -0.06, 0.25, 0.08, 0.06, 0.05)); }
+  if (P.tanuki) { // a tanuki's dark eye mask and a round, ringed tail
+    const dk = mat('#3a2e28'); for (const s of [-1, 1]) head.add(part(S8, dk, s * 0.11, 0.025, 0.226, 0.1, 0.075, 0.04, 0, 0, s * 0.35));
+    for (const s of [-1, 1]) head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), s * 0.1, 0.045, 0.27, 0.016));
+    for (let i = 0; i < 4; i++) body.add(part(S8, i % 2 ? dk : fur, 0, 0.2 * h + i * 0.03, -0.36 - i * 0.12, 0.17 - i * 0.012, 0.17 - i * 0.012, 0.11));
+    body.add(part(G.cyl(10), mat('#c8b090'), -0.36 * w, 0.5 * h, 0.2, 0.2, 0.03, 0.2), part(G.cyl(8), mat('#f4efe4'), -0.36 * w, 0.56 * h, 0.2, 0.06, 0.07, 0.06)); }
   if (P.pole) body.add(part(G.cyl(6), mat('#8a6a42'), 0.42, 1.0 * h, 0.14, 0.03, 2.6 * h, 0.03, 0.08));
   if (P.spear) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.42, 0.8 * h, 0.1, 0.03, 1.9 * h, 0.03), part(G.cone(4), mat('#c8d0da'), 0.42, 1.8 * h, 0.1, 0.06, 0.25, 0.04));
   root.add(blobShadow(0.5 * w));
@@ -1028,4 +1034,64 @@ export function makeQuietPost() {
   add(lan, part(G.sph(12), paper, 0, 0, 0, 0.24, 0.3, 0.24), part(G.cyl(10), rim, 0, 0.29, 0, 0.1, 0.05, 0.1), part(G.cyl(10), rim, 0, -0.29, 0, 0.1, 0.05, 0.1));
   const h = halo('#ffb060', 3.0, 0); lan.add(h);
   root.add(blobShadow(0.5)); root.userData = { paper, halo: h, lan, r: 0.4 }; return root;
+}
+
+/* ============ Chapter 9 ============ */
+// the Grey Kettle: a great iron kettle spirit, grey and cold-hearted, puffing Nanashi's quiet steam
+export function makeKettle() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const iron = own('#5e5a58', { roughness: 0.55, metalness: 0.35 }), iron2 = own('#44403e', { roughness: 0.6, metalness: 0.3 }), rust = own('#7a5a48', { roughness: 0.8 });
+  // three stubby feet and the round pot body, with a band of raised studs like an old tea kettle
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.5; body.add(part(G.cyl(8), iron2, Math.sin(a) * 1.1, 0.25, Math.cos(a) * 1.1, 0.24, 0.5, 0.24)); }
+  const pot = part(G.sph(22), iron, 0, 1.65, 0, 1.85, 1.35, 1.85); body.add(pot);
+  body.add(part(G.cyl(28), iron2, 0, 1.7, 0, 1.9, 0.16, 1.9), part(G.cyl(24), iron2, 0, 2.85, 0, 0.95, 0.2, 0.95));
+  for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; body.add(part(G.sph(6), rust, Math.sin(a) * 1.68, 2.25, Math.cos(a) * 1.68, 0.11)); }
+  // the spout curls out of the front, where the grey steam spills
+  const spout = new THREE.Group(); spout.position.set(0, 1.5, 1.6); body.add(spout);
+  spout.add(part(G.cyl(10), iron, 0, 0.35, 0.35, 0.28, 1.1, 0.28, 0.75), part(G.cyl(10), iron2, 0, 0.78, 0.82, 0.24, 0.1, 0.24, 0.75));
+  const tip = new THREE.Object3D(); tip.position.set(0, 0.82, 0.88); spout.add(tip);
+  // the handle arches over the top
+  const handle = part(G.torus(0.06, 20), iron2, 0, 3.0, 0, 1.15, 1.0, 1.0, 0, Math.PI / 2, 0); body.add(handle);
+  // the lid: it rattles, it pops, and a Steam Leap can land right on it
+  const lid = new THREE.Group(); lid.position.set(0, 2.95, 0); body.add(lid);
+  lid.add(part(G.cyl(24), iron, 0, 0.06, 0, 0.92, 0.14, 0.92), part(G.sph(14), iron, 0, 0.12, 0, 0.88, 0.22, 0.88), part(G.sph(10), rust, 0, 0.42, 0, 0.2, 0.18, 0.2));
+  const gem = new THREE.Object3D(); gem.position.set(0, 0.45, 0); lid.add(gem);
+  // two pale eyes and a grumpy brow, high on the front of the pot
+  const head = new THREE.Group(); head.position.set(0, 2.05, 1.55); body.add(head);
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#dde6f2' }), pup = new THREE.MeshBasicMaterial({ color: '#2a2630' });
+  const eyes = [];
+  for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.52, 0, 0.12); head.add(e); eyes.push(e);
+    e.add(part(G.sph(12), eyeM, 0, 0, 0, 0.26, 0.2, 0.08), part(G.sph(8), pup, s * -0.04, -0.02, 0.06, 0.09, 0.09, 0.04));
+    head.add(part(G.box(), iron2, s * 0.52, 0.24, 0.12, 0.46, 0.08, 0.1, 0, 0, s * 0.35)); }
+  const eh = halo('#c8d4e8', 1.6, 0.25); eh.position.set(0, 0, 0.3); head.add(eh);
+  const sh = blobShadow(2.3); root.add(sh);
+  root.userData = { body, pot, spout, tip, lid, gem, head, eyes, eyeHalo: eh, handle, shadow: sh, mats: [iron, iron2, rust], r: 2.1, hy: 2.6 }; return root;
+}
+// one flying lid, with its own paint so a parry can turn it gold
+export function makeKettleLid() {
+  const root = new THREE.Group(), m = own('#6a6664', { roughness: 0.5, metalness: 0.35 }), k = own('#7a5a48', { roughness: 0.8 });
+  root.add(part(G.cyl(18), m, 0, 0, 0, 0.6, 0.1, 0.6), part(G.sph(12), m, 0, 0.05, 0, 0.56, 0.14, 0.56), part(G.sph(8), k, 0, 0.2, 0, 0.13, 0.12, 0.13));
+  const h = halo('#e8e4f0', 1.4, 0.35); root.add(h); root.userData = { halo: h }; return root;
+}
+// a wind chime on the Chime Roof: a little bell with a clapper and a paper strip for the wind to catch
+export function makeChime(color) {
+  const root = new THREE.Group(), sw = new THREE.Group(); root.add(sw);
+  const bm = own(color, { roughness: 0.35, metalness: 0.6, emissive: '#000000' }), dk = mat('#3a2a22');
+  sw.add(part(G.cyl(4), dk, 0, -0.18, 0, 0.012, 0.36, 0.012), part(G.sph(16), bm, 0, -0.55, 0, 0.36, 0.3, 0.36), part(G.cyl(16), bm, 0, -0.66, 0, 0.36, 0.18, 0.36));
+  sw.add(part(G.cyl(4), dk, 0, -0.85, 0, 0.01, 0.4, 0.01), part(G.sph(6), dk, 0, -0.78, 0, 0.05));
+  const paper = own('#f4ecd8', { side: THREE.DoubleSide }); const strip = part(G.box(), paper, 0, -1.3, 0, 0.22, 0.6, 0.01); sw.add(strip);
+  const h = halo(color, 2.4, 0); h.position.y = -0.6; sw.add(h);
+  root.userData = { sw, bell: bm, strip, halo: h }; return root;
+}
+// a kite on the cliff winds: a paper diamond on a bamboo cross, with a long ribbon tail
+export function makeKite(c1, c2, striped) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const a = own(c1, { side: THREE.DoubleSide, roughness: 0.6 }), b = own(c2, { side: THREE.DoubleSide, roughness: 0.6 }), bam = mat('#c9b27a');
+  const sh = new THREE.Shape(); sh.moveTo(0, 1.1); sh.lineTo(0.75, 0.2); sh.lineTo(0, -1.0); sh.lineTo(-0.75, 0.2); sh.lineTo(0, 1.1);
+  body.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), a));
+  if (striped) for (let i = 0; i < 4; i++) { const y = 0.65 - i * 0.42, w = 0.75 * (1 - Math.abs(y - 0.2) / (y > 0.2 ? 0.9 : 1.2)); body.add(part(G.box(), b, 0, y, 0.01, w * 1.5, 0.12, 0.01, 0, 0, (i % 2 ? 0.25 : -0.25))); }
+  else body.add(part(G.box(), b, 0, 0.2, 0.01, 1.2, 0.18, 0.01));
+  body.add(part(G.cyl(4), bam, 0, 0.05, -0.02, 0.015, 2.1, 0.015), part(G.cyl(4), bam, 0, 0.2, -0.02, 0.015, 1.5, 0.015, 0, 0, Math.PI / 2));
+  const tail = []; for (let i = 0; i < 6; i++) { const t = part(G.box(), i % 2 ? a : b, 0, -1.2 - i * 0.32, 0, 0.12, 0.26, 0.01); body.add(t); tail.push(t); }
+  root.userData = { body, tail }; return root;
 }

@@ -20,6 +20,7 @@ const PHONE = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/i.
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
+var STM = { on: false }; // Chapter 9 Steam Leap state, read by floorsNow and updatePlayer from the first frame
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 const SND = (n, p) => { try { if (typeof sfx === 'function') sfx(n, p); } catch (e) {} };
 // V40: a sound from a spot in the world (panned, quieter and duller with distance); plain sound where that isn't ready
@@ -559,7 +560,7 @@ function dashPetals(dx, dz, big) {
 const MOODS = { 1: { w: [1.02, 1.0, 0.94], c: [1.0, 0.99, 0.98], s: 1.02 }, 2: { w: [0.99, 1.0, 1.03], c: [0.93, 1.0, 1.06], s: 0.95 }, 3: { w: [1.03, 1.0, 0.95], c: [0.92, 0.95, 1.12], s: 0.98 },
   4: { w: [1.05, 0.99, 0.97], c: [0.97, 0.93, 1.1], s: 1.05 }, 5: { w: [1.03, 0.99, 0.95], c: [1.0, 0.96, 0.96], s: 1.0 }, 6: { w: [0.98, 1.01, 1.06], c: [0.9, 0.98, 1.13], s: 0.93 }, 7: { w: [1.04, 1.0, 0.96], c: [0.98, 0.98, 1.04], s: 1.04 } };
 const MOOD = { w: new THREE.Vector3(1, 1, 1), c: new THREE.Vector3(1, 1, 1), s: 1 };
-function chapterNow() { const f = S.flags; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
+function chapterNow() { const f = S.flags; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
 function moodApply(dt) {
   const M = MOODS[chapterNow()] || MOODS[1], paper = ZGR && ZGR.paper, k = Math.min(1, dt * 0.6), amt = paper ? 0 : 1;
   MOOD.w.x += (lerp(1, M.w[0], amt) - MOOD.w.x) * k; MOOD.w.y += (lerp(1, M.w[1], amt) - MOOD.w.y) * k; MOOD.w.z += (lerp(1, M.w[2], amt) - MOOD.w.z) * k;
@@ -596,6 +597,7 @@ function bark() {
   if (typeof c6Bark === 'function') c6Bark();
   if (typeof c7Bark === 'function') c7Bark();
   if (typeof c8Bark === 'function') c8Bark();
+  if (typeof c9Bark === 'function') c9Bark();
   ptSet && ptSet(d => { d.barks = (d.barks || 0) + 1; });
 }
 function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; }
@@ -963,7 +965,7 @@ function blocked(x, z, r, L) {
   }
   return false;
 }
-function floorsNow() { const F = Z.floors.slice(); for (const b of ENT.bridges) if (b.on) F.push({ t: 'r', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }); for (const b of ENT.sbr) if (b.solid) F.push({ t: 'o', x0: b.x, z0: b.z, dx: b.dx, dz: b.dz, L: b.L * ease(b.k), hw: 0.9 }); if (C8 && C8.skimOn && C8.wf) F.push(...C8.wf); return F; }
+function floorsNow() { const F = Z.floors.slice(); for (const b of ENT.bridges) if (b.on) F.push({ t: 'r', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }); for (const b of ENT.sbr) if (b.solid) F.push({ t: 'o', x0: b.x, z0: b.z, dx: b.dx, dz: b.dz, L: b.L * ease(b.k), hw: 0.9 }); if (C8 && C8.skimOn && C8.wf) F.push(...C8.wf); if (STM.on) F.push({ t: 'c', x: P.x, z: P.z, r: 2, w: 1 }); return F; }
 function onFloor(x, z, F) {
   F = F || floorsNow();
   for (const f of F) { if (f.t === 'c') { if (Math.hypot(x - f.x, z - f.z) <= f.r) return true; } else if (f.t === 'o') { const rx = x - f.x0, rz = z - f.z0, al = rx * f.dx + rz * f.dz; if (al >= -0.2 && al <= f.L + 0.3 && Math.abs(rx * f.dz - rz * f.dx) <= f.hw) return true; } else if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return true; }
@@ -1049,7 +1051,7 @@ function loadZone(id, at, opts) {
   popoLook();
   const sp = at || Z.spawn; P.x = sp[0]; P.z = sp[1]; P.yaw = sp[2] != null ? sp[2] : P.yaw; P.y = 0; P.vx = P.vz = 0; P.falling = 0; P.lunge = 0; P.safe = [P.x, P.z]; P.offT = 0; airReset();
   unstick();
-  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
+  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
   if (typeof CHAL !== 'undefined' && CHAL) chalBuild(id);
   camYaw = P.yaw; camManualT = 0; camPitch = 0.42; camDist = id === 'peak' || id === 'summit' || id === 'moon' || id === 'skybridge' || id === 'kseal' || id === 'echoes' ? 10.5 : 8.5; snapCam = true;
   if (id === 'peak' && !S.flags.boss) setupBoss();
@@ -1423,6 +1425,7 @@ function die() {
     else if (S.zone === 'skybridge' && BOSS && BOSS.kind === 'sora') { const keep = BOSS.phase; loadZone('skybridge', [0, -24, 0]); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } S.flags.soDie = (S.flags.soDie || 0) + 1; if (S.flags.soDie >= 2 && !S.flags.assist && !S.flags.soOffer) { S.flags.soOffer = 1; setTimeout(() => say([['Hotaru', 'Sora is so fast! Should I make the falling stars slower? Their rings would blaze for longer, and Sora would stay dizzy longer too. You can change this any time in the menu.', [['Slow them down', () => { S.flags.assist = 1; save(); toast('Assist on. Stars fall slower now.'); }], ['Keep it fierce', () => { toast('Walk back onto the bridge for a rematch.'); }]]]]), 500); } else setTimeout(() => toast('The stars go quiet for a moment. Walk back onto the bridge for a rematch.'), 400); }
     else if (S.zone === 'echoes' && BOSS && BOSS.kind === 'echo') { S.flags.echoFight = 0; S.flags.fighting = 0; loadZone('echoes', null); setTimeout(() => toast('The echo sinks back into the floor. Step into its ring when you are ready.'), 400); }
     else if (S.zone === 'steps' && BOSS && BOSS.kind === 'jijo') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('steps', [0, -11.6, 0]); if (BOSS) { BOSS.hp = [45, 45, 30, 15][keep]; BOSS.phase = keep; } setTimeout(() => toast('Master Jijo waits by the shrine. Walk back in when you are ready.'), 400); }
+    else if (S.zone === 'cloudroof' && BOSS && BOSS.kind === 'kettle') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('cloudroof', [0, -17.6, 0]); if (BOSS) { BOSS.hp = KETTLE_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Kettle is still boiling on the roof. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'heronlake' && BOSS && BOSS.kind === 'heron') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('heronlake', [0, -17.6, 0]); if (BOSS) { BOSS.hp = HERON_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Heron waits out on the pier. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'aurora' && BOSS && BOSS.kind === 'kaza') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('aurora', null); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } setTimeout(() => toast('The blizzard settles for a moment. Walk back up to the bell for a rematch.'), 400); }
     else if (S.zone === 'kseal' && BOSS && BOSS.kind === 'kage') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('kseal', null); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } setTimeout(() => toast('The ink goes still for a moment. Walk back into the panel for a rematch.'), 400); }
@@ -1486,7 +1489,7 @@ function perfectDodge() {
   sparks(P.x, 0.9, P.z, PHONE ? 14 : 24, '#bfe4ff', 6); fxLight(P.x, 1.2, P.z, '#9fd0ff', 20, 0.5);
   banner('Perfect dodge', S.flags.katana ? 'SHADOW FANG READY' : 'TIME SLOWS'); clFill(); fangReady();
   // the dragon's heart gem flares open in the slow moment: a shuriken can stun him
-  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
+  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
 }
 /* parry: press Claw just as a blow lands. The claws knock it aside with a ring of steel, the foe reels,
    a fireball flies back the way it came, and the next claw hit is a heavy counter that breaks guards. */
@@ -1953,7 +1956,7 @@ function updateStars(dt) {
   ENT.stars = ENT.stars.filter(s => !s.dead);
 }
 /* ---- what the ground is made of under Popo's paws, and which soundscape each area plays ---- */
-const ZSURF = { steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
+const ZSURF = { teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
 const inR = (x, z, x0, z0, x1, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 function surfAt(x, z) {
   if (C8 && C8.onWater) return 'wet';
@@ -1974,6 +1977,7 @@ function surfAt(x, z) {
 function lifeScape(id) {
   const m = { village: Z.night || DAY.dark ? 'night' : 'village', mistwood: 'forest', rooftops: 'roofs', peak: 'fire', pass: 'snow', cliffs: 'heights', summit: Z.amb === 'storm' ? 'storm' : 'heights', falls: 'water', mirror: 'mirror', moon: 'void', fields: 'meadow', observatory: 'hall', skybridge: 'sky', inkvale: 'ink', echoes: 'ink', kseal: 'ink', snowpath: 'snow', frostcave: 'hall', aurora: 'snow' };
   if (id === 'sasanami' || id === 'heronlake') return 'river';
+  if (id === 'teahouse' || id === 'cloudroof') return 'heights';
   if (id === 'village' && Z && Z.festival) return 'festival';
   return m[id] || Z.amb;
 }
@@ -2515,7 +2519,8 @@ function updatePlayer(dt) {
   const [mx, mz, m] = MODE === 'play' ? moveInput() : [0, 0, 0]; P.inM = m;
   const L = solidsNow();
   let nx = P.x, nz = P.z;
-  if (FIN) { const q = finTick(dt); nx = q[0]; nz = q[1]; }
+  if (STM.on) { const q = stmTick(dt); nx = q[0]; nz = q[1]; }
+  else if (FIN) { const q = finTick(dt); nx = q[0]; nz = q[1]; }
   else if (P.rope) { const q = sashTick(dt); nx = q[0]; nz = q[1]; }
   else if (P.adash > 0) {
     P.adash -= dt; nx += P.adDir[0] * AD.sp * dt; nz += P.adDir[1] * AD.sp * dt;
@@ -2546,7 +2551,7 @@ function updatePlayer(dt) {
     if (m > 0.1 && P.swing <= 0 && !P.cleave) P.yaw += angDiff(P.yaw, Math.atan2(mx, mz)) * Math.min(1, dt * (CL.on ? 6 : 14));
     else if (m <= 0.1 && P.swing <= 0 && !P.cleave) { const lk = lockPos(); if (lk && lk.d < 10) P.yaw += angDiff(P.yaw, Math.atan2(lk.x - P.x, lk.z - P.z)) * Math.min(1, dt * 6); }
   }
-  const r = pushOut(nx, nz, P.r, L); if (P.rope && Math.hypot(r[0] - nx, r[1] - nz) > 0.003) { P.rope.vx *= 0.3; P.rope.vz *= 0.3; } if (P.air && !P.wall && !P.rope) wallCheck(nx, nz, r[0], r[1], L);
+  const r = pushOut(nx, nz, P.r, L); if (STM.on) { r[0] = nx; r[1] = nz; } if (P.rope && Math.hypot(r[0] - nx, r[1] - nz) > 0.003) { P.rope.vx *= 0.3; P.rope.vz *= 0.3; } if (P.air && !P.wall && !P.rope) wallCheck(nx, nz, r[0], r[1], L);
   // in the air, Popo only flies out over a drop with the katana, where a lunge could cross it too, and no farther than a lunge goes
   if ((P.air || P.rope) && !(P.rope && P.rope.a.gap)) { const F0 = floorsNow(), st = Math.hypot(r[0] - P.x, r[1] - P.z);
     if (st > 1e-5 && !onFloor(r[0], r[1], F0)) { const ok = S.flags.katana && !Z.noLeap && (P.voidD || 0) + st <= 4.7; if (ok) P.voidD = (P.voidD || 0) + st; else if (onFloor(P.x, P.z, F0)) { r[0] = P.x; r[1] = P.z; P.vx = 0; P.vz = 0; P.voidHit = true; if (P.adash > 0) P.adash = 0; if (P.rope) { P.rope.vx *= -0.2; P.rope.vz *= -0.2; } } } }
@@ -2564,7 +2569,7 @@ function updatePlayer(dt) {
     if (P.offT > 0.06 && !leapCatch()) { if (P.jbuf > 0 && canJump()) startJump(); else if (!P.coyOK || P.offT > JUMP.coyote) fall(); }
   }
   if (P.landK) { if (P.falling <= 0 && onFloor(P.x, P.z, F)) pawDown(P.landK, true); P.landK = 0; }
-  if (blocked(P.x, P.z, P.r, L)) { P.stuckT = (P.stuckT || 0) + dt; if (P.stuckT > 0.25) { unstick(); P.stuckT = 0; } } else P.stuckT = 0;
+  if (!STM.on && blocked(P.x, P.z, P.r, L)) { P.stuckT = (P.stuckT || 0) + dt; if (P.stuckT > 0.25) { unstick(); P.stuckT = 0; } } else P.stuckT = 0;
   // swing
   if (P.swing > 0) { P.swing -= dt; const L = P.swingLen; if (P.swing > 0.08) clawHits(); P.slash.material.opacity = Math.max(0, P.swing / L) * 0.85; P.slash.position.set(P.x + Math.sin(P.yaw) * 0.6, (P.y || 0) + 0.75, P.z + Math.cos(P.yaw) * 0.6); P.slash.rotation.z = P.yaw - Math.PI / 2 + 0.4 - (L - P.swing) / L * (P.swingK === 3 ? 6.283 : 1.5);
     if (P.swing <= 0 && P.queued && P.combo < 3) startSwing(P.combo + 1); }
@@ -2580,6 +2585,7 @@ function fall() {
   else if (Z.kill === 'lava') { burst(P.x, -0.6, P.z, 30, '#ff8a3a', 5, 0.5, 0.6, 3); SND('fall'); }
   else SND('fall');
   if (C8 && (S.zone === 'sasanami' || S.zone === 'heronlake')) return c8Fall();
+  if (C9 && (S.zone === 'teahouse' || S.zone === 'cloudroof')) return c9Fall();
   if ((ENT.leaps || []).length) { S.flags.leapFalls = (S.flags.leapFalls || 0) + 1; toast('Watch your step! Stand on a gold ring and press ' + actText('b') + ' toward the ring across the gap.'); return; }
   toast(Z.kill === 'water' ? 'Splash! Too wide to walk across. Try a lunge.' : 'Watch your step!');
 }
@@ -3148,6 +3154,7 @@ function cleaveBoss(full, gold) {
   const B = BOSS, dmg = gold ? 8 : full ? 5 : 3;
   if (B.kind === 'jijo') return jijoCleave(full, gold, dmg);
   if (B.kind === 'heron') return heronCleave(full, gold, dmg);
+  if (B.kind === 'kettle') return kettleCleave(full, gold, dmg);
   if (B.stun > 0 || B.state === 'stunned') return hitBoss(dmg, 'cleave');
   if (B.kind === 'sora') return hitBoss(0, 'cleave');
   if (B.kind === 'kaza') return kazaCleave(full, gold, dmg);
@@ -3312,6 +3319,7 @@ function closeDlg() { $('dlg').classList.remove('show'); for (const k of ['top',
 $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
+  if (talk9(n)) return;
   if (talk8(n)) return;
   if (talk6(n)) return;
   if (talk5(n)) return;
@@ -3407,6 +3415,7 @@ function bossIntro() {
 function gemHit() {
   const B = BOSS;
   if (B.kind === 'heron') return heronGem();
+  if (B.kind === 'kettle') return kettleGem();
   if ((B.glow > 0.5 || B.openT > 0) && B.stun <= 0) { B.openT = 0; artGain(12);
     S.flags['stun_' + B.kind] = 1; B.stun = 3.2; B.glow = 0; HIT('stun', 1, 1, 'shatter'); shake(0.5, 0.4); hitstop(0.12);
     const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, 40, '#fff2b0', 11); punch(6, 0.012, 0.35); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
@@ -3416,13 +3425,14 @@ function gemHit() {
   } else if (B.stun > 0) hitBoss(1, 'star');
   else { HIT('clink', 1, 0.8, 'clink'); hintBoss(); }
 }
-function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
+function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return;
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
   if (B.kind === 'kaza') return hitBoss6(dmg, kind);
   if (B.kind === 'jijo') return hitBoss7(dmg, kind);
   if (B.kind === 'heron') return hitBoss8(dmg, kind);
+  if (B.kind === 'kettle') return hitBoss9(dmg, kind);
   if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && B.state !== 'intro' && B.state !== 'die' && fangStrike(B) && dmg <= 0) return;
   if (dmg <= 0) { HIT('clink', 0.9, 1, 'clink'); rumble('clink'); hintBoss(); burst(B.x, 2, B.z, 6, '#fff2c0', 3, 0.3, 0.25); sparks(B.x - Math.sin(B.yaw) * -2, 2, B.z + Math.cos(B.yaw) * 2, 14, '#fff6d0', 7); return; }
   B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1, 'hit'); rumble('boss'); shake(0.35, 0.3); hitstop(0.08);
@@ -3450,19 +3460,20 @@ function hitBoss(dmg, kind) {
 }
 function bossDie() {
   cuteZoom();
-  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
+  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
   if (sg) { B.bolts.forEach(b => ZG.remove(b.mk)); B.bolts = []; }
-  { const roar = B.kind === 'jijo' || B.kind === 'heron' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
+  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
     // Version 42: a breath of silence after the final blow, then the drums and choir land with the boss's last cry
     let fb = false; try { fb = bgmFinalBlow(0.5); } catch (e) {}
     if (fb) { SND('finalCrack'); setTimeout(() => SND(roar), 500); } else { try { bgmBossEnd(); } catch (e) {} SND(roar); }
     impactFrame(0.1); } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
-  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
+  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
   if (B.kind === 'jijo') return jijoDie();
   if (B.kind === 'heron') return heronDie();
+  if (B.kind === 'kettle') return kettleDie();
   if (B.kind === 'kaza') return kazaDie();
   if (kg) return kageDie();
   if (so) return soraDie();
@@ -3487,6 +3498,7 @@ function updateBoss(dt) {
   if (BOSS && BOSS.kind === 'kaza') return updateKaza(dt);
   if (BOSS && BOSS.kind === 'jijo') return updateJijo(dt);
   if (BOSS && BOSS.kind === 'heron') return updateHeron(dt);
+  if (BOSS && BOSS.kind === 'kettle') return updateKettle(dt);
   if (BOSS && BOSS.kind === 'echo') return; // the echoes run in the Hall of Echoes' own tick
   const B = BOSS; if (!B) return; const u = B.m.userData; B.t += dt; B.flash = Math.max(0, (B.flash || 0) - dt);
   const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.35 : 1;
@@ -3614,8 +3626,8 @@ function meteor(x, z) {
 
 /* ---------------- Kurogumo, the Storm Shogun (Chapter 2) ---------------- */
 function bossNames(a, b, storm) {
-  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron');
-  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron');
+  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle');
+  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle');
 }
 function setupShogun() {
   const m = MD.makeShogun(); ZG.add(m); m.visible = false; const u = m.userData;
@@ -3912,7 +3924,7 @@ function updateSkyLanterns(dt) {
 /* Version 42: vista reveals. The first time Popo-Jijo reaches each area (on this version), once the way is clear the camera
    lifts high and wide over the place and swings slowly down to him while its name is brushed onto the sky. Skippable, and
    never over a story scene, a fight or the training. */
-const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes']) };
+const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof']) };
 function vistaTick() {
   const el = $('vista'); if (el && el.classList.contains('show') && !(MODE === 'cine' && CINE && CINE.vista && CINE.t < CINE.len - 0.9)) el.classList.remove('show');
   const id = VISTA.want; if (!id) return;
@@ -4011,7 +4023,7 @@ function cineCamera(dt) {
     // a new phase: the camera rushes in low on his face as he roars, then hands back
     const B = BOSS, H = headPos(), e = ease(Math.min(1, C.t / 0.9)), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
     const tx = B.x + fw[0] * 7 + fw[1] * 2.4, ty = 1.1, tz = B.z + fw[1] * 7 - fw[0] * 2.4;
-    capt(C.t < 0.2 ? '' : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
+    capt(C.t < 0.2 ? '' : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
     // Version 42: the turning point into the last phase is a longer shot: after the rush in, the camera circles low round
     // the boss as it powers up, with one held ink beat as its aura bursts alight
     if (C.ph === 3 && !C.v42) { C.v42 = 1; C.len = Math.max(C.len, 4.2); }
@@ -4255,7 +4267,7 @@ function capt(cap) {
 const HP = new THREE.Vector3();
 /* Version 42: the last phase shows. The boss carries an aura in its own colour for the rest of the fight: a slow pulsing
    glow and rising embers (fewer on phones), and Emberfang's scale cracks blaze brighter. */
-const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kage: '#8a6aff', kaza: '#cfe8ff' } };
+const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', kage: '#8a6aff', kaza: '#cfe8ff' } };
 function auraTick(dt) {
   const B = BOSS, on = !!(B && B.alive && B.phase === 3 && B.m && AURA.col[B.kind] && !B.hidden);
   if (B && B.kind === 'dragon') VEINS.value += ((on ? 2.6 : 1) - VEINS.value) * Math.min(1, dt * 1.5);
@@ -4444,7 +4456,7 @@ const CMP_ICON = {
   exit: '<path d="M3 3.5l4.5 4.5L3 12.5M8.5 3.5L13 8l-4.5 4.5"/>',
   crystal: '<path d="M8 1.5l4.2 6.5L8 14.5 3.8 8z"/>'
 };
-const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake' };
+const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof' };
 function cmpBuild() {
   const tr = $('cmpTrack'); if (!tr) return; CMP.built = true;
   for (let d = 0; d < 360; d += 15) {
@@ -4463,6 +4475,7 @@ function cmpBuild() {
 }
 // the next place the story wants Popo to go, in this area or on the road to another
 function cmpHop(a, b) {
+  if (a === 'cloudroof' && b !== 'cloudroof') return 'teahouse'; if (a === 'teahouse' && b === 'cloudroof') return 'cloudroof'; if (a === 'teahouse' && b !== 'teahouse') return 'sasanami'; if (b === 'teahouse' || b === 'cloudroof') { if (a === 'sasanami') return 'teahouse'; b = 'sasanami'; }
   if (a === 'heronlake' && b !== 'heronlake') return 'sasanami'; if (a === 'sasanami' && b === 'heronlake') return 'heronlake'; if (a === 'sasanami' && b !== 'sasanami') return 'village'; if (b === 'sasanami' || b === 'heronlake') { if (a === 'village') return 'sasanami'; b = 'village'; }
   const ch2 = ['village', 'pass', 'cliffs', 'summit'], ch4 = ['village', 'fields', 'observatory', 'skybridge'], ch5 = ['village', 'inkvale', 'echoes', 'kseal'], ch6 = ['village', 'pass', 'frostcave', 'aurora'];
   if (a === b) return null;
@@ -4478,7 +4491,8 @@ function cmpHop(a, b) {
 }
 function cmpGoal() {
   const f = S.flags; let zone, x, z, name;
-  if (f.ch8 && !f.c8boss && f.c7boss) { const g = ch8Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  if (f.ch9 && !f.c9land && f.c8boss) { const g = ch9Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch8 && !f.c8boss && f.c7boss) { const g = ch8Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch7 && !f.c7boss && f.ch6boss) { const g = ch7Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (!f.elder) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
   else if (!f.drums) [zone, x, z, name] = ['mistwood', 0, -12, 'Taiko drums'];
@@ -4641,7 +4655,7 @@ addEventListener('touchstart', () => setMode('touch'), { capture: true, passive:
 const GP = { on: false, prev: [], lx: 0, ly: 0, rx: 0, ry: 0, nav: 0 };
 const GPMAP = { 0: 'j', 1: 'e', 2: 'a', 3: 'd', 4: 'c', 5: 'x', 6: 'h', 7: 'b', 9: 'menu', 13: 'r', 8: 'ctl', 11: 'lock', 12: 'map', 10: 'v', 14: 's', 15: 'w' };
 function overlayNow() {
-  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
+  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
   const ch = $('dlgChoices'); if (MODE === 'dialog' && ch && ch.children.length) return ch;
   return null;
 }
@@ -4834,7 +4848,7 @@ $('tutSkip').onclick = e => { e.stopPropagation(); S.flags.tutSkipped = 1; ECALL
 const HN = { key: '', idle: 0, said: 0, glT: 0, tipT: 0, q: [], wT: 0, near: 0 };
 // a tip shows once ever, and only if the player still has not done the thing
 // a Chapter 8 tip that waits in line is dropped if Popo has left its area before its turn comes
-function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' ? () => S.zone === zn : undefined; }
+function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' ? () => S.zone === zn : undefined; }
 function tipOnce(k, t, delay, still) { if (S.flags['tip_' + k]) return; S.flags['tip_' + k] = 1; HN.q.push({ t, at: T + (delay || 0), still: still || zoneTipStill() }); }
 function whisper(t, who) {
   const e = $('whisper'); if (!e) return;
@@ -5087,7 +5101,7 @@ function toTitle() {
   if (PT.d && MODE !== 'title') ptToTitle();
   try { recapClose(); } catch (e) {}
   TUT.on = false; tutShow(); document.body.classList.remove('tut-look', 'tut-move');
-  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
+  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
   $('tCont').style.display = loadSave() ? '' : 'none'; startLabels();
   try { bgmReset(); } catch (e) {}
   loadZone('village', [0, 5, Math.PI], { silent: true }); playSongSafe('title'); try { ambience('village'); } catch (e) {}
@@ -5095,7 +5109,7 @@ function toTitle() {
 function startGame(cont) {
   wake(); ptBegin(cont); if (PT.d && !cont) ptSet(d => { d.start = d.start || 'new'; }); $('title').classList.remove('show');
   const sv = cont ? loadSave() : null;
-  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
+  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
     recapCard('LAST TIME', lastTimeText);
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
@@ -5591,7 +5605,7 @@ const PREV = {
   ch5: 'Popo-Jijo caught the falling stars and sent Sora home to the sky. Master Jijo came home to Tsukikage at last. But on the night of the Lantern Festival, his shadow did not come with him.',
   ch3: 'On Mount Kumogami, Popo-Jijo broke the Storm Shogun\'s armour and set the Wind Bell ringing. On the wind came Master Jijo\'s voice: "I am closer than you think."'
 };
-function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); }
+function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); }
 function prevShow(t) { const p = $('prev'); if (!p) return; if (t) { p.querySelector('.pt').textContent = t; p.classList.add('show'); } else p.classList.remove('show'); }
 /* ---- Version 39: following the story. The Story Scroll retells every chapter Popo has finished, a "Last time" card
    greets a returning player, a skipped opening keeps its recap, and the compass says what to do next and why ---- */
@@ -6882,12 +6896,12 @@ const VALLEY = {
   falls: [0.47, 0.37], mirror: [0.54, 0.21], moon: [0.5, 0.06],
   fields: [0.31, 0.79], observatory: [0.55, 0.88], skybridge: [0.79, 0.76],
   snowpath: [0.22, 0.56], frostcave: [0.12, 0.68], aurora: [0.05, 0.84],
-  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36]
+  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74]
 };
-const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake']];
+const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof']];
 function mapKnown(z) {
   const f = S.flags; if ((f.mapR || {})[z]) return true;
-  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush }[z] ? true : false;
+  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush }[z] ? true : false;
 }
 // the reveal grid for the area Popo is in: 1 m cells over the area's floors, saved with the game
 function mapBounds() {
@@ -8475,7 +8489,7 @@ function step(dt) {
     if (BOAT.on) (BOAT.sled ? updateSled(dt) : updateBoat(dt)); else if (MODE === 'play' || MODE === 'dead') updatePlayer(dt); else animatePopo(dt, 0);
     anchorsTick(dt); starAimTick(); pgTick(dt); gemCueTick(); newMovesTick(dt); mtwTick(dt); mtwNews();
     cleaveTick(dt); fangTick(dt); updateShadowCuts(dt);
-    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
+    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
     // the music senses foes too: a taiko heartbeat as Popo-Jijo nears one, the full drums once seen from afar; a flute over a glide
     try { if (typeof musicAlert === 'function') { let k = 0; if (MODE === 'play' && !BOSS) for (const e of ENT.enemies) { if (e.dead || e.passive || e.practice || e.shy) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (e.alert > 0 && d < 30) k = 1; else if (d < 18) k = Math.max(k, Math.min(0.65, (18 - d) / 10)); } musicAlert(k); musicGlide(CLM.st === 'glide'); } } catch (e) {}
     try { if (typeof sfxListener === 'function') { const me = camera.matrixWorld.elements, lp = BOAT.on ? BOAT.pos : P; sfxListener(lp.x, lp.y || 0, lp.z, me[0], me[2], -me[8], -me[10]); waterSet(0, Math.max(30, Math.min(180, lp.y || 0)), 180, S.zone === 'falls' && MODE !== 'title' ? 1 : 0); voiceTick(dt);
@@ -8485,7 +8499,7 @@ function step(dt) {
   } else if (MODE === 'photo') { PH.t += dt; animatePopo(dt, 0); }
   else if (MODE === 'title') { T += 0; animatePopo(dt, 0); }
   { const wd = CINE && CINE.kind === 'art' ? dt * 0.15 : dt * (1 - FOCUS.k * 0.72); updateAnims(dt); v37Tick(dt); updateZaps(wd); updateSkyLanterns(wd); lantTick(dt); updateStorm(dt); dayTick(dt); mapTick(dt); trialTick(dt); if (typeof snfTick === 'function') { snfTick(dt); wetTick(dt); prtTick(); gustTick(dt); chalTick(dt); } stamUI(); ambientFX(wd); FX.update(wd); hitsTick(wd); DUST.update(wd); FIRE.update(wd); SMOKE.update(wd); }
-  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
+  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
   { const pw = ZGR && ZGR.paper ? ZGR.paper * (PHONE ? 0.85 : 1) : 0, pu = grade.uniforms.paper; pu.value += (pw - pu.value) * Math.min(1, dt * 2.5); if (Math.abs(pw - pu.value) < 0.002) pu.value = pw; grade.uniforms.aspect.value = innerWidth / Math.max(1, innerHeight); }
   if (FXLS.t > 0) { FXLS.t -= dt; FXL.intensity = FXLS.i * Math.max(0, FXLS.t / FXLS.len) * (0.85 + Math.random() * 0.3); } else FXL.intensity = 0;
 }
@@ -10481,6 +10495,675 @@ function ch8Tick(dt) {
   }
 }
 
+
+/* ===================== Chapter 9: The Tea House in the Clouds =====================
+   Kumo no Chaya, a tea house of little decks on puffs of cloud, has forgotten how to come down and land.
+   Kiri the tanuki keeper teaches Steam Leap (a vent throws Popo across the sky). Three grey patches, then the Chime Roof,
+   where the Grey Kettle boils Nanashi's quiet. Parry its lids, Steam Leap onto its lid, then ring the chimes in order. */
+var C9 = null;
+const C9CAM = C7CAM, C9END = C7END;
+const C9MEM = {
+  A: 'The tea room lanterns glow again. Somewhere a cup clinks, low and round, like a tea bowl set down.',
+  B: 'The kitchen lanterns wake, and every kettle on the stove starts to hum, warm and busy.',
+  C: 'The chime tower lights up, floor by floor, and a little bell up in its eaves sings out, high like the wind.'
+};
+const C9CHIME = [{ n: 'Bronze', c: '#c8843a', r: 0.62 }, { n: 'Copper', c: '#d86a4a', r: 0.84 }, { n: 'Silver', c: '#d8e0ea', r: 1.12 }];
+const C9RING_G = new THREE.RingGeometry(0.74, 0.96, 36), C9ARROW_G = new THREE.ConeGeometry(0.3, 0.8, 3);
+C9RING_G.__shared = C9ARROW_G.__shared = true;
+const KETTLE_HP = [48, 48, 32, 16];
+function c9On() { return !!(S.flags.ch9 && C9); }
+function ch9Build(id) {
+  C9 = null; STM.on = false; const f = S.flags; if (!f.ch9) return;
+  if (id !== 'teahouse' && id !== 'cloudroof') return;
+  P.softFall = false;
+  C9 = { id, t: 0, lamps: [], patches: [], vents: [], tele: [], lids: [], chimes: [], pend: null, pendT: 0, hintT: T, grey: 0, next: 0, toastT: -99 };
+  c9Vents();
+  if (id === 'teahouse') {
+    c9Lamps(); c9Patches();
+    if (f.c9pA && f.c9pB && f.c9pC && !f.c9hush) { C9.pend = 'all'; C9.pendT = 1.2; }
+  } else { c9Chimes(); if (!f.c9boss) setupKettle(); }
+}
+/* ---------- Steam Leap: a warm vent throws Popo in a high arc to the deck its gold arrow points at ---------- */
+function c9Vents() {
+  const list = C9.id === 'teahouse' ? (Z.c9vents || []) : (Z.c9bvents || []).map(v => Object.assign({ boss: true }, v));
+  for (const v of list) {
+    const ring = new THREE.Mesh(C9RING_G, new THREE.MeshBasicMaterial({ color: C8GOLD, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(v.x, 0.12, v.z); ring.renderOrder = 4; ZG.add(ring);
+    let arrow = null;
+    if (!v.boss) {
+      const a = Math.atan2(v.lx - v.x, v.lz - v.z);
+      arrow = new THREE.Mesh(C9ARROW_G, new THREE.MeshBasicMaterial({ color: C8GOLD, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      arrow.rotation.set(Math.PI / 2, a, 0, 'YXZ'); arrow.scale.set(1, 1, 0.35); arrow.position.set(v.x + Math.sin(a) * 1.35, 0.2, v.z + Math.cos(a) * 1.35); arrow.renderOrder = 4; ZG.add(arrow);
+    }
+    C9.vents.push(Object.assign({}, v, { ring, arrow, k: 0, pt: Math.random() * 0.3 }));
+  }
+}
+function c9VentLive(v) {
+  const f = S.flags; if (!f.c9steam) return false;
+  if (v.need && !f[v.need]) return false;
+  if (v.boss) { const B = BOSS; return !!(B && B.kind === 'kettle' && B.alive && B.state === 'dizzy' && B.stun > 0.5); }
+  return true;
+}
+function c9VentTick(dt) {
+  const play = MODE === 'play' && !P.dead && !fading && P.falling <= 0;
+  for (const v of C9.vents) {
+    const live = c9VentLive(v);
+    v.k += ((live ? 1 : 0) - v.k) * Math.min(1, dt * 4);
+    v.ring.material.opacity = v.k * (0.5 + 0.3 * Math.abs(Math.sin(T * 4 + v.x)));
+    v.ring.scale.setScalar(1 + 0.07 * Math.sin(T * 6 + v.z));
+    if (v.arrow) { v.arrow.material.opacity = v.k * 0.8; v.arrow.position.y = 0.2 + Math.abs(Math.sin(T * 3 + v.x)) * 0.1; }
+    v.pt -= dt;
+    if (v.pt <= 0) {
+      v.pt = live ? (PHONE ? 0.07 : 0.04) : 0.28;
+      FX.emit(v.x + (Math.random() - 0.5) * 0.7, 0.2, v.z + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.4, live ? 3.6 + Math.random() * 2 : 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4, live ? 0.9 : 1.6, live ? 0.42 : 0.28, live ? '#ffffff' : '#a8a6b0', live ? 0.75 : 0.4);
+    }
+    if (!play || STM.on || P.air || P.lunge > 0 || P.y > 0.05) continue;
+    if (Math.hypot(P.x - v.x, P.z - v.z) < 0.8) {
+      if (live) c9Launch(v);
+      else if (T - C9.toastT > 6) { C9.toastT = T; const f = S.flags;
+        toast(!f.c9steam ? 'A cold steam vent. Nothing but a grey wisp comes out of it.' : v.boss ? 'The roof vents only boil while the Grey Kettle is dizzy.' : v.need ? 'This vent is still cold. The grey quiet has it too.' : 'The vent is cold.'); }
+    }
+  }
+}
+function c9Launch(v) {
+  let bx = v.lx, bz = v.lz, by = 0, h = 5.2, len = 1.15;
+  if (v.boss) { const B = BOSS; bx = B.x; bz = B.z; by = 3.0; h = 6.2; len = 1.0; }
+  airReset(); P.vx = P.vz = 0; P.dodge = 0; P.lunge = 0; P.knock = [0, 0];
+  Object.assign(STM, { on: true, t: 0, len, ax: P.x, az: P.z, ay: 0, bx, bz, by, h, boss: !!v.boss, leg: 0 });
+  P.yaw = Math.atan2(bx - P.x, bz - P.z); P.inv = Math.max(P.inv, len + 0.3);
+  try { SND('lunge', { rate: 0.7 }); SND('splash', { rate: 1.9, v: 0.35 }); } catch (e) {}
+  for (let i = 0; i < (PHONE ? 12 : 22); i++) FX.emit(v.x + (Math.random() - 0.5), 0.3, v.z + (Math.random() - 0.5), (Math.random() - 0.5) * 2, 6 + Math.random() * 4, (Math.random() - 0.5) * 2, 0.8, 0.5, '#ffffff', 0.8);
+  rumble('perfect'); punch(2, 0.004, 0.15); excite(0.6, 0.8);
+  try { ptSet(d => { d.c9 = d.c9 || {}; d.c9.leaps = (d.c9.leaps || 0) + 1; }); } catch (e) {}
+  tipOnce('c9leap', 'Steam Leap! The steam carries you all the way. Every vent with a gold ring is warm; its gold arrow shows where it lands.');
+}
+function stmTick(dt) {
+  STM.t += dt; const e = Math.min(1, STM.t / STM.len);
+  if (STM.boss && STM.leg === 0 && BOSS && BOSS.alive) { STM.bx = BOSS.x; STM.bz = BOSS.z; }
+  const x = lerp(STM.ax, STM.bx, e), z = lerp(STM.az, STM.bz, e);
+  P.y = lerp(STM.ay, STM.by, e) + Math.sin(e * Math.PI) * STM.h;
+  P.air = false; P.vy = 0; P.dodge = 0; P.lunge = 0; P.adash = 0; P.vx = P.vz = 0; P.inv = Math.max(P.inv, 0.2);
+  if (Math.random() < 0.7) FX.emit(P.x + (Math.random() - 0.5) * 0.3, P.y + 0.3, P.z + (Math.random() - 0.5) * 0.3, 0, -0.8, 0, 0.6, 0.32, '#ffffff', 0.55);
+  if (e >= 1) { const q = c9Land(x, z); if (q) return q; }
+  return [x, z];
+}
+function c9Land(x, z) {
+  if (STM.boss && STM.leg === 0) {
+    kettleStomp();
+    const dx = STM.ax - x, dz = STM.az - z, d = Math.hypot(dx, dz) || 1;
+    let tx = x + dx / d * 3.4, tz = z + dz / d * 3.4; const r = Math.hypot(tx, tz); if (r > 7.6) { tx *= 7.6 / r; tz *= 7.6 / r; }
+    Object.assign(STM, { t: 0, len: 0.55, ax: x, az: z, ay: STM.by, bx: tx, bz: tz, by: 0, h: 1.6, leg: 1 });
+    return [x, z];
+  }
+  STM.on = false; P.y = 0; P.landK = 1; P.inv = Math.max(P.inv, 0.4);
+  dustRing(x, z, 0.8); burst(x, 0.3, z, PHONE ? 8 : 14, '#ffffff', 3, 0.4, 0.5, 1, false); try { SND('step'); } catch (e) {}
+  setTimeout(() => { try { unstick(); } catch (e) {} }, 0);
+  return [x, z];
+}
+// a fall off the edge costs no heart up here: a puff of cloud catches Popo and floats back to the last safe spot
+function c9Fall() {
+  P.softFall = true; STM.on = false;
+  toast(S.flags.c9steam ? 'Whoops! A puff of cloud catches Popo and floats back up. Ride the warm steam vents across the sky.' : 'Whoops! A puff of cloud catches Popo and floats back up. The decks are too far apart to jump.');
+}
+/* ---------- the tea house lanterns: grey until a bark brings back what the house forgot ---------- */
+function c9Lamps() {
+  const f = S.flags, lit = [f.c9pA, f.c9pB, f.c9pC];
+  for (const [x, y, z, g] of (Z.c9lamps || [])) {
+    const m = new THREE.Mesh(C8LAMP_G, new THREE.MeshStandardMaterial({ color: '#b4b2b8', roughness: 0.8, emissive: '#000000' })); m.scale.set(1, 1.25, 1); m.position.set(x, y, z); ZG.add(m);
+    const h = MD.halo('#ffb060', 2.2, 0); h.position.set(x, y, z); ZG.add(h);
+    const L = { m, h, g, k: 0, on: !!lit[g], d: 0, ph: Math.random() * 6 }; C9.lamps.push(L); if (L.on) c8LampSet(L, 1);
+  }
+}
+function c9LampTick(dt) {
+  for (const L of C9.lamps) {
+    if (L.on && L.k < 1) { L.d -= dt; if (L.d <= 0) { const was = L.k; c8LampSet(L, Math.min(1, L.k + dt * 2.5)); if (was === 0) { const p = L.m.position; burst(p.x, p.y, p.z, PHONE ? 4 : 7, C8FEST[(L.g + 1) % 5], 2, 0.2, 0.5, 0.6); } } }
+    else if (L.k >= 1) L.h.material.opacity = 0.5 + Math.sin(T * 3 + L.ph) * 0.06;
+  }
+}
+/* ---------- the three grey patches Nanashi left on the decks ---------- */
+function c9Patches() {
+  for (const p of (Z.c9patch || [])) {
+    const done = !!S.flags['c9p' + p.k], post = MD.makeQuietPost(); post.position.set(p.x, 0, p.z); ZG.add(post); Z.solids.push({ t: 'c', x: p.x, z: p.z, r: 0.4, h: 2.2 });
+    const Q = { k: p.k, x: p.x, z: p.z, post, done, col: null, disc: null };
+    if (done) c8PostLit(post, false);
+    else {
+      const col = new THREE.Mesh(C8COL_G, new THREE.MeshBasicMaterial({ color: '#c8c6d0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.set(p.x, 3.4, p.z); col.renderOrder = 5; ZG.add(col);
+      const disc = new THREE.Mesh(C8DISC_G, new THREE.MeshBasicMaterial({ color: '#6e6c78', transparent: true, opacity: 0.38, depthWrite: false, fog: false })); disc.rotation.x = -Math.PI / 2; disc.position.set(p.x, 0.06, p.z); disc.renderOrder = 2; ZG.add(disc);
+      Q.col = col; Q.disc = disc;
+    }
+    C9.patches.push(Q);
+  }
+}
+function c9PatchTick(dt) {
+  let inside = null;
+  for (const q of C9.patches) {
+    if (q.done || !q.col) continue;
+    q.col.material.opacity = 0.13 + Math.sin(T * 1.3 + q.x) * 0.04; q.col.rotation.y += dt * 0.1;
+    if (Math.random() < dt * (PHONE ? 6 : 12)) { const a = Math.random() * 6.283, r = Math.random() * 3; FX.emit(q.x + Math.sin(a) * r, 0.2, q.z + Math.cos(a) * r, 0, 0.35 + Math.random() * 0.3, 0, 2.6, 0.16, '#a8a6b0', 0.6); }
+    if (Math.hypot(P.x - q.x, P.z - q.z) < 3.2) inside = q;
+  }
+  if (inside && MODE === 'play') tipOnce('c9grey', 'Another grey patch! Stand by the grey lantern post and Bark with ' + actText('w') + ' to bring back what the tea house forgot.', 0, () => S.zone === 'teahouse' && C9 && C9.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 6));
+}
+function c9GreyTick(dt) {
+  const f = S.flags; let tgt = 0;
+  if (C9.id === 'teahouse' && !f.c9hush) {
+    const left = C9.patches.filter(q => !q.done); tgt = 0.22 * left.length / 3;
+    for (const q of left) tgt += clamp(1 - (Math.hypot(P.x - q.x, P.z - q.z) - 2.6) / 3.5, 0, 1) * 0.45;
+    if (CINE && CINE.kind === 'c9in') tgt = Math.max(tgt, CINE.t > 4.6 && CINE.t < 8.6 ? 0.5 : 0.25);
+  } else if (C9.id === 'cloudroof' && !f.c9boss) tgt = 0.2;
+  C9.grey += (Math.min(0.7, tgt) - C9.grey) * Math.min(1, dt * 1.6);
+}
+function c9Bark() {
+  if (!c9On() || MODE !== 'play') return;
+  if (C9.id === 'cloudroof') return c9ChimeBark();
+  let best = null, bd = 3.6;
+  for (const q of C9.patches) if (!q.done) { const d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; best = q; } }
+  if (!best) { if (C9.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 7)) toast('Closer! Bark right next to the grey lantern post.'); return; }
+  if (best.k === 'B' || best.k === 'C') {
+    const kind = best.k === 'B' ? 'crow' : 'wisp', w = ENT.enemies.filter(e => !e.dead && e.kind === kind && Math.hypot(e.x - best.x, e.z - best.z) < 7);
+    if (w.length) { toast(kind === 'crow' ? 'The crows are pecking at the grey and swallowing your bark! Chase them off first.' : 'The wisps are swallowing your bark! Chase them off first.'); for (const e of w) e.alert = Math.max(e.alert || 0, 4); return; }
+  }
+  c9Restore(best);
+}
+function c9Restore(q) {
+  const f = S.flags; q.done = true; f['c9p' + q.k] = 1; save();
+  c8PostLit(q.post, true);
+  const x = q.x, z = q.z;
+  SND('reveal'); SND('chime', { rate: q.k === 'A' ? 0.7 : q.k === 'B' ? 0.95 : 1.25 }); HIT('stun', 0.6, 1.4, 'blip'); rumble('perfect'); punch(3, 0.008, 0.25); excite(0.8, 1.6);
+  for (let i = 0; i < 5; i++) burst(x, 1.6, z, PHONE ? 8 : 14, C8FEST[i], 5, 0.4, 0.9, 1);
+  sparks(x, 1.5, z, PHONE ? 24 : 40, '#ffe6b0', 7); fxLight(x, 2, z, '#ffc890', 70, 1.1); flashScreen('rgba(255,214,160,0.25)');
+  const col = q.col, disc = q.disc; q.col = q.disc = null;
+  ANIMS.push({ t: 0, d: 1.4, f: k => { if (col) { col.material.opacity = 0.16 * (1 - k); col.scale.set(1 + k * 0.6, 1, 1 + k * 0.6); } if (disc) disc.material.opacity = 0.38 * (1 - k);
+    if (k >= 1) for (const o of [col, disc]) if (o && o.parent) { o.parent.remove(o); o.material.dispose(); } } });
+  const g = q.k === 'A' ? 0 : q.k === 'B' ? 1 : 2; let n = 0; for (const L of C9.lamps) if (L.g === g && !L.on) { L.on = true; L.d = 0.5 + n++ * 0.12; }
+  try { ptSet(d => { d.c9 = d.c9 || {}; d.c9['p' + q.k] = Math.round(T); }); } catch (e) {}
+  const left = C9.patches.filter(p => !p.done).length;
+  setTimeout(() => { if (C9 && C9.id === 'teahouse') toast(C9MEM[q.k]); }, 900);
+  if (q.k === 'A' && !f.c9steam) { C9.pend = 'kiri'; C9.pendT = 3.4; }
+  else if (!left) { C9.pend = 'all'; C9.pendT = 3.4; }
+  else if (f.c9steam) setTimeout(() => { if (C9 && MODE === 'play') hotSay(left === 1 ? 'Only one grey patch left, Popo!' : 'Two more grey patches! One in the kettle kitchen, one by the chime tower.'); }, 3600);
+}
+function c9KiriWake() {
+  const f = S.flags; if (f.c9steam) return;
+  const n = ENT.npcs.find(q => q.id === 'kiri'); if (n) { sparks(n.x, 1.6, n.z, PHONE ? 14 : 24, '#ffe6b0', 5); n.m.rotation.y = Math.atan2(P.x - n.x, P.z - n.z); }
+  say([['Kiri', 'Oh! My tea bowl is warm again. I remember now! I am Kiri, keeper of Kumo no Chaya, and this is my tea house.'],
+    ['Kiri', 'One night a grey quiet came creeping up the anchor rope. The kettles went cold, the chimes went still, and the whole house forgot how to come down and land.'],
+    ['Kiri', 'There are two more grey patches: one in the kettle kitchen, one by the chime tower. The decks are far too far apart to jump, but my kettles can carry you.'],
+    ['Kiri', 'Steam Leap! Step onto a warm vent and the steam throws you right across the sky. Follow the gold arrow, and hold on to your ears!']],
+    () => { f.c9steam = 1; save(); banner('New move', 'STEAM LEAP'); SND('reveal'); excite(0.9, 1.6); try { ptSet(d => { d.c9 = d.c9 || {}; d.c9.steam = Math.round(T); }); } catch (e) {}
+      setTimeout(() => { if (MODE === 'play') toast('Steam Leap: walk onto a vent with a gold ring. Its gold arrow shows where the steam will throw you.'); }, 700); });
+}
+function c9AllLit() {
+  const f = S.flags; if (f.c9hush) return; f.c9hush = 1; save(); refreshGates();
+  for (const L of C9.lamps) if (!L.on) { L.on = true; L.d = Math.random() * 0.6; }
+  SND('windBell'); excite(1, 2); flashScreen('rgba(255,220,170,0.3)');
+  say([['Kiri', 'Every lantern on the decks is glowing, and listen: the kettles are singing again!'],
+    ['Kiri', 'And now I remember why we are stuck up here. Kumo no Chaya comes down to land when its three wind chimes ring their song: bronze, copper, silver. Low, middle, high.'],
+    ['Kiri', 'But the chimes hang on the roof, and that is where the quiet came from. Something up there has been boiling grey steam all night. I think... it is my old kettle.'],
+    ['Kiri', 'The north vent on this deck is warm now. It goes up to the roof stair. Please be careful, Popo-Jijo.']],
+    () => { try { ptSet(d => { d.c9 = d.c9 || {}; d.c9.hush = Math.round(T); }); } catch (e) {} setTimeout(() => { if (MODE === 'play') hotSay('The north vent on the tea deck is warm! Up to the roof, Popo!'); }, 600); });
+}
+function talk9(n) {
+  const f = S.flags; if (!f.ch9) return false;
+  if (n.id === 'kiri') {
+    if (!f.c9pA) return say([['Kiri', 'Hm? Oh, a guest. Welcome to... to... I am sorry, little one. The tea has gone cold, and so has my memory.'], ['Kiri', 'That grey patch by my table makes everything feel so far away. If only something could wake it up.']],
+      () => setTimeout(() => { if (MODE === 'play') hotSay('Popo, try a Bark right next to the grey lantern post!'); }, 400)), true;
+    if (!f.c9steam) return c9KiriWake(), true;
+    if (f.c9land) return say([['Kiri', 'We landed! Green hills, kites everywhere, and tea for every traveller. Come back any time, Popo-Jijo. Your cup is always warm here.']]), true;
+    if (f.c9boss) return say([['Kiri', 'My old kettle is home on the stove, purring away. Now ring the chimes on the roof: bronze, copper, silver. Low, middle, high!']]), true;
+    if (f.c9hush) return say([['Kiri', 'The north vent on this deck takes you up to the roof stair. Mind the kettle, Popo. It throws its lid when it is cross.']]), true;
+    const where = ['B', 'C'].filter(k => !f['c9p' + k]).map(k => k === 'B' ? 'the kettle kitchen to the east' : 'the chime tower to the west');
+    if (!where.length) return c9AllLit(), true;
+    return say([['Kiri', 'Step onto a vent with a gold ring, and the steam throws you wherever the gold arrow points.'], ['Kiri', 'Grey patches left: ' + where.join(' and ') + '.']]), true;
+  }
+  if (n.id === 'nagi' && S.zone === 'sasanami' && !f.c9up) return say([['Nagi', 'That rope at the south end of the west bank belongs to the floating tea house! Walk into it and climb. Say hello to Kiri for me.']]), true;
+  if (n.id === 'nagi' && S.zone === 'sasanami' && f.c9land) return say([['Nagi', 'The tea house landed on the hill! Kites, tea and buns all week. You do get around, Popo-Jijo.']]), true;
+  return false;
+}
+/* ---------- the opening: a tea house in the sky over Sasanami ---------- */
+function startCh9() {
+  $('end8').classList.remove('show'); const f = S.flags; f.ch9 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('sasanami', [-8.2, -21, Math.PI], { quiet: true }); P.yaw = Math.PI; hotReset();
+  chCardSet('CHAPTER 9', 'THE TEA HOUSE IN THE CLOUDS', '雲の茶屋');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch9intro', len: 20, pre: 4.6, prev: PREV.ch9 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C9CAM.ch9intro = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.n = MD.makeVillager('nagi'); C.n.position.set(-9.9, 0, -22.4); ZG.add(C.n); P.x = -8.2; P.z = -21; P.yaw = Math.PI; P.model.position.set(P.x, 0, P.z); }
+  const N = C.n; N.rotation.y += angDiff(N.rotation.y, t > 9.6 && t < 15 ? Math.atan2(P.x - N.position.x, P.z - N.position.z) : Math.atan2(-12.5 - N.position.x, -28.4 - N.position.z)) * Math.min(1, dt * 3);
+  P.yaw += angDiff(P.yaw, t > 10 && t < 15 ? Math.atan2(N.position.x - P.x, N.position.z - P.z) : Math.atan2(-12.5 - P.x, -28.4 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(-2, -3.4, k), lerp(3.5, 2.4, k), lerp(-12, -14.5, k)); camera.lookAt(-12.5, lerp(52, 44, k), -58); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 10) { k = ease((t - 5) / 5); camera.position.set(-5.6, 2.2, -19.6); camera.lookAt(-12.5, lerp(42, 0.8, k), lerp(-55, -28.4, k)); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 15) { k = ease((t - 10) / 5); c6Shot([-6.6, 1.6, -24.4], [-7.0, 1.55, -24.0], [N.position.x, 1.2, N.position.z], k); fovOvr = 42 + pt * 10; C.focus = N.position; C.ap = 0.006; }
+  else { k = ease((t - 15) / 5); camera.position.set(lerp(-6.2, -6.8, k), lerp(1.4, 2.0, k), lerp(-17.6, -18.6, k)); camera.lookAt(-12.5, lerp(2, 14, k), lerp(-30, -36, k)); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z + 0.5];
+  if (t > 14.6 && !C.card) { C.card = true; $('chCard').classList.add('show'); }
+  if (t > 19.2 && C.card) $('chCard').classList.remove('show');
+  capt(t < 0.4 ? '' : t < 5 ? 'Two days after the Festival of Returning Lights, Sasanami woke up to a shadow in the sky.' : t < 10 ? 'A whole tea house, drifting in the clouds, with a long anchor rope trailing all the way down to the west bank.'
+    : t < 15 ? 'NAGI: Kumo no Chaya, the tea house in the clouds! Every spring it lands on the hill for the Kite Festival. This year it never came down.' : 'HOTARU: And its chimes have gone quiet. That sounds like Nanashi. Climb the rope, Popo!');
+};
+C9END.ch9intro = C => { if (C.n && C.n.parent) C.n.parent.remove(C.n); $('chCard').classList.remove('show'); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); HOT.snap = false; hud(); S.flags.c9met = 1; save();
+  setTimeout(() => { if (MODE === 'play') hotSay('The rope hangs at the south end of the west bank. Walk into it to climb!'); }, 700); };
+/* ---------- arriving at the tea house: grey decks and a keeper who has forgotten ---------- */
+function c9Arrive() { MODE = 'cine'; CINE = { t: 0, kind: 'c9in', len: 12.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C9CAM.c9in = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; SND('windBell', { rate: 0.8 }); }
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); c6Shot([-24, 8 + pt * 2, -36], [-17, 6 + pt * 2, -31], [2, -1, -8], k); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 8.6) { k = ease((t - 4.6) / 4); c6Shot([6.4, 1.8, -12.8], [5.8, 1.6, -12.2], [2.6, 1.1, -9.6], k); fovOvr = 40 + pt * 10; C.focus = new THREE.Vector3(2.6, 1.1, -9.6); C.ap = 0.006; }
+  else { k = ease((t - 8.6) / 4); c6Shot([P.x + 2.6, 2.4, P.z + 3.4], [P.x + 2.2, 2.2, P.z + 3.0], [P.x - 0.5, 0.8, P.z - 2], k); fovOvr = 46 + pt * 10; C.focus = P.model.position; C.ap = 0.004; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.5];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'At the top of the rope: Kumo no Chaya, little wooden decks on puffs of cloud, high above the whole world.' : t < 8.6 ? 'But the kettles are cold, the lanterns are grey, and the keeper just sits there, staring into an empty tea bowl.' : 'HOTARU: More grey, Popo. Let\'s find out what this place forgot.');
+};
+C9END.c9in = C => { S.flags.c9up = 1; save(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') hotSay('There is a grey patch right by the tea tables. Let\'s take a look!'); }, 600); };
+/* ---------- telegraphs for the kettle: a gold line for a flying lid, pale rings for the slam and the boil ---------- */
+function tele9Ring(x, z, r, t, col, onEnd) {
+  const rm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, fog: false }), fm = new THREE.MeshBasicMaterial({ color: '#2a2838', transparent: true, opacity: 0.16, depthWrite: false, fog: false });
+  const ring = new THREE.Mesh(TRING_G, rm), fill = new THREE.Mesh(TFILL_G, fm); ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.position.set(x, 0.06, z); fill.position.set(x, 0.05, z); ring.scale.setScalar(r); fill.scale.setScalar(0.01); ring.renderOrder = fill.renderOrder = 3; ZG.add(ring, fill);
+  const q = { x, z, r, T: t, t: 0, ring, fill, onEnd }; C9.tele.push(q); return q;
+}
+function tele9Line(ax, az, bx, bz, w, t, onEnd) {
+  const m = new THREE.Mesh(TLINE8_G, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.w = w; m.frustumCulled = false; m.renderOrder = 3; ZG.add(m); LA.set(ax, 0.07, az); LB.set(bx, 0.07, bz); tele8LineSet(m, LA, LB);
+  const q = { ax, az, bx, bz, w, T: t, t: 0, m, onEnd }; C9.tele.push(q); return q;
+}
+function tele9Kill(q) { if (!q || q.dead) return; q.dead = true; if (q.ring) { ZG.remove(q.ring); ZG.remove(q.fill); q.ring.material.dispose(); q.fill.material.dispose(); } if (q.m) lineKill(q.m); }
+function tele9Clear() { if (!C9) return; C9.tele.forEach(tele9Kill); C9.tele = []; }
+function tele9Tick(dt) {
+  if (!C9.tele.length) return; const w = MODE === 'play' ? dt : 0;
+  for (const q of C9.tele) { if (q.dead) continue; q.t += w; const k = Math.min(1, q.t / q.T);
+    if (q.ring) { q.ring.position.set(q.x, 0.06, q.z); q.fill.position.set(q.x, 0.05, q.z); q.fill.scale.setScalar(Math.max(0.01, q.r * k)); q.fill.material.opacity = 0.16 + k * 0.3; q.ring.material.opacity = 0.45 + 0.45 * Math.abs(Math.sin(q.t * (6 + k * 14))); }
+    if (q.m) q.m.material.opacity = 0.25 + k * 0.45 + 0.2 * Math.abs(Math.sin(q.t * 16));
+    if (q.t >= q.T) { tele9Kill(q); if (q.onEnd) q.onEnd(q); } }
+  C9.tele = C9.tele.filter(q => !q.dead);
+}
+/* ---------- the Grey Kettle ---------- */
+function setupKettle() {
+  const m = MD.makeKettle(); m.position.set(0, 0, 3); m.rotation.y = Math.PI; ZG.add(m);
+  BOSS = { kind: 'kettle', m, x: 0, z: 3, y: 0, yaw: Math.PI, hp: KETTLE_HP[0], max: KETTLE_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 2, hintT: 0, flash: 0, n: 0, pick: null, aim: null, ring: null,
+    left: 0, castLen: 1, from: null, to: null, hopT: 0, pop: 0, throws: 0, parries: 0, clonks: 0, stomps: 0, slams: 0, glow: 0 };
+  try { BGM.cfg = 'heron'; bgmLoad(['heron1', 'heron2', 'heron3', 'heronst']); } catch (e) {}
+  bossNames('THE GREY KETTLE', 'THE QUIET STEAM · 灰の茶釜', 'kettle');
+}
+function kettleIntro() {
+  $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.kettleSeen; S.flags.kettleSeen = 1; save();
+  CINE = { t: seen ? 8.4 : 0, kind: 'boss9', len: 12.4 }; cinema(true);
+}
+C9CAM.boss9 = (C, dt) => {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, u = B.m.userData;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -7; P.yaw = 0; P.y = 0; STM.on = false; P.model.position.set(0, 0, -7); P.model.rotation.y = 0; B.x = 0; B.z = 3; B.y = 0; B.yaw = Math.PI; }
+  B.eyeK = t < 4.6 ? 0.08 : Math.min(1, (t - 4.6) * 2); B.boilFx = t < 4.6 ? 1 : 2;
+  kettlePlace(B, dt); kettleSpout(B, dt);
+  let k;
+  if (t < 4.4) { k = ease(t / 4.4); camera.position.set(lerp(-8, -5.6, k), lerp(2.6, 2.0, k) + pt, lerp(-6, -3.2, k)); camera.lookAt(0, lerp(2.2, 2.8, k), 3); fovOvr = 48 + pt * 10; C.focus = B.m.position; C.ap = 0.004; }
+  else if (t < 8.4) { k = ease((t - 4.4) / 4); const h = headPos(); camera.position.set(h.x + lerp(1.2, 0.8, k), h.y + lerp(0.2, 0.5, k), h.z - lerp(3.2, 2.4, k)); camera.lookAt(h.x, h.y, h.z); fovOvr = 40 + pt * 10; C.focus = h; C.ap = 0.006; }
+  else { k = ease((t - 8.4) / 4); camera.position.set(lerp(-2.6, -1.8, k), lerp(2.6, 3.4, k), lerp(-11, -12, k)); camera.lookAt(0, 2.2, 1.5); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.003; }
+  if (t > 4.6 && !C.open) { C.open = true; SND('chime', { rate: 0.5 }); shake(0.25, 0.4); }
+  if (t > 8.6 && !C.card) { C.card = true; $('bossCard').classList.add('show'); SND('reveal'); }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.4 ? 'On the roof garden, among the silent wind chimes, sits an iron kettle as big as a cart, boiling over with grey steam.' : t < 8.4 ? 'Its eyes open. The Grey Kettle has been brewing Nanashi\'s quiet all night long.'
+    : 'HOTARU: Knock its flying lids right back at it! When it\'s dizzy, the roof vents wake up: Steam Leap onto its lid!');
+};
+C9END.boss9 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.eyeK = 1; B.boilFx = 1; B.t = 0; B.cd = 1.4; B.state = 'stance'; } MODE = 'play'; hud();
+  setTimeout(() => toast('A lid is coming! Press ' + actText('a') + ' just as it reaches you to knock it back. A lid that hits the kettle makes it dizzy.'), 900); };
+// the kettle's look each frame: hop, wobble, rattle, a lid knocked off, eyes awake or spinning
+function kettlePlace(B, dt) {
+  const u = B.m.userData, k = Math.min(1, dt * 10);
+  B.m.position.set(B.x, B.y, B.z); B.m.rotation.y = B.yaw;
+  if (u.shadow) { u.shadow.position.y = -B.y + 0.03; u.shadow.scale.setScalar(Math.max(0.35, 1 - B.y * 0.12)); }
+  const st = B.state, wob = st === 'dizzy' ? Math.sin(T * 9) * 0.14 : st === 'wobble' ? Math.sin(T * 14) * 0.1 : st === 'down' ? Math.sin(T * 5) * 0.05 : st === 'cast' && B.pick === 'boil' ? Math.sin(T * 34) * 0.04 : 0;
+  u.body.rotation.z = lerp(u.body.rotation.z, wob, k);
+  u.body.rotation.x = lerp(u.body.rotation.x, st === 'cast' && B.pick === 'slam' && B.t < 0.35 ? 0.18 : st === 'cast' && B.pick === 'lid' ? -0.1 : 0, k);
+  const crouch = st === 'cast' && B.pick === 'slam' && B.t < 0.35 ? 0.82 : 1; u.body.scale.y = lerp(u.body.scale.y, crouch, k); u.body.scale.x = u.body.scale.z = lerp(u.body.scale.x, 2 - crouch, k);
+  const L = u.lid;
+  if (st === 'down') { L.position.x = lerp(L.position.x, 1.9, k * 0.6); L.position.y = lerp(L.position.y, 0.2, k * 0.6); L.position.z = lerp(L.position.z, -1.1, k * 0.6); L.rotation.x = lerp(L.rotation.x, 0.9, k * 0.6); }
+  else { const rat = (st === 'cast' ? Math.abs(Math.sin(T * 28)) * 0.07 : Math.abs(Math.sin(T * 6)) * 0.015) + B.pop * 0.5;
+    L.position.x = lerp(L.position.x, 0, k); L.position.z = lerp(L.position.z, 0, k); L.position.y = lerp(L.position.y, 2.95 + rat, Math.min(1, dt * 20)); L.rotation.x = lerp(L.rotation.x, 0, k); L.rotation.z = st === 'cast' ? Math.sin(T * 26) * 0.05 : 0; }
+  const ek = B.eyeK == null ? 1 : B.eyeK;
+  for (const e of u.eyes) { e.scale.y = lerp(e.scale.y, st === 'down' ? 0.3 : ek, k); e.rotation.z = st === 'dizzy' || st === 'wobble' ? T * 9 : lerp(e.rotation.z, 0, k); }
+  if (u.eyeHalo) u.eyeHalo.material.opacity = 0.25 * ek;
+  const fl = B.flash > 0; if (fl !== !!B.wasFlash) { u.mats.forEach(m => { if (m.emissive) m.emissive.set(fl ? '#ffe0a0' : '#000000'); }); B.wasFlash = fl; }
+  if (MODE === 'play') for (const r of ENT.decor) if (r.ramen && !r.got && Math.hypot(r.x - P.x, r.z - P.z) < 1) { r.got = true; ZG.remove(r.ramen); S.ramen++; try { sfx('ramenGet'); } catch (e) {} hud(); toast('Ramen +1'); }
+}
+const C9V = new THREE.Vector3();
+function kettleSpout(B, dt) {
+  const u = B.m.userData; B.sT = (B.sT || 0) - dt; if (B.sT > 0) return;
+  const big = (B.boilFx || 1) > 1 || (B.state === 'cast' && B.pick === 'boil'); B.sT = (PHONE ? 0.09 : 0.05) / (big ? 2 : 1);
+  u.tip.getWorldPosition(C9V); const fx = Math.sin(B.yaw), fz = Math.cos(B.yaw);
+  FX.emit(C9V.x, C9V.y, C9V.z, fx * 1.4 + (Math.random() - 0.5), 1.6 + Math.random(), fz * 1.4 + (Math.random() - 0.5), 1.4, big ? 0.6 : 0.4, B.state === 'die' ? '#ffffff' : '#a8a6b0', 0.6);
+  if (big || Math.random() < 0.3) FX.emit(B.x + (Math.random() - 0.5) * 1.4, B.y + 3.1, B.z + (Math.random() - 0.5) * 1.4, 0, 1.2 + Math.random(), 0, 1.6, 0.5, '#b8b6c0', 0.5);
+}
+function kettleCast() {
+  const B = BOSS, as = S.flags.assist ? 0.35 : 0, fast = B.phase === 3 ? 0.85 : 1, d = Math.hypot(P.x - B.x, P.z - B.z);
+  const seq = B.phase === 1 ? ['lid', 'lid', 'slam'] : B.phase === 2 ? ['lid', 'slam', 'boil', 'lid'] : ['lid', 'boil', 'slam', 'lid'];
+  let pick = seq[B.n % seq.length]; B.n++;
+  if (B.phase >= 2 && d < 3.4 && pick !== 'boil' && Math.random() < 0.6) pick = 'boil';
+  B.pick = pick; B.state = 'cast'; B.t = 0;
+  if (pick === 'lid') { B.left = B.phase; B.castLen = 0.95 * fast + as; B.aim = tele9Line(B.x, B.z, P.x, P.z, 0.9, 99); try { SND('chime', { rate: 0.6 }); } catch (e) {} }
+  else if (pick === 'slam') {
+    let tx = P.x, tz = P.z; const r = Math.hypot(tx, tz); if (r > 7.2) { tx *= 7.2 / r; tz *= 7.2 / r; }
+    B.from = [B.x, B.z]; B.to = [tx, tz]; B.castLen = 1.3 * fast + as; B.slams++;
+    B.ring = tele9Ring(tx, tz, 2.6, B.castLen, '#e8e4ff', () => { B.ring = null; kettleSlamLand(); });
+    try { SND('wing', { rate: 0.6 }); } catch (e) {}
+  } else { B.castLen = 1.3 * fast + as; B.ring = tele9Ring(B.x, B.z, 4.6, B.castLen, '#f0ecff', () => { B.ring = null; kettleBoil(); }); try { SND('splash', { rate: 0.6, v: 0.5 }); } catch (e) {} }
+}
+// one lid, spinning flat across the roof. A parry knocks it back, gold, and it homes on the kettle
+function kettleThrow() {
+  const B = BOSS, u = B.m.userData, lid = MD.makeKettleLid(), a = B.yaw, sp = (B.phase === 3 ? 10.5 : 9) - (S.flags.assist ? 1.5 : 0);
+  const sx = B.x + Math.sin(a) * 1.4, sz = B.z + Math.cos(a) * 1.4, y = 1.3;
+  lid.position.set(sx, y, sz); ZG.add(lid);
+  C9.lids.push({ m: lid, x: sx, z: sz, y, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, t: 0, ref: false, hit: false, dead: false, fade: 0 });
+  B.throws++; B.pop = 1; try { SND('lunge', { rate: 1.5 }); } catch (e) {} burst(sx, y + 0.3, sz, PHONE ? 6 : 10, '#c8c6d0', 3, 0.3, 0.4, 1, false);
+  if (u.lid) u.lid.position.y = 3.4;
+}
+function c9LidsClear() { if (!C9) return; for (const L of C9.lids) if (L.m.parent) L.m.parent.remove(L.m); C9.lids = []; }
+function c9LidTick(dt) {
+  if (!C9.lids.length) return; const w = MODE === 'play' ? dt : 0, B = BOSS;
+  for (const L of C9.lids) {
+    if (L.dead) continue; L.t += w;
+    if (L.fade > 0) { L.fade -= w * 2.5; L.m.scale.setScalar(Math.max(0.01, L.fade)); L.y -= w * 2; L.m.position.set(L.x, L.y, L.z); if (L.fade <= 0) { L.dead = true; if (L.m.parent) L.m.parent.remove(L.m); } continue; }
+    if (L.ref && B && B.kind === 'kettle' && B.alive) {
+      const dx = B.x - L.x, dz = B.z - L.z, d = Math.hypot(dx, dz) || 1, sp = Math.max(13, Math.hypot(L.vx, L.vz));
+      L.vx = lerp(L.vx, dx / d * sp, Math.min(1, w * 8)); L.vz = lerp(L.vz, dz / d * sp, Math.min(1, w * 8)); L.y = lerp(L.y, 2.3, Math.min(1, w * 4));
+      if (d < 1.9) { L.dead = true; if (L.m.parent) L.m.parent.remove(L.m); kettleClonk(L); continue; }
+    }
+    L.x += L.vx * w; L.z += L.vz * w; L.m.position.set(L.x, L.y + Math.sin(L.t * 10) * 0.05, L.z); L.m.rotation.y += w * 16; L.m.rotation.z = 0.2;
+    if (w && Math.random() < 0.6) FX.emit(L.x, L.y, L.z, 0, 0.4, 0, 0.4, 0.28, L.ref ? '#ffe08a' : '#b8b6c0', 0.6);
+    if (!L.ref && !L.hit && MODE === 'play' && Math.hypot(P.x - L.x, P.z - L.z) < 0.95 && P.y < 1.4) {
+      const p0 = S.flags.parries | 0; hurtPlayer(1, L.x, L.z, { shot: L, x: L.x, z: L.z });
+      if ((S.flags.parries | 0) > p0) { if (B) B.parries++; L.ref = true; L.t = 0; tipOnce('c9parry', 'Parried! The lid flies straight back at the Grey Kettle.'); }
+      else L.hit = true;
+    }
+    if (L.t > 4 || Math.hypot(L.x, L.z) > 13) L.fade = 1;
+  }
+  C9.lids = C9.lids.filter(L => !L.dead);
+}
+function kettleClonk(L) {
+  const B = BOSS; if (!B || !B.alive || B.state === 'roar' || B.state === 'die') return;
+  B.clonks++; tele9Clear(); B.aim = B.ring = null; B.y = 0;
+  B.state = 'dizzy'; B.t = 0; B.stun = 4 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0);
+  try { SND('parry', { rate: 0.6 }); SND('shatter', { v: 0.6 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.5, 0.4); hitstop(0.12); artGain(12); punch(6, 0.012, 0.35); rumble('perfect');
+  const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, PHONE ? 24 : 40, '#fff2b0', 11); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
+  hitBoss(2, 'reflect');
+  if (BOSS && BOSS.state === 'dizzy') toast(B.clonks === 1 ? 'CLONK! The Grey Kettle is dizzy. Strike it! And look: the roof vents are boiling. Steam Leap onto its lid!' : 'CLONK! Dizzy! Strike, or Steam Leap from a boiling vent!');
+}
+// landing a Steam Leap right on the lid knocks it clean off: the kettle is down, and wide open
+function kettleStomp() {
+  const B = BOSS; if (!B || !B.alive || B.kind !== 'kettle') return;
+  B.stomps++; try { SND('heavyThud', { v: 1 }); SND('shatter'); } catch (e) {} HIT('heavy', 1, 0.8, 'slam'); shake(0.6, 0.5); hitstop(0.14); punch(7, 0.014, 0.35); rumble('heavy'); impactFrame(0.06);
+  const g = bossGemPos(); burst(g.x, g.y, g.z, PHONE ? 20 : 36, '#ffe6b0', 7, 0.6, 0.8, 1); sparks(g.x, g.y + 0.3, g.z, PHONE ? 20 : 34, '#fff2b0', 10); fxLight(g.x, g.y, g.z, '#ffd27a', 90, 0.7);
+  const ok = B.state === 'dizzy' || B.state === 'down';
+  if (ok) B.stun = Math.max(B.stun, 0.5);
+  hitBoss(ok ? 3 : 0, 'stomp');
+  if (BOSS && BOSS.alive && ok && BOSS.state !== 'roar') { B.state = 'down'; B.t = 0; B.stun = 4.5 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0); if (B.stomps === 1) toast('The lid flies off! Strike now, or charge a full Moon Cleave for a huge hit!'); }
+}
+function kettleSlamLand() {
+  const B = BOSS; if (!B || !B.alive || B.state !== 'cast') return;
+  B.x = B.to[0]; B.z = B.to[1]; B.y = 0;
+  try { SND('heavyThud', { v: 0.9 }); } catch (e) {} HIT('heavy', 0.9, 0.8, 'slam'); shake(0.5, 0.4); rumble('heavy'); dustRing(B.x, B.z, 1.3); burst(B.x, 0.3, B.z, PHONE ? 14 : 26, '#c8c6d0', 5, 0.5, 0.6, 1, false);
+  if (Math.hypot(P.x - B.x, P.z - B.z) < 2.8 && P.y < 1.2) hurtPlayer(1, B.x, B.z);
+  B.state = 'wobble'; B.t = 0; B.stun = (B.phase === 3 ? 1.0 : 1.4) + (S.flags.assist ? 0.5 : 0);
+  if (!B.saidW) { B.saidW = true; setTimeout(() => { if (MODE === 'play') toast('It landed with a wobble! Strike quick!'); }, 200); }
+}
+function kettleBoil() {
+  const B = BOSS; if (!B || !B.alive || B.state !== 'cast') return;
+  try { SND('splash', { rate: 0.5 }); } catch (e) {} HIT('heavy', 0.7, 0.9, 'slam'); shake(0.35, 0.4);
+  for (let i = 0; i < (PHONE ? 16 : 28); i++) { const a = i / (PHONE ? 16 : 28) * 6.283; FX.emit(B.x + Math.sin(a) * 1.6, 0.6, B.z + Math.cos(a) * 1.6, Math.sin(a) * 8, 0.8, Math.cos(a) * 8, 0.55, 0.55, '#d8d6e0', 0.8); }
+  if (Math.hypot(P.x - B.x, P.z - B.z) < 4.8 && P.y < 1.2) hurtPlayer(1, B.x, B.z);
+  B.state = 'stance'; B.t = 0; B.cd = B.phase === 3 ? 0.8 : 1.1;
+}
+function kettleGem() {
+  const B = BOSS;
+  if (B.stun > 0) return hitBoss(1, 'star');
+  HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; kettleHint(); }
+}
+function kettleHint() {
+  const B = BOSS;
+  if (B.state === 'down') return toast('Its lid is off! Strike now, or charge a full Moon Cleave for a huge hit.');
+  if (B.state === 'dizzy') return toast('It is dizzy! Strike it, or walk onto a boiling roof vent and Steam Leap onto its lid!');
+  if (B.stun > 0) return toast('It is wobbling! Strike now!');
+  toast('When a lid flies at you, press ' + actText('a') + ' just as it arrives to knock it back. Roll out of the pale rings with ' + actText('e') + '.');
+}
+function updateKettle(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt); B.pop = Math.max(0, B.pop - dt * 3);
+  if (B.state === 'die') return; // the win film moves the kettle itself
+  kettleSpout(B, dt);
+  const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.3 : 1;
+  if (B.state === 'wait') { B.yaw = Math.PI; B.eyeK = 0.08; }
+  else if (B.state === 'intro') {}
+  else if (B.state === 'roar') { B.y = lerp(B.y, 0, Math.min(1, dt * 6)); if (MODE === 'play') { B.y = 0; B.state = 'stance'; B.t = 0; B.cd = 0.8; } }
+  else if (MODE !== 'play') {}
+  else if (B.state === 'stance') {
+    B.yaw += angDiff(B.yaw, want) * Math.min(1, dt * 4 * fast);
+    if (d > 5.2) { B.hopT += dt * fast * 2.2; const sp = 2.2 * fast, was = B.y; B.x += dx / d * sp * dt; B.z += dz / d * sp * dt; B.y = Math.abs(Math.sin(B.hopT * Math.PI)) * 0.4;
+      if (was > 0.06 && B.y <= 0.06) { dustRing(B.x, B.z, 0.5); try { SNDE('bossStep', B.x, B.z, { v: 0.6 }, { far: 50, roll: 0.06 }); } catch (e) {} } }
+    else B.y = lerp(B.y, 0, Math.min(1, dt * 10));
+    B.cd -= dt; if (B.cd <= 0) { B.y = 0; kettleCast(); }
+    if (T - B.hintT > 16) { B.hintT = T; kettleHint(); } }
+  else if (B.state === 'cast') {
+    if (B.pick === 'lid') {
+      if (B.t < B.castLen - 0.25) B.yaw += angDiff(B.yaw, want) * Math.min(1, dt * 6);
+      const a = B.aim; if (a && !a.dead) { const ex = B.x + Math.sin(B.yaw) * 9, ez = B.z + Math.cos(B.yaw) * 9; LA.set(B.x, 0.07, B.z); LB.set(ex, 0.07, ez); tele8LineSet(a.m, LA, LB); a.t = B.t; a.T = B.castLen; }
+      if (B.t >= B.castLen) { tele9Kill(B.aim); B.aim = null; kettleThrow(); B.left--;
+        if (B.left > 0) { B.t = 0; B.castLen = 0.6 * (B.phase === 3 ? 0.85 : 1) + (S.flags.assist ? 0.3 : 0); B.aim = tele9Line(B.x, B.z, P.x, P.z, 0.9, 99); }
+        else { B.state = 'stance'; B.t = 0; B.cd = (B.phase === 3 ? 1.0 : 1.4) + (S.flags.assist ? 0.4 : 0); } } }
+    else if (B.pick === 'slam') {
+      if (B.t >= 0.35) { const e = clamp((B.t - 0.35) / Math.max(0.2, B.castLen - 0.35), 0, 1); B.x = lerp(B.from[0], B.to[0], e); B.z = lerp(B.from[1], B.to[1], e); B.y = Math.sin(e * Math.PI) * 3.2; }
+      B.yaw += angDiff(B.yaw, Math.atan2(B.to[0] - B.from[0], B.to[1] - B.from[1] + 1e-4)) * Math.min(1, dt * 6); }
+    else { B.y = 0; if (B.ring && !B.ring.dead) { B.ring.x = B.x; B.ring.z = B.z; } } }
+  else if (B.state === 'wobble' || B.state === 'dizzy' || B.state === 'down') {
+    if (!(STM.on && STM.boss)) B.stun -= dt; B.y = lerp(B.y, 0, Math.min(1, dt * 10));
+    if (Math.random() < 0.3) { const h = headPos(), a = T * 4 + Math.random(); sparks(h.x + Math.sin(a) * 0.6, h.y + 1.6, h.z + Math.cos(a) * 0.6, 1, '#ffe6a0', 2); }
+    if (B.stun <= 0) { B.stun = 0; B.t = 0; if (B.state === 'down') { try { SND('parry', { rate: 0.5, v: 0.7 }); } catch (e) {} } B.state = 'stance'; B.cd = B.phase === 3 ? 0.8 : 1.2; } }
+  const rr = Math.hypot(B.x, B.z); if (rr > 7.2) { B.x *= 7.2 / rr; B.z *= 7.2 / rr; }
+  kettlePlace(B, dt);
+}
+function hitBoss9(dmg, kind) {
+  const B = BOSS;
+  if (B.state === 'wait' || B.state === 'intro' || B.state === 'die' || B.state === 'roar') return;
+  if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && !(B.stun > 0) && fangStrike(B)) return;
+  if (kind === 'fang') dmg = Math.max(dmg, 2);
+  else if (!(B.stun > 0) && kind !== 'art') dmg = 0;
+  if (B.y > 1.2 && kind !== 'art' && kind !== 'stomp') dmg = 0;
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); rumble('clink'); burst(B.x, 2.4, B.z, 6, '#fff2c0', 3, 0.3, 0.25); if (T - B.hintT > 7) { B.hintT = T; kettleHint(); } return; }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.15; const hp = headPos(); sparks(hp.x, hp.y, hp.z, PHONE ? 12 : 22, '#ffe6a0', 8); burst(B.x, 2.4, B.z, 12, '#c8c6d0', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= KETTLE_HP[3] ? 3 : B.hp <= KETTLE_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.n = 0; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; rumble('roar'); tele9Clear(); c9LidsClear(); B.aim = null; B.ring = null; try { SND('reveal'); } catch (e) {} shake(0.5, 1);
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_kettle' + ph, ph === 2 ? 'The Grey Kettle boils over! It throws two lids now, and when a pale ring spreads around it, roll out with ' + actText('e') + '.' : 'Three lids at once! Knock any one of them back and it is dizzy. Then Steam Leap onto its lid!', 3.4);
+    const rb = MD.makeRamenBowl(); rb.position.set((Math.random() - 0.5) * 6, 0, -5); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: -5 });
+  }
+}
+function kettleCleave(full, gold, dmg) {
+  const B = BOSS; if (B.y > 1.2) return hitBoss(0, 'cleave');
+  return hitBoss(B.stun > 0 ? dmg + (full ? (B.state === 'down' ? 3 : 1) : 0) : 0, 'cleave');
+}
+function kettleDie() {
+  const B = BOSS; S.flags.c9boss = 1; tele9Clear(); c9LidsClear(); S.flags.fighting = 0;
+  try { ptSet(d => { d.c9 = d.c9 || {}; d.c9.kettle = { throws: B.throws, parries: B.parries, clonks: B.clonks, stomps: B.stomps, slams: B.slams }; }); } catch (e) {}
+  MODE = 'cine'; CINE = { t: 0, kind: 'win9', len: 22 }; save();
+}
+/* ---------- the win: the kettle sighs out the last grey steam, shrinks back to a little kettle, and Kiri takes it home ---------- */
+C9CAM.win9 = (C, dt) => {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, u = B.m.userData;
+  if (!C.setup) { C.setup = true; tele9Clear(); c9LidsClear(); STM.on = false; B.x = 0; B.z = 3; B.y = 0; B.yaw = Math.PI; P.x = 0; P.z = -2.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -2.6); P.model.rotation.y = 0;
+    B.m.position.set(0, 0, 3); B.m.rotation.y = B.yaw; u.lid.position.set(0, 2.95, 0); u.lid.rotation.set(0, 0, 0); u.body.rotation.set(0, 0, 0); u.body.scale.set(1, 1, 1);
+    C.kiri = MD.makeVillager('kiri'); C.kiri.position.set(0.4, 0, -12); C.kiri.visible = false; ZG.add(C.kiri); C9.grey = 0.2; }
+  // the long grey sigh, then the shrink
+  if (t < 4.6) { u.body.rotation.z = Math.sin(t * 16) * 0.08 * (1 - t / 4.6); if (Math.random() < (PHONE ? 0.5 : 0.9)) { u.tip.getWorldPosition(C9V); FX.emit(C9V.x, C9V.y, C9V.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, -1.5 + (Math.random() - 0.5), 2.2, 0.9, '#a8a6b0', 0.7); } }
+  else u.body.rotation.z = 0;
+  const s = t < 4.6 ? 1 : t < 8.6 ? lerp(1, 0.17, ease((t - 4.6) / 4)) : 0.17; B.m.scale.setScalar(s);
+  for (const e of u.eyes) { e.scale.y = t > 6 ? Math.max(0.08, 1 - (t - 6) * 0.8) : 1; e.rotation.z = 0; }
+  if (t > 4.6 && !C.puff) { C.puff = true; SND('windBell'); burst(0, 2, 3, PHONE ? 20 : 36, '#ffffff', 4, 0.6, 1.2, 0.6, false); }
+  C9.grey = Math.max(0, C9.grey - dt * 0.05);
+  // Kiri hurries in from the stair and picks up her old kettle
+  const K = C.kiri;
+  if (t > 9 && K) { K.visible = true; const e = ease(clamp((t - 9) / 3.6, 0, 1)); K.position.set(lerp(0.4, 0.7, e), 0, lerp(-12, 2.0, e));
+    K.rotation.y = t < 15 ? Math.atan2(0 - K.position.x, 3 - K.position.z) : K.rotation.y + angDiff(K.rotation.y, Math.atan2(P.x - K.position.x, P.z - K.position.z)) * Math.min(1, dt * 3); }
+  if (t > 13.4) { const e = ease(clamp((t - 13.4) / 1, 0, 1)); B.m.position.set(lerp(0, 0.62, e), lerp(0, 0.75, e), lerp(3, 2.5, e)); if (!C.up) { C.up = true; SND('chime', { rate: 0.9 }); sparks(0.6, 1, 2.6, PHONE ? 10 : 18, '#ffe6b0', 4); } }
+  P.yaw += angDiff(P.yaw, t > 9 && t < 15 && K ? Math.atan2(K.position.x - P.x, K.position.z - P.z) : Math.atan2(-P.x, 3 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); c6Shot([4.6, 2.6, -2.6], [3.8, 2.2, -1.4], [0, 1.8, 3], k); fovOvr = 46 + pt * 10; C.focus = B.m.position; C.ap = 0.004; }
+  else if (t < 9) { k = ease((t - 4.6) / 4.4); c6Shot([2.0, 1.1, 0.4], [1.4, 0.7, 1.0], [0, 0.35, 3], k); fovOvr = 40 + pt * 10; C.focus = B.m.position; C.ap = 0.007; }
+  else if (t < 15) { k = ease((t - 9) / 6); c6Shot([3.6, 1.7, -1.2], [3.2, 1.5, -0.4], [0.4, 0.9, 1.6], k); fovOvr = 44 + pt * 10; C.focus = K ? K.position : null; C.ap = 0.005; }
+  else { k = ease((t - 15) / 7); c6Shot([-1.2, 1.6, -5.2 - pt * 1.4], [-1.0, 1.5, -4.6 - pt * 1.4], [0.6, 1.0, 2.0], k); fovOvr = 44 + pt * 10; C.focus = K ? K.position : null; C.ap = 0.005; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z - 0.2];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'The Grey Kettle rattles, and shudders, and lets out one long, tired sigh of grey steam.' : t < 9 ? 'When the steam clears, there is only a little iron kettle sitting quietly among the chimes.'
+    : t < 15 ? 'KIRI: There you are, old friend! You wandered off my stove the night the quiet came. Let\'s get you home and warm.' : 'KIRI: Thank you, Popo-Jijo. Now ring the wind chimes, in order: bronze, copper, silver. Low, middle, high!');
+};
+C9END.win9 = C => {
+  if (C.kiri && C.kiri.parent) C.kiri.parent.remove(C.kiri); if (BOSS && BOSS.m && BOSS.m.parent) BOSS.m.parent.remove(BOSS.m); BOSS = null;
+  refreshGates(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); cinema(false); hud();
+  try { bgmReset(); } catch (e) {} try { playSong('cliffs'); } catch (e) {}
+  if (C9) { C9.hintT = T; C9.next = 0; }
+  setTimeout(() => { if (MODE === 'play') hotSay('Bronze first, Popo! Walk up to a chime and Bark to ring it.'); }, 700);
+};
+/* ---------- the three wind chimes: ring them in order and the tea house remembers how to land ---------- */
+function c9Chimes() {
+  const f = S.flags;
+  for (const q of (Z.c9chimes || [])) { const D = C9CHIME[q.k], m = MD.makeChime(D.c); m.position.set(q.x, q.y, q.z); ZG.add(m); C9.chimes[q.k] = { k: q.k, x: q.x, z: q.z, m, sw: 0, lit: f.c9land ? 1 : 0, ph: Math.random() * 6 }; }
+  C9.next = 0;
+}
+function c9ChimeTick(dt) {
+  const f = S.flags;
+  for (const c of C9.chimes) { if (!c) continue; const u = c.m.userData;
+    c.sw = Math.max(0, c.sw - dt * 0.8);
+    u.sw.rotation.z = Math.sin(T * 1.3 + c.ph) * 0.06 + c.sw * Math.sin(T * 12) * 0.45; u.sw.rotation.x = Math.sin(T * 1.1 + c.ph) * 0.04;
+    u.strip.rotation.y = Math.sin(T * 2 + c.ph) * 0.4;
+    const glow = c.lit ? 0.55 + Math.sin(T * 3 + c.ph) * 0.1 : c.sw * 0.4; u.halo.material.opacity = glow;
+    if (u.bell.emissive) { u.bell.emissive.set(C9CHIME[c.k].c); u.bell.emissiveIntensity = (f.c9boss ? 0.15 : 0) + (c.lit ? 0.5 : 0) + c.sw * 0.4; } }
+}
+function c9ChimeBark() {
+  const f = S.flags; let best = null, bd = 3.4;
+  for (const c of C9.chimes) if (c) { const d = Math.hypot(P.x - c.x, P.z - c.z); if (d < bd) { bd = d; best = c; } }
+  if (!best) return;
+  best.sw = 1; try { SND('chime', { rate: C9CHIME[best.k].r, v: f.c9boss ? 1 : 0.3 }); } catch (e) {}
+  if (!f.c9boss) { if (T - C9.toastT > 5) { C9.toastT = T; toast('The chime only gives a dull clunk. Grey steam has smothered its song.'); } return; }
+  if (f.c9land || CINE) return;
+  if (best.lit) return;
+  if (best.k === C9.next) {
+    best.lit = 1; C9.next++; sparks(best.x, 2.6, best.z, PHONE ? 16 : 28, C9CHIME[best.k].c, 6); fxLight(best.x, 2.8, best.z, C9CHIME[best.k].c, 50, 0.6); excite(0.7, 1);
+    try { ptSet(d => { d.c9 = d.c9 || {}; d.c9['chime' + best.k] = Math.round(T); }); } catch (e) {}
+    if (C9.next >= 3) setTimeout(() => { if (C9 && MODE === 'play') c9Ring(); }, 700);
+    else toast(C9.next === 1 ? 'Bronze rings out, low and warm. Now copper, the middle note.' : 'Copper rings! Now silver, the high one.');
+  } else {
+    for (const c of C9.chimes) if (c) c.lit = 0; C9.next = 0; try { SND('chime', { rate: 0.42, v: 0.6 }); } catch (e) {}
+    toast('That note came out of turn, and the song falls apart. Start again: bronze, copper, silver. Low, middle, high.');
+  }
+}
+/* ---------- the landing: the chimes sing, the tea house sinks down onto the green hills, and the kites come up to meet it ---------- */
+function c9Ring() { MODE = 'cine'; CINE = { t: 0, kind: 'land9', len: 26 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+const C9KITE = [['#ff8a8a', '#ffe6a0'], ['#8ad0ff', '#ffffff'], ['#ffd27a', '#e8743a'], ['#c8a0ff', '#ffe6f0'], ['#9ae6b0', '#ffffff'], ['#ff9ad0', '#ffd27a']];
+C9CAM.land9 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; STM.on = false; P.x = 0; P.z = -4; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -4); P.model.rotation.y = 0;
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(160, 48), new THREE.MeshStandardMaterial({ color: '#6f9a5e', roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -70; ZG.add(gr); C.gr = gr;
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 12, 0, 6.283, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7aa866', roughness: 1 })); hill.scale.set(1, 0.25, 1); hill.position.y = -70; ZG.add(hill); C.hill = hill;
+    C.kites = []; for (let i = 0; i < (PHONE ? 10 : 16); i++) { const c = C9KITE[i % C9KITE.length], m = MD.makeKite(c[0], c[1], false), a = i / (PHONE ? 10 : 16) * 6.283 + Math.random() * 0.3, r = 16 + Math.random() * 26;
+      m.position.set(Math.cos(a) * r, -30, Math.sin(a) * r); m.visible = false; m.scale.setScalar(1.4 + Math.random()); ZG.add(m); C.kites.push({ m, a, r, y: 4 + Math.random() * 16, d: Math.random() * 2.4, ph: Math.random() * 6 }); }
+    C.tiger = MD.makeKite('#f2e8d8', '#3a2a22', true); C.tiger.scale.setScalar(1.6); C.tiger.visible = false; ZG.add(C.tiger); C9.grey = 0; }
+  // the three chimes ring together, again and again
+  if (t < 6) { const n = Math.floor(t / 0.55); if (n !== C.nb) { C.nb = n; const c = C9.chimes[n % 3]; if (c) { c.sw = 1; try { SND('chime', { rate: C9CHIME[c.k].r }); } catch (e) {} sparks(c.x, 2.6, c.z, PHONE ? 6 : 12, C9CHIME[c.k].c, 4); } } }
+  // the ground comes up to meet the tea house
+  const e = ease(clamp((t - 6) / 6.4, 0, 1)), gy = lerp(-70, -9, e); C.gr.position.y = gy; C.hill.position.y = gy;
+  if (t > 6 && t < 12.4 && Math.random() < (PHONE ? 0.5 : 0.9)) { const a = Math.random() * 6.283, r = 11 + Math.random() * 6; FX.emit(Math.cos(a) * r, -4 - Math.random() * 4, Math.sin(a) * r, 0, 9 + Math.random() * 4, 0, 1.2, 1.4, '#ffffff', 0.55); }
+  if (t > 12.4 && !C.down) { C.down = true; shake(0.5, 0.6); rumble('heavy'); try { SND('heavyThud', { v: 1 }); SND('windBell'); } catch (e) {} dustRing(0, 0, 2); }
+  // kites rise from the hills
+  for (const q of C.kites) { if (t < 14 + q.d) continue; q.m.visible = true; const k = clamp((t - 14 - q.d) / 3.5, 0, 1); q.a += dt * 0.05;
+    q.m.position.set(Math.cos(q.a) * q.r, lerp(-9, q.y, ease(k)) + Math.sin(T * 1.2 + q.ph) * 0.6, Math.sin(q.a) * q.r); q.m.lookAt(0, q.m.position.y - 2, 0); q.m.rotation.z += Math.sin(T * 2 + q.ph) * 0.15;
+    for (let i = 0; i < q.m.userData.tail.length; i++) q.m.userData.tail[i].rotation.z = Math.sin(T * 4 - i * 0.6 + q.ph) * 0.35; }
+  // and one striped kite swoops low over Popo-Jijo
+  if (t > 19.6) { const K = C.tiger, k = clamp((t - 19.6) / 3.2, 0, 1), s = ease(k); K.visible = k < 1;
+    const x = lerp(26, -22, s), z = lerp(22, -10, s) - P.z * 0, y = 2.6 + Math.pow((s - 0.5) * 2, 2) * 12; K.position.set(x, y, z - 4); K.lookAt(P.x, y - 1, P.z); K.rotation.z += 0.3;
+    for (let i = 0; i < K.userData.tail.length; i++) K.userData.tail[i].rotation.z = Math.sin(T * 6 - i * 0.7) * 0.5;
+    if (k > 0.45 && !C.swoop) { C.swoop = true; try { SND('wing', { rate: 1.3 }); } catch (e) {} }
+    P.yaw += angDiff(P.yaw, Math.atan2(x - P.x, z - 4 - P.z)) * Math.min(1, dt * 4); P.model.rotation.y = P.yaw; }
+  if (t > 22.4) { if (!C.hum) { C.hum = true; try { SND('chime', { rate: 1.6, v: 0.5 }); } catch (e) {} } if (Math.random() < 0.5) sparks(P.x, 0.95, P.z + 0.25, 1, '#ffe08a', 2); }
+  let k;
+  if (t < 6) { k = ease(t / 6); camera.position.set(Math.sin(k * 0.8 - 0.4) * 5, lerp(2.4, 3.6, k), -4.8 + Math.cos(k * 0.8 - 0.4) * -1.2); camera.lookAt(0, 2.2, 1.5); fovOvr = 58 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 12.4) { k = ease((t - 6) / 6.4); camera.position.set(lerp(30, 26, k), lerp(4, -4, k), lerp(-30, -26, k)); camera.lookAt(0, lerp(-2, -6, k), 0); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 14.6) { k = ease((t - 12.4) / 2.2); camera.position.set(lerp(9, 8, k), lerp(1.4, 1.8, k), lerp(-9, -8, k)); camera.lookAt(0, 1.2, 0); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 19.6) { k = ease((t - 14.6) / 5); camera.position.set(P.x + 1.4, 1.0, P.z - 2.6); camera.lookAt(lerp(P.x, 0, k), lerp(1.4, 9, k), lerp(P.z, 20, k)); fovOvr = 56 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 22.6) { const K = C.tiger; camera.position.set(P.x - 2.2, 1.3, P.z - 3.4); camera.lookAt(K.position.x * 0.6 + P.x * 0.4, Math.max(1.4, K.position.y * 0.7), K.position.z * 0.6 + P.z * 0.4); fovOvr = 54 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 22.6) / 3.4); c6Shot([P.x + 1.6, 1.3, P.z + 2.2], [P.x + 1.2, 1.15, P.z + 1.7], [P.x, 0.9, P.z], k); fovOvr = 40 + pt * 10; C.focus = P.model.position; C.ap = 0.006; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 6 ? 'Bronze, copper, silver. Low, middle, high. For the first time since the quiet came, the three chimes ring their song together.' : t < 12.4 ? 'Kumo no Chaya remembers. Gently, slowly, the tea house sinks down out of the sky...'
+    : t < 14.6 ? '...and settles on the windy green hill above Sasanami, right where it always lands.' : t < 19.6 ? 'All over the hills, kites rise up to welcome it. Kiri pours the first cup of tea in a long, long time.'
+    : t < 22.6 ? 'Then one kite breaks away from the others: a striped kite, diving low and fast, right over Popo-Jijo\'s head.' : 'HOTARU: Popo, your medallion is humming again! Those stripes... where have we seen them before?');
+};
+C9END.land9 = C => {
+  for (const o of [C.gr, C.hill, C.tiger]) if (o && o.parent) o.parent.remove(o); if (C.kites) for (const q of C.kites) if (q.m.parent) q.m.parent.remove(q.m);
+  S.flags.c9land = 1; save(); try { ptSet(d => { d.c9 = d.c9 || {}; d.c9.land = Math.round(T); }); } catch (e) {}
+  ending9();
+};
+function ending9() {
+  ptChapter(9); tutHide();
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end9').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('cliffs'); } catch (e) {} }, 8500);
+}
+$('e9Title').onclick = () => { $('end9').classList.remove('show'); toTitle(); };
+$('e9Stay').onclick = () => { wake(); $('end9').classList.remove('show'); loadZone('teahouse', [0, -6, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
+$('eCh9').onclick = () => { wake(); startCh9(); };
+/* ---------- where to go next, and why ---------- */
+function ch9Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'teahouse' && z !== 'cloudroof') return z === 'sasanami' ? { x: -12.5, z: -28.6, n: 'Anchor rope' } : { x: -12.5, z: -28.6, n: 'Anchor rope', zone: 'sasanami' };
+  if (!C9) return null;
+  if (z === 'cloudroof') {
+    if (BOSS && BOSS.kind === 'kettle' && BOSS.alive) return { x: BOSS.x, z: BOSS.z, n: 'Grey Kettle' };
+    if (f.c9boss && !f.c9land) { const c = C9.chimes[C9.next]; return c ? { x: c.x, z: c.z, n: 'Wind chime' } : null; }
+    return null;
+  }
+  if (!f.c9pA) return { x: -2, z: -8.6, n: 'Grey patch' };
+  if (!f.c9steam) return { x: 2.6, z: -9.6, n: 'Kiri' };
+  if (!f.c9hush) { const q = C9.patches.filter(p => !p.done).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; return q ? { x: q.x, z: q.z, n: 'Grey patch' } : { x: 2.6, z: -9.6, n: 'Kiri' }; }
+  if (P.z > 8 && Math.abs(P.x) < 6) return { x: 0, z: 17.6, n: 'Roof stair' };
+  return { x: 0, z: -1.2, n: 'North vent' };
+}
+WHY.unshift(
+  [/^Anchor rope$/, () => 'climb the anchor rope up to the tea house in the clouds'],
+  [/^Kiri$/, () => 'talk to Kiri, the keeper of the tea house'],
+  [/^North vent$/, () => 'Steam Leap from the north vent up to the roof stair'],
+  [/^Roof stair$/, () => 'climb the stair to the Chime Roof'],
+  [/^Grey Kettle$/, () => 'calm the Grey Kettle on the roof'],
+  [/^Wind chime$/, () => 'bark by each chime in order: bronze, copper, silver']
+);
+{ const gp = WHY.find(w => String(w[0]) === String(/^Grey patch$/)); if (gp) { const old = gp[1]; gp[1] = f => S.flags.ch9 && (S.zone === 'teahouse') ? (f.c9steam ? 'ride a steam vent across the sky, then bark by the grey post' : 'bark by the grey lantern post near the tea tables') : old(f); } }
+PREV.ch9 = 'Over the mountains, Popo-Jijo barked the colour back into Sasanami, learned to Ripple Skip from Nagi the ferry otter, and won the town\'s great lantern back from the Grey Heron. As the lantern boats sailed, a pup in a striped tiger mask watched from the far shore.';
+STORY.push({ n: 9, t: 'The Tea House in the Clouds', done: 'c9land', now: 'Popo-Jijo has climbed a rope into the sky, to a floating tea house that has forgotten how to land.',
+  tell: 'A tea house drifted in the clouds over Sasanami, unable to come down. Popo-Jijo climbed its anchor rope and found the decks grey and the keeper, Kiri the tanuki, unable to remember. Popo barked the lanterns back, learned to Steam Leap across the sky, and on the Chime Roof calmed the Grey Kettle by knocking its own lid back at it. When the three wind chimes rang their song, the tea house landed on the green hill above Sasanami, and kites rose to meet it. One striped kite swooped low over Popo, and the medallion hummed.' });
+Object.assign(LOOKS, {
+  teahouse: { exp: 1.04, cloud: 0.5, cloudCol: '#ffffff', sunCol: '#fff0d0', sunGlow: 1.0, sunSize: 0.0009, fog: 0.004, sunI: 2.5, hemi: 0.75, env: 0.9, rays: [1.2, 0.5, '#fff0d0', 0.3], rim: ['#ffe0b0', 0.5], bloom: 0.45, lanterns: false, dir: [0.45, 0.55, -0.6], grade: { sat: 1.04, warm: 0.02 } },
+  cloudroof: { exp: 1.04, cloud: 0.5, cloudCol: '#ffffff', sunCol: '#ffecd0', sunGlow: 1.05, sunSize: 0.0009, fog: 0.004, sunI: 2.5, hemi: 0.72, env: 0.9, rays: [1.25, 0.55, '#ffecd0', 0.32], rim: ['#ffd8b0', 0.5], bloom: 0.5, lanterns: false, dir: [-0.4, 0.5, 0.6], grade: { sat: 1.03, warm: 0.02 } }
+});
+MOODS[9] = { w: [1.03, 1.0, 0.98], c: [0.98, 0.99, 1.04], s: 1.02 };
+function ch9Tick(dt) {
+  if (!C9) return; C9.t += dt;
+  c9VentTick(dt); c9LampTick(dt); c9PatchTick(dt); tele9Tick(dt); c9LidTick(dt); c9ChimeTick(dt); c9GreyTick(dt);
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C9.id === 'teahouse') {
+    if (!f.c9up && C9.t > 0.4) return c9Arrive();
+    if (C9.pend) { C9.pendT -= dt; if (C9.pendT <= 0) { const p = C9.pend; C9.pend = null; if (p === 'kiri') c9KiriWake(); else if (p === 'all') c9AllLit(); return; } }
+    if (!f.c9hush && T - C9.hintT > 45) { C9.hintT = T;
+      toast(!f.c9pA ? 'Stand next to the grey lantern post by the tea tables and Bark with ' + actText('w') + '.' : !f.c9steam ? 'Kiri the tea house keeper is waking up. Go and talk!' : 'Walk onto a vent with a gold ring and Steam Leap where its gold arrow points.'); }
+  } else {
+    if (f.fighting && BOSS && BOSS.alive && P.z < -12 && !STM.on) { P.z = -12; P.vz = Math.max(0, P.vz); if (!C9.saidBack) { C9.saidBack = true; toast('The Grey Kettle blocks the stair with steam. Calm it down first!'); } }
+    if (BOSS && BOSS.kind === 'kettle' && BOSS.state === 'wait' && P.z > -8.6) return kettleIntro();
+    if (f.c9boss && !f.c9land && T - C9.hintT > 40) { C9.hintT = T; toast('Ring the chimes in order with a Bark: bronze, copper, silver. Low, middle, high.'); }
+  }
+}
+
 /* ================= Version 41.1: a Chapter 2 teaser after the Emberfang win =================
    Players were stopping at the Chapter 1 card. Before it, a short "next time": the storm swallows Mount Kumogami,
    Kurogumo shows in the lightning, and Popo-Jijo looks south as the Chapter 2 card comes up. Skip goes straight to the card. */
@@ -10542,7 +11225,8 @@ window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPit
 window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { return typeof BGM !== "undefined" ? BGM : null; } };
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
 
-window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
+window.__gC9 = { get C9() { return C9; }, STM, ch9Goal, startCh9, c9Bark, c9Restore, c9KiriWake, c9AllLit, c9Launch, kettleClonk, kettleStomp, kettleThrow, hitBoss9, kettleGem, talk9, c9ChimeBark, c9Ring, setupKettle, kettleIntro, get BOSS() { return BOSS; } };
+window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
 /* ---- Version 40.4: teaching the shuriken for Emberfang. A coworker of Sean's found the dragon hard: players did not
