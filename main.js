@@ -9656,15 +9656,16 @@ C7CAM.ch7intro = (C, dt) => {
   if (!C.setup) { C.setup = true; C.j = jijoReal(); C.j.position.set(0, 0, 1.4); C.j.rotation.y = 0; ZG.add(C.j); if (C.j.userData.jh) C.j.userData.jh.material.opacity = 0; P.x = 0; P.z = 4; P.yaw = Math.PI; P.model.position.set(0, 0, 4); }
   const J = C.j;
   // after his words, Master Jijo turns and walks off along the old road south-east
-  if (t > 15.2) { const e = clamp((t - 15.2) / 8, 0, 1); J.position.set(lerp(0, 12, e), 0, lerp(1.4, 28, e)); J.rotation.y = Math.atan2(12, 26.6); jijoPose(J, 'walk', t, dt, 6); if (e >= 1) J.visible = false; }
+  if (t > 15.2) { const e = clamp((t - 15.2) / 8, 0, 1), a = Math.min(1, e / 0.72), b = Math.max(0, (e - 0.72) / 0.28); // Version 42.4: between the houses, then out through the new gate
+    const jx = b > 0 ? lerp(13.6, 16, b) : lerp(0, 13.6, a), jz = b > 0 ? lerp(22.4, 28.6, b) : lerp(1.4, 22.4, a); J.rotation.y = b > 0 ? Math.atan2(2.4, 6.2) : Math.atan2(13.6, 21); J.position.set(jx, 0, jz); jijoPose(J, 'walk', t, dt, 6); if (e >= 1) J.visible = false; }
   else { J.rotation.y += angDiff(J.rotation.y, Math.atan2(P.x - J.position.x, P.z - J.position.z)) * Math.min(1, dt * 3); jijoPose(J, 'stand', t, dt); }
-  if (t > 15.6) { P.yaw += angDiff(P.yaw, Math.atan2(12 - P.x, 28 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw; }
+  if (t > 15.6) { P.yaw += angDiff(P.yaw, Math.atan2(J.position.x - P.x, J.position.z - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw; }
   if (Math.random() < (PHONE ? 0.3 : 0.6)) FX.emit(P.x + (Math.random() - 0.5) * 16, 5 + Math.random() * 3, P.z + (Math.random() - 0.5) * 16, 0.6, -0.8, 0.3, 4, 0.12, '#ffd0dc', 0.9);
   let k;
   if (t < 5.2) { k = ease(t / 5.2); c6Shot([16, 13 + pt * 2, 24], [8, 6 + pt * 2, 14], [0, 1.4, 1], k); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002; }
   else if (t < 10.4) { k = ease((t - 5.2) / 5.2); c6Shot([2.6, 1.8, 4.2], [2.2, 1.7, 3.6], [0, 1.8, 1.4], k); fovOvr = 40 + pt * 10; C.focus = J.position; C.ap = 0.006; }
   else if (t < 15.2) { k = ease((t - 10.4) / 4.8); c6Shot([-2.4, 1.5, 5.8], [-2.0, 1.6, 6.4], [0, 1.4, 2.6], k); fovOvr = 42 + pt * 10; C.focus = J.position; C.ap = 0.005; }
-  else { k = ease((t - 15.2) / 8.8); camera.position.set(-1.8 - k, 2.0 + k, 2.2 - k); camera.lookAt(lerp(J.position.x, 10, k * 0.4), 1.5, Math.min(J.position.z, 26)); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 15.2) / 8.8); camera.position.set(-1.8 - k, 2.0 + k, 2.2 - k); camera.lookAt(lerp(J.position.x, 14, k * 0.4), 1.5, Math.min(J.position.z, 26)); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.002; }
   if (t > 19 && !C.card) { C.card = true; $('chCard').classList.add('show'); }
   if (t > 23 && C.card) $('chCard').classList.remove('show');
   capt(t < 0.4 ? '' : t < 5.2 ? 'Spring came back to Tsukikage, and every cherry tree in the valley bloomed on the same morning.' : t < 10.4 ? 'MASTER JIJO: A hundred years ago, my own master, Old Master Sen, walked me up the Hundred Steps to the Moon Shrine.'
@@ -9696,7 +9697,7 @@ $('e7Stay').onclick = () => { wake(); $('end7').classList.remove('show'); loadZo
 $('eCh7').onclick = () => { wake(); startCh7(); };
 function ch7Goal() {
   const f = S.flags, z = S.zone;
-  if (z !== 'steps') return z === 'village' ? { x: 12, z: 30.6, n: 'Hundred Steps' } : { x: 12, z: 30.6, n: 'Hundred Steps', zone: 'village' };
+  if (z !== 'steps') return z === 'village' ? { x: 16, z: 30.6, n: 'Hundred Steps' } : { x: 16, z: 30.6, n: 'Hundred Steps', zone: 'village' };
   if (!C7) return null; const i = C7.i, R = i === 6 ? 10.5 : 8;
   if (i === 6) return f.c7boss ? null : { x: 0, z: 4.6, n: 'Master Jijo' };
   if (C7.st === 'wait' || C7.st === 'mem') return { x: 0, z: 3.2, n: 'Landing lantern' };

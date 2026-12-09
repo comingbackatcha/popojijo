@@ -224,7 +224,8 @@ function village(F) {
   };
   const S = Z.solids;
   // edges of the village
-  S.push(box(0, -30, 31, 0.6, 3), ...(ch4 ? [box(-22.5, 30, 8.5, 0.6, 3), box(-6.2, 30, 3.8, 0.6, 3), box(16.7, 30, 14.3, 0.6, 3)] : ch2 ? [box(-16.7, 30, 14.3, 0.6, 3), box(16.7, 30, 14.3, 0.6, 3)] : [box(0, 30, 31, 0.6, 3)]), box(-30, -14.6, 0.6, 14.4, 3), ...(F && F.ch8 ? [box(-30, 11.7, 0.6, 7.7, 3), box(-30, 27.3, 0.6, 2.7, 3)] : [box(-30, 17, 0.6, 13, 3)]), box(30, -14.6, 0.6, 14.4, 3), box(30, 17, 0.6, 13, 3));
+  const seW = F && F.ch7 ? [box(8.2, 30, 5.8, 0.6, 3), box(24.5, 30, 6.5, 0.6, 3)] : [box(16.7, 30, 14.3, 0.6, 3)]; // Version 42.4: the wall opens for the Hundred Steps gate
+  S.push(box(0, -30, 31, 0.6, 3), ...(ch4 ? [box(-22.5, 30, 8.5, 0.6, 3), box(-6.2, 30, 3.8, 0.6, 3), ...seW] : ch2 ? [box(-16.7, 30, 14.3, 0.6, 3), ...seW] : [box(0, 30, 31, 0.6, 3)]), box(-30, -14.6, 0.6, 14.4, 3), ...(F && F.ch8 ? [box(-30, 11.7, 0.6, 7.7, 3), box(-30, 27.3, 0.6, 2.7, 3)] : [box(-30, 17, 0.6, 13, 3)]), box(30, -14.6, 0.6, 14.4, 3), box(30, 17, 0.6, 13, 3));
   // canal railings (the broken bridge is the only way across)
   S.push(...(night ? [box(-25.35, -10.15, 4.15, 0.12, 1), box(-8.15, -10.15, 10.65, 0.12, 1)] : [box(-13.5, -10.15, 16, 0.12, 1)]), box(17.75, -10.15, 12.1, 0.12, 1), box(-13.5, -13.85, 16, 0.12, 1), box(17.75, -13.85, 12.1, 0.12, 1));
   S.push(box(2.5, -10.35, 0.1, 0.4, 1), box(5.5, -10.35, 0.1, 0.4, 1), box(2.5, -13.65, 0.1, 0.4, 1), box(5.5, -13.65, 0.1, 0.4, 1));
@@ -282,7 +283,7 @@ function village(F) {
   B.geo(mountainRing(70, 160, 46, 3, 5), '#6a6488'); R(); R();
   // fences and the two gates
   torii(B, -29.6, 2, Math.PI / 2, 1); fence(B, -29.7, -9.6, -29.7, -0.5); if (F && F.ch8) { fence(B, -29.7, 4.5, -29.7, 19.4); fence(B, -29.7, 24.6, -29.7, 29.5); } else fence(B, -29.7, 4.5, -29.7, 29.5); fence(B, 29.7, -9.6, 29.7, -0.5); fence(B, 29.7, 4.5, 29.7, 29.5);
-  if (ch4) { fence(B, -29.5, 29.7, -14.2, 29.7); fence(B, -9.8, 29.7, -2.6, 29.7); fence(B, 2.6, 29.7, 29.5, 29.7); }
+  if (ch4) { fence(B, -29.5, 29.7, -14.2, 29.7); fence(B, -9.8, 29.7, -2.6, 29.7); if (F.ch7) { fence(B, 2.6, 29.7, 13.8, 29.7); fence(B, 18.2, 29.7, 29.5, 29.7); } else fence(B, 2.6, 29.7, 29.5, 29.7); }
   else if (ch2) { fence(B, -29.5, 29.7, -2.6, 29.7); fence(B, 2.6, 29.7, 29.5, 29.7); } else fence(B, -29.5, 29.7, 29.5, 29.7);
   fence(B, -29.5, -29.7, 1, -29.7); fence(B, 8, -29.7, 29.5, -29.7);
   fence(B, -29.7, -29.5, -29.7, -14.2); fence(B, 29.7, -29.5, 29.7, -14.2);
@@ -313,12 +314,13 @@ function village(F) {
   if (F && F.ch6 && !F.ch7) villageWinter(Z, B, lights);
   if (F && F.ch7) {
     // Chapter 7: spring, and the old road south-east to the Hundred Steps opens
-    Z.floors.push(rect(10, 29, 14, 32));
-    Z.exits.push({ x0: 10, z0: 30.6, x1: 14, z1: 32.2, to: 'steps', at: [0, -9.6, 0], c7at: 0 });
-    torii(B, 12, 29.2, 0, 0.9); S.push(circ(10.55, 29.2, 0.25, 4), circ(13.45, 29.2, 0.25, 4));
-    B.box('#cdb184', 12, 0.02, 40, 3.8, 0.04, 22); B.box('#cdb184', 12, 0.021, 23, 2.6, 0.04, 12);
-    for (const x of [9, 15]) { stoneLantern(B, x, 27.6, lights); S.push(circ(x, 27.6, 0.4, 2)); }
-    Z.signs.push({ x: 15.4, z: 26.0, yaw: Math.PI, text: 'South-east: the Hundred Steps, up to the Moon Shrine. Master Jijo has gone up ahead.' });
+    // Version 42.4: the gate stands at x 16, clear of the house at x 7 to 13, and the south wall has a gap for it
+    Z.floors.push(rect(14, 29, 18, 32));
+    Z.exits.push({ x0: 14, z0: 30.6, x1: 18, z1: 32.2, to: 'steps', at: [0, -9.6, 0], c7at: 0 });
+    torii(B, 16, 29.2, 0, 0.9); S.push(circ(14.55, 29.2, 0.25, 4), circ(17.45, 29.2, 0.25, 4));
+    B.box('#cdb184', 16, 0.02, 40, 3.8, 0.04, 22); B.box('#cdb184', 16, 0.021, 25.9, 2.6, 0.04, 6.4); B.box('#cdb184', 13.4, 0.019, 22.6, 6.4, 0.04, 2.4);
+    for (const x of [13.4, 18.6]) { stoneLantern(B, x, 27.8, lights); S.push(circ(x, 27.8, 0.4, 2)); }
+    Z.signs.push({ x: 19.4, z: 26.2, yaw: Math.PI, text: 'South-east: the Hundred Steps, up to the Moon Shrine. Master Jijo has gone up ahead.' });
   }
   if (ch4) {
     // Chapter 4: a second road south-west, down to the meadow where the stars have been falling
@@ -1465,7 +1467,7 @@ function steps(F) {
   for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + i * 0.2, d = 70 + R() * 40; farPeak(B, Math.cos(a) * d, -46 - R() * 20 - i * 3, Math.sin(a) * d, 16 + R() * 14, 46 + R() * 30, k + i * 3, L.night ? '#2a2e48' : '#6a6680', L.snow ? '#f4f7fb' : '#e6e2ee', L.sky.fog, 0.45); }
   B.geo(mountainRing(110, 230, 26, 41 + i, 7), L.night ? '#22264a' : '#7a7496');
   // ways on: back down, and (once the landing's memory is lit) on up
-  if (i === 0) Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'village', at: [12, 27.2, Math.PI] });
+  if (i === 0) Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'village', at: [16, 27.6, Math.PI] });
   else Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'steps', at: [0, (i - 1 === 6 ? 10.5 : 8) + 1.6, Math.PI], c7at: i - 1 });
   if (!top) { Z.exits.push({ x0: -1.8, z0: RAD + 2.6, x1: 1.8, z1: RAD + 3.4, to: 'steps', at: [0, -(i + 1 === 6 ? 10.5 : 8) - 1.6, 0], c7at: i + 1, flag: 'c7d' + i });
     Z.gates.push({ flag: 'c7d' + i, x: 0, z: RAD + 0.9, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' }); }
