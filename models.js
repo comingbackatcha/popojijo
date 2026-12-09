@@ -1,0 +1,1031 @@
+/* Popo-Jijo 3D: hand-built stylized models (no external art). Everything is simple shapes with a toon shade. */
+import * as THREE from 'three';
+import { rimify } from './epic.js';
+
+let GRAD = null;
+export function gradTex() {
+  if (GRAD) return GRAD;
+  const d = new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
+  GRAD = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
+  GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true;
+  return GRAD;
+}
+const MC = new Map();
+export function mat(color, o) {
+  const k = color + (o ? JSON.stringify(o) : '');
+  if (MC.has(k)) return MC.get(k);
+  const m = rimify(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0 }, o || {})), { k: 0.6 });
+  MC.set(k, m); return m;
+}
+// a private (unshared) copy, for things that fade or flash
+export function own(color, o) { return rimify(new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.72, metalness: 0 }, o || {}))); }
+export function glowMat(color, opacity) {
+  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opacity == null ? 1 : opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+}
+const GC = new Map();
+function g(key, make) { if (!GC.has(key)) GC.set(key, make()); return GC.get(key); }
+export const G = {
+  sph: (seg) => g('s' + (seg || 14), () => new THREE.SphereGeometry(1, seg || 14, Math.max(6, Math.round((seg || 14) * 0.7)))),
+  box: () => g('b', () => new THREE.BoxGeometry(1, 1, 1)),
+  cyl: (seg) => g('c' + (seg || 10), () => new THREE.CylinderGeometry(1, 1, 1, seg || 10)),
+  cone: (seg) => g('k' + (seg || 10), () => new THREE.ConeGeometry(1, 1, seg || 10)),
+  torus: (t, seg) => g('t' + t + '_' + (seg || 24), () => new THREE.TorusGeometry(1, t, 8, seg || 24)),
+  oct: () => g('o', () => new THREE.OctahedronGeometry(1, 0)),
+  disc: () => g('d', () => new THREE.CircleGeometry(1, 24))
+};
+export function part(geo, material, x, y, z, sx, sy, sz, rx, ry, rz) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x || 0, y || 0, z || 0);
+  m.scale.set(sx == null ? 1 : sx, sy == null ? (sx == null ? 1 : sx) : sy, sz == null ? (sx == null ? 1 : sx) : sz);
+  if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+  return m;
+}
+function add(parent, ...kids) { kids.forEach(k => parent.add(k)); return parent; }
+
+/* soft round shadow under characters */
+let SHADOW_TEX = null;
+export function blobShadow(r) {
+  if (!SHADOW_TEX) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); SHADOW_TEX = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, 2 * r), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.renderOrder = 1; return m;
+}
+let HALO_TEX = null;
+export function haloTex() {
+  if (HALO_TEX) return HALO_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); HALO_TEX = new THREE.CanvasTexture(c); return HALO_TEX;
+}
+export function halo(color, size, opacity) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color, transparent: true, opacity: opacity == null ? 0.8 : opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.set(size, size, 1); return s;
+}
+
+/* ============ Popo-Jijo: cream and tan Pomapoo ninja ============ */
+export function makePopo() {
+  const C = { cream: '#f4e7cf', cream2: '#fbf3e4', tan: '#d6a065', tan2: '#c28a52', gi: '#22232e', gi2: '#2d2f3d', sash: '#c8312b', band: '#121218', nose: '#1b1414', silver: '#c9d2dc' };
+  const M = {}; for (const k in C) M[k] = own(C[k]);
+  M.eye = own('#120d0d'); M.white = new THREE.MeshBasicMaterial({ color: '#ffffff' }); M.blush = own('#f3a7a0', { transparent: true, opacity: 0.55 });
+  M.blade = own('#dfe8f2'); M.gold = own('#d9a53a'); M.scab = own('#5a1b1b');
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const S = G.sph(16), S8 = G.sph(10);
+  // legs and paws
+  const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-0.12, 0.22, 0); legR.position.set(0.12, 0.22, 0);
+  for (const l of [legL, legR]) { add(l, part(G.cyl(), M.gi, 0, -0.08, 0, 0.085, 0.18, 0.085), part(S8, M.cream, 0, -0.18, 0.04, 0.1, 0.07, 0.13)); body.add(l); }
+  // torso in a dark gi, red sash with tails
+  const torso = new THREE.Group(); torso.position.y = 0.42; body.add(torso);
+  add(torso, part(S, M.gi, 0, 0, 0, 0.29, 0.27, 0.25), part(S, M.gi2, 0, -0.12, 0, 0.27, 0.12, 0.24),
+    part(S8, M.cream2, 0, 0.1, 0.17, 0.12, 0.12, 0.08), // chest fluff at the collar
+    part(G.box(), M.gi2, -0.07, 0.07, 0.2, 0.05, 0.22, 0.03, 0, 0, 0.5), part(G.box(), M.gi2, 0.07, 0.07, 0.2, 0.05, 0.22, 0.03, 0, 0, -0.5),
+    part(G.torus(0.2, 28), M.sash, 0, -0.09, 0, 0.28, 0.28, 0.6, Math.PI / 2, 0, 0));
+  const sashT = new THREE.Group(); sashT.position.set(0.2, -0.1, -0.12); torso.add(sashT);
+  add(sashT, part(G.box(), M.sash, 0.02, -0.1, -0.02, 0.06, 0.2, 0.025, 0.2, 0, 0.15), part(G.box(), M.sash, 0.08, -0.08, -0.04, 0.06, 0.17, 0.025, 0.3, 0, 0.45));
+  // arms with cream paws
+  const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.28, 0.06, 0); armR.position.set(0.28, 0.06, 0);
+  for (const [a, s] of [[armL, -1], [armR, 1]]) { add(a, part(S8, M.gi, s * 0.03, -0.08, 0, 0.09, 0.14, 0.09, 0, 0, s * 0.25), part(S8, M.cream, s * 0.06, -0.21, 0.02, 0.085)); torso.add(a); }
+  // katana on the back
+  const kat = new THREE.Group(); kat.position.set(0, 0.06, -0.24); kat.rotation.z = 0.85; torso.add(kat);
+  add(kat, part(G.cyl(8), M.scab, 0, -0.05, 0, 0.035, 0.6, 0.035), part(G.torus(0.35, 12), M.gold, 0, 0.26, 0, 0.06, 0.06, 0.06, Math.PI / 2), part(G.cyl(8), M.band, 0, 0.37, 0, 0.03, 0.18, 0.03));
+  // fluffy tan tail
+  const tail = new THREE.Group(); tail.position.set(0, 0.3, -0.24); body.add(tail);
+  add(tail, part(S8, M.tan, 0, 0.05, -0.04, 0.12), part(S8, M.tan2, 0, 0.13, -0.08, 0.1), part(S8, M.tan, 0.03, 0.2, -0.06, 0.08));
+  // head
+  const head = new THREE.Group(); head.position.y = 0.9; body.add(head);
+  add(head, part(S, M.cream, 0, 0, 0, 0.36, 0.34, 0.34));
+  // poodle curls
+  [[0, 0.3, 0.02, 0.15], [-0.15, 0.26, 0.05, 0.12], [0.15, 0.26, 0.05, 0.12], [-0.08, 0.3, -0.12, 0.12], [0.09, 0.3, -0.12, 0.12], [0, 0.22, 0.17, 0.11], [-0.26, 0.12, 0.08, 0.11], [0.26, 0.12, 0.08, 0.11], [0, 0.14, -0.28, 0.13]]
+    .forEach(([x, y, z, r]) => head.add(part(S8, M.cream2, x, y, z, r)));
+  // droopy tan ears
+  const earL = new THREE.Group(), earR = new THREE.Group(); earL.position.set(-0.3, 0.08, -0.02); earR.position.set(0.3, 0.08, -0.02);
+  for (const [e, s] of [[earL, -1], [earR, 1]]) { add(e, part(S8, M.tan, s * 0.04, -0.13, 0, 0.12, 0.22, 0.1, 0, 0, s * 0.15), part(S8, M.tan2, s * 0.06, -0.27, 0.01, 0.1, 0.09, 0.09), part(S8, M.tan, s * 0.02, -0.02, 0.02, 0.1)); head.add(e); }
+  // face: muzzle, nose, eyes with highlights, blush
+  add(head, part(S, M.cream2, 0, -0.1, 0.27, 0.15, 0.12, 0.12), part(S8, M.nose, 0, -0.06, 0.385, 0.05, 0.04, 0.035),
+    part(S8, M.eye, -0.13, 0.01, 0.295, 0.055, 0.065, 0.03), part(S8, M.eye, 0.13, 0.01, 0.295, 0.055, 0.065, 0.03),
+    part(S8, M.white, -0.115, 0.03, 0.322, 0.018), part(S8, M.white, 0.145, 0.03, 0.322, 0.018),
+    part(G.disc(), M.blush, -0.21, -0.07, 0.25, 0.05, 0.035, 1, 0, -0.6), part(G.disc(), M.blush, 0.21, -0.07, 0.25, 0.05, 0.035, 1, 0, 0.6),
+    part(G.box(), M.nose, 0, -0.165, 0.36, 0.06, 0.012, 0.01));
+  // black ninja headband with a silver plate and fluttering tails
+  add(head, part(G.torus(0.13, 32), M.band, 0, 0.1, 0, 0.35, 0.35, 0.45, Math.PI / 2 - 0.12), part(G.box(), M.silver, 0, 0.13, 0.33, 0.14, 0.07, 0.02, -0.12));
+  const crest = part(G.torus(0.25, 16), M.band, 0.012, 0.13, 0.342, 0.022, 0.022, 0.02, 0, 0, 0.6); head.add(crest);
+  const band = new THREE.Group(); band.position.set(0, 0.13, -0.33); head.add(band);
+  const bt1 = part(G.box(), M.band, -0.06, -0.06, -0.08, 0.045, 0.02, 0.22, -0.5, -0.4, 0), bt2 = part(G.box(), M.band, 0.06, -0.04, -0.09, 0.045, 0.02, 0.25, -0.3, 0.4, 0);
+  add(band, part(S8, M.band, 0, 0, 0, 0.05), bt1, bt2);
+  const shadow = blobShadow(0.45); root.add(shadow);
+  root.userData = { body, legL, legR, armL, armR, head, earL, earR, tail, bt1, bt2, torso, mats: Object.values(M), shadow };
+  return root;
+}
+// a curved slash for the claw and katana
+export function makeSlash(color) {
+  // a brush crescent: bright at the cutting edge, fading inward, tapered at both tips
+  const geo = new THREE.RingGeometry(0.55, 1.35, 28, 5, -0.95, 1.9), ps = geo.attributes.position, cl = new Float32Array(ps.count * 3);
+  for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), y = ps.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), u = Math.min(1, Math.max(0, (r - 0.55) / 0.8)), t = Math.min(1, Math.max(0, (a + 0.95) / 1.9)); // clamped: the inner edge can land a hair under 0.55, and a power of a negative number is not a number, which blacked out the screen
+    const tip = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.7) * (0.35 + 0.65 * t), edge = Math.pow(u, 2.2) * (u > 0.97 ? 0.6 : 1), k = tip * edge; cl[i * 3] = cl[i * 3 + 1] = cl[i * 3 + 2] = isFinite(k) ? k : 0; }
+  geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+export function makeStar() {
+  const grp = new THREE.Group(), m = own('#dbe9ff', { emissive: '#4a7dbd' });
+  const shape = new THREE.Shape(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 0.09 : 0.3, a = i / 8 * Math.PI * 2; if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else shape.moveTo(r, 0); } shape.closePath();
+  const s = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false }), m); s.rotation.x = -Math.PI / 2;
+  grp.add(s, halo('#9fd4ff', 1.1, 0.7)); grp.userData.spin = s; return grp;
+}
+
+/* ============ villagers ============ */
+export function makeVillager(kind) {
+  const P = {
+    elder: { fur: '#a9a39a', fur2: '#8a847b', robe: '#5b4a7a', robe2: '#3f3358', ear: 'round', h: 1.0, beard: true, staff: true },
+    gonta: { fur: '#c98d50', fur2: '#a86f3a', robe: '#e9e2d0', robe2: '#c9c0aa', ear: 'round', h: 1.25, wide: 1.3, headband: '#ffffff', apron: true },
+    mochi: { fur: '#f1f1f1', fur2: '#e6c79a', robe: '#e97f96', robe2: '#c95f78', ear: 'cat', h: 0.8 },
+    tetsu: { fur: '#7c6a58', fur2: '#5f5144', robe: '#3c5a7a', robe2: '#2b425a', ear: 'point', h: 1.2, spear: true, helm: true },
+    ume: { owl: true },
+    kazane: { fur: '#d9773a', fur2: '#f4eee4', robe: '#f2ead8', robe2: '#b8322a', ear: 'point', h: 1.05, foxTail: true, shrineBell: true },
+    tsuru: { crane: true },
+    nagi: { fur: '#8a5a3a', fur2: '#e6c8a0', robe: '#3e6a86', robe2: '#2a4a62', ear: 'round', h: 0.92, hat: '#c8a870', otterTail: true, pole: true }
+  }[kind];
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const S = G.sph(14), S8 = G.sph(9);
+  if (P.owl) {
+    // Ume the owl on her post
+    add(body, part(G.cyl(8), mat('#6b4a2e'), 0, 0.6, 0, 0.14, 1.2, 0.14), part(S, mat('#8d6a4a'), 0, 1.45, 0, 0.32, 0.36, 0.3), part(S, mat('#e8d8bb'), 0, 1.4, 0.12, 0.22, 0.26, 0.2),
+      part(S8, mat('#ffffff'), -0.12, 1.62, 0.22, 0.1), part(S8, mat('#ffffff'), 0.12, 1.62, 0.22, 0.1), part(S8, mat('#1a1410'), -0.12, 1.62, 0.3, 0.05), part(S8, mat('#1a1410'), 0.12, 1.62, 0.3, 0.05),
+      part(G.cone(6), mat('#e0a23a'), 0, 1.53, 0.3, 0.04, 0.09, 0.04, Math.PI / 2 + 0.3), part(G.cone(6), mat('#8d6a4a'), -0.2, 1.82, 0, 0.06, 0.14, 0.06, 0, 0, 0.3), part(G.cone(6), mat('#8d6a4a'), 0.2, 1.82, 0, 0.06, 0.14, 0.06, 0, 0, -0.3),
+      part(S8, mat('#6e4f33'), -0.3, 1.42, -0.02, 0.1, 0.25, 0.18), part(S8, mat('#6e4f33'), 0.3, 1.42, -0.02, 0.1, 0.25, 0.18));
+    root.add(blobShadow(0.4)); root.userData = { body, head: null, h: 2 }; return root;
+  }
+  if (P.crane) {
+    // Tsuru the old crane, keeping watch on the cliffs
+    const wh = mat('#f4f2ee'), bk = mat('#1d1d24'), lg = mat('#3a3a40');
+    for (const s of [-1, 1]) add(body, part(G.cyl(6), lg, s * 0.09, 0.45, 0, 0.025, 0.9, 0.025));
+    add(body, part(S, wh, 0, 1.05, -0.05, 0.3, 0.26, 0.42, -0.25), part(S8, bk, 0, 1.0, -0.42, 0.22, 0.12, 0.2, 0.3),
+      part(G.cyl(8), bk, 0, 1.42, 0.14, 0.05, 0.7, 0.05, 0.25), part(S8, wh, 0, 1.78, 0.24, 0.1, 0.1, 0.12), part(S8, mat('#d0262a'), 0, 1.86, 0.22, 0.06, 0.03, 0.06),
+      part(G.cone(6), mat('#8a8a6a'), 0, 1.76, 0.42, 0.025, 0.28, 0.025, Math.PI / 2), part(S8, mat('#120d0d'), -0.06, 1.8, 0.31, 0.02), part(S8, mat('#120d0d'), 0.06, 1.8, 0.31, 0.02));
+    for (const s of [-1, 1]) body.add(part(S8, mat('#e9e6e0'), s * 0.26, 1.08, -0.08, 0.06, 0.2, 0.38, 0.1, 0, s * 0.2));
+    root.add(blobShadow(0.45)); root.userData = { body, head: null, h: 2 }; return root;
+  }
+  const w = P.wide || 1, h = P.h;
+  const robe = mat(P.robe), robe2 = mat(P.robe2), fur = mat(P.fur), fur2 = mat(P.fur2);
+  add(body, part(G.cone(14), robe, 0, 0.36 * h, 0, 0.36 * w, 0.75 * h, 0.32 * w), part(S, robe2, 0, 0.62 * h, 0, 0.26 * w, 0.22 * h, 0.23 * w),
+    part(G.torus(0.25), robe2, 0, 0.48 * h, 0, 0.24 * w, 0.24 * w, 0.5, Math.PI / 2));
+  for (const s of [-1, 1]) body.add(part(S8, robe, s * 0.3 * w, 0.55 * h, 0.04, 0.1, 0.16, 0.1, 0, 0, s * 0.4), part(S8, fur, s * 0.36 * w, 0.42 * h, 0.08, 0.075));
+  const head = new THREE.Group(); head.position.y = 0.95 * h; body.add(head);
+  add(head, part(S, fur, 0, 0, 0, 0.3 * w, 0.28, 0.28), part(S8, fur2, 0, -0.08, 0.22, 0.13, 0.1, 0.1), part(S8, mat('#1b1414'), 0, -0.04, 0.32, 0.04, 0.035, 0.03),
+    part(S8, mat('#120d0d'), -0.11, 0.03, 0.245, 0.045, 0.05, 0.025), part(S8, mat('#120d0d'), 0.11, 0.03, 0.245, 0.045, 0.05, 0.025),
+    part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), -0.1, 0.045, 0.266, 0.014), part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), 0.12, 0.045, 0.266, 0.014));
+  for (const s of [-1, 1]) {
+    if (P.ear === 'round') head.add(part(S8, fur2, s * 0.24 * w, 0.22, -0.02, 0.1, 0.1, 0.06));
+    else if (P.ear === 'cat' || P.ear === 'point') head.add(part(G.cone(4), fur2, s * 0.17 * w, 0.29, 0, 0.09, 0.2, 0.07, 0, 0, -s * 0.25));
+  }
+  if (P.beard) add(head, part(G.cone(8), mat('#f2efe8'), 0, -0.25, 0.16, 0.13, 0.32, 0.1, Math.PI), part(S8, mat('#f2efe8'), -0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, 0.2), part(S8, mat('#f2efe8'), 0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, -0.2));
+  if (P.headband) head.add(part(G.torus(0.12, 24), mat(P.headband), 0, 0.1, 0, 0.29 * w, 0.29 * w, 0.4, Math.PI / 2 - 0.15));
+  if (P.apron) body.add(part(G.box(), mat('#ffffff'), 0, 0.35 * h, 0.27, 0.42, 0.45 * h, 0.03, -0.18));
+  if (P.helm) add(head, part(S, mat('#2c3e52'), 0, 0.1, -0.02, 0.32, 0.22, 0.31), part(G.box(), mat('#c9a13a'), 0, 0.27, 0.12, 0.05, 0.16, 0.05, -0.4));
+  if (P.staff) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.4, 0.6 * h, 0.12, 0.03, 1.4 * h, 0.03), part(S8, mat('#7fd0c8', { emissive: '#225e58' }), 0.4, 1.32 * h, 0.12, 0.07));
+  if (P.foxTail) { const t = part(S, fur, 0, 0.35 * h, -0.38, 0.17, 0.17, 0.42, 0.7); body.add(t, part(S8, fur2, 0, 0.12 * h, -0.62, 0.1, 0.1, 0.14, 0.7)); }
+  if (P.shrineBell) body.add(part(G.cyl(6), mat('#b8322a'), -0.4, 0.62 * h, 0.12, 0.025, 1.3 * h, 0.025), part(S8, mat('#e0b048', { metalness: 0.6, roughness: 0.3 }), -0.4, 1.3 * h, 0.12, 0.08));
+  if (P.hat) { head.add(part(G.cone(16), mat(P.hat), 0, 0.3, 0, 0.5, 0.26, 0.5), part(G.cyl(16), mat('#8a6a3a'), 0, 0.18, 0, 0.5, 0.025, 0.5), part(G.torus(0.1, 20), mat('#b8322a'), 0, 0.2, 0, 0.27, 0.27, 0.3, Math.PI / 2)); }
+  if (P.otterTail) { for (let i = 0; i < 4; i++) body.add(part(S8, fur, 0, 0.12 * h + i * 0.02, -0.34 - i * 0.16, 0.14 - i * 0.025, 0.1 - i * 0.015, 0.14)); add(head, part(S8, fur2, -0.07, -0.06, 0.25, 0.08, 0.06, 0.05), part(S8, fur2, 0.07, -0.06, 0.25, 0.08, 0.06, 0.05)); }
+  if (P.pole) body.add(part(G.cyl(6), mat('#8a6a42'), 0.42, 1.0 * h, 0.14, 0.03, 2.6 * h, 0.03, 0.08));
+  if (P.spear) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.42, 0.8 * h, 0.1, 0.03, 1.9 * h, 0.03), part(G.cone(4), mat('#c8d0da'), 0.42, 1.8 * h, 0.1, 0.06, 0.25, 0.04));
+  root.add(blobShadow(0.5 * w));
+  root.userData = { body, head, h: 1.3 * h }; return root;
+}
+
+/* ============ foes ============ */
+export function makeWisp() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.0;
+  const m = own('#b9c8ff', { emissive: '#4a3d9a', transparent: true, opacity: 0.92 });
+  add(body, part(G.sph(14), m, 0, 0, 0, 0.42, 0.4, 0.42), part(G.cone(10), m, 0, -0.45, -0.05, 0.3, 0.6, 0.3, Math.PI - 0.25),
+    part(G.sph(8), mat('#1c1440'), -0.13, 0.06, 0.36, 0.07, 0.09, 0.04), part(G.sph(8), mat('#1c1440'), 0.13, 0.06, 0.36, 0.07, 0.09, 0.04), part(G.box(), mat('#1c1440'), 0, -0.1, 0.39, 0.12, 0.02, 0.01));
+  const h = halo('#8f7dff', 2.2, 0.55); body.add(h);
+  root.add(blobShadow(0.45)); root.userData = { body, mats: [m], r: 0.5, hy: 1 }; return root;
+}
+function wingGeo(span, chord) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.12, span, 0, 0, 0, 0, -chord, span * 0.6, 0, -chord * 0.5], 3));
+  g.setIndex([0, 1, 2, 2, 1, 3]); g.computeVertexNormals(); return g;
+}
+export function makeCrow() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.6;
+  const k = mat('#1d1d2a'), k2 = mat('#2c2c42');
+  add(body, part(G.sph(12), k, 0, 0, 0, 0.22, 0.2, 0.4), part(G.sph(10), k2, 0, 0.12, 0.3, 0.16), part(G.cone(6), mat('#e7b53c'), 0, 0.1, 0.5, 0.05, 0.16, 0.05, Math.PI / 2),
+    part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ff4a3a' }), -0.08, 0.17, 0.42, 0.03), part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ff4a3a' }), 0.08, 0.17, 0.42, 0.03),
+    part(G.cone(4), k, 0, 0.02, -0.45, 0.12, 0.3, 0.04, -Math.PI / 2));
+  const wm = new THREE.MeshStandardMaterial({ color: '#23233a', roughness: 0.7, side: THREE.DoubleSide });
+  const wl = new THREE.Mesh(wingGeo(-0.9, 0.5), wm), wr = new THREE.Mesh(wingGeo(0.9, 0.5), wm); wl.position.set(-0.12, 0.05, 0.1); wr.position.set(0.12, 0.05, 0.1);
+  body.add(wl, wr);
+  const sh = blobShadow(0.5); root.add(sh);
+  root.userData = { body, wl, wr, r: 0.5, hy: 1.6, shadow: sh }; return root;
+}
+export function makeLantern() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const st = mat('#8a8f99'), st2 = mat('#6c717c');
+  add(body, part(G.box(), st2, 0, 0.15, 0, 0.9, 0.3, 0.9), part(G.cyl(8), st, 0, 0.6, 0, 0.18, 0.7, 0.18), part(G.box(), st2, 0, 1.0, 0, 0.75, 0.12, 0.75),
+    part(G.box(), st, 0, 1.35, 0, 0.6, 0.55, 0.6), part(G.cone(4), st2, 0, 1.9, 0, 0.75, 0.5, 0.75, 0, Math.PI / 4), part(G.sph(8), st, 0, 2.2, 0, 0.1));
+  const fireM = own('#ffb347', { emissive: '#ff6a1a' });
+  const win = part(G.box(), fireM, 0, 1.35, 0.27, 0.36, 0.3, 0.08); body.add(win);
+  const eye = part(G.sph(8), new THREE.MeshBasicMaterial({ color: '#2a0a05' }), 0, 1.36, 0.32, 0.07, 0.07, 0.03); body.add(eye);
+  const h = halo('#ff8a3a', 2.4, 0.6); h.position.set(0, 1.35, 0.3); body.add(h);
+  root.add(blobShadow(0.7)); root.userData = { body, fireM, halo: h, r: 0.6, hy: 1.3, mats: [fireM] }; return root;
+}
+
+/* ============ Emberfang, the great dragon ============ */
+/* ---- sculpting helpers: one continuous skinned body for necks and tails, and shaped heads ---- */
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const gss = (x, w) => Math.exp(-(x / w) * (x / w));
+// a smooth tapered tube through the bone joints, weighted so it bends at each joint like real flesh
+function skinTube(bones, start, end, rx, ry, mat, o) {
+  o = o || {}; const n = bones.length, J = bones.map(b => b.getWorldPosition(new THREE.Vector3()));
+  const inv = new THREE.Matrix4().copy(o.space.matrixWorld).invert(); J.forEach(p => p.applyMatrix4(inv));
+  const pts = [start.clone(), ...J, end.clone()], N = pts.length, curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+  const R = o.rings || 44, K = o.seg || 22, off = o.off || 0;
+  const pos = [], nrm = [], si = [], sw = [], idx = [];
+  const X = new THREE.Vector3(1, 0, 0), side = new THREE.Vector3(), dors = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let i = 0; i <= R; i++) {
+    const s = i / R; curve.getPoint(s, c); curve.getTangent(s, t);
+    side.copy(X).addScaledVector(t, -t.dot(X)).normalize(); dors.crossVectors(t, side); if (o.flip) dors.negate();
+    const segF = s * (N - 1), k0 = Math.min(N - 2, Math.floor(segF)), f = segF - k0;
+    const rxx = (rx[k0] + (rx[k0 + 1] - rx[k0]) * f), ryy = (ry[k0] + (ry[k0 + 1] - ry[k0]) * f);
+    const cap = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (s - 0.94) / 0.06), 2))) * Math.min(1, 0.35 + s / 0.06 * 0.65);
+    const mus = 1 + Math.sin(s * 37) * 0.025;
+    const u = segF - 1, v = u - 0.5; let a = Math.floor(v), w = sstep(0, 1, v - a);
+    let b0 = a, b1 = a + 1; if (a < 0) { b0 = b1 = 0; w = 0; } if (a >= n - 1) { b0 = b1 = n - 1; w = 0; }
+    for (let j = 0; j <= K; j++) {
+      const an = j / K * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
+      const px = c.x + (side.x * ca * rxx + dors.x * (sa * ryy + off * ryy)) * cap * mus, py = c.y + (side.y * ca * rxx + dors.y * (sa * ryy + off * ryy)) * cap * mus, pz = c.z + (side.z * ca * rxx + dors.z * (sa * ryy + off * ryy)) * cap * mus;
+      pos.push(px, py, pz); nrm.push(side.x * ca + dors.x * sa, side.y * ca + dors.y * sa, side.z * ca + dors.z * sa);
+      si.push(b0, b1, 0, 0); sw.push(1 - w, w, 0, 0);
+    }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < K; j++) { const a0 = i * (K + 1) + j, a1 = a0 + K + 1; idx.push(a0, a1, a0 + 1, a1, a1 + 1, a0 + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx);
+  g.computeVertexNormals();
+  // keep the faces pointing outward
+  const p0 = new THREE.Vector3().fromBufferAttribute(g.attributes.position, (R >> 1) * (K + 1)), n0 = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, (R >> 1) * (K + 1)); curve.getPoint(0.5, c);
+  if (n0.dot(p0.sub(c)) < 0) { for (let i = 0; i < idx.length; i += 3) { const q = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = q; } g.setIndex(idx); g.computeVertexNormals(); }
+  const m = new THREE.SkinnedMesh(g, mat); m.frustumCulled = false; m.userData.sculpt = true;
+  o.space.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld);
+  return m;
+}
+function sculpt(seg, fn) {
+  const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+// the dragon's skull: a long wedge with cheekbones, a heavy brow, a nasal ridge and flared nostrils
+function skullW(t) { return (0.55 + 0.12 * gss(t - 0.33, 0.18)) * (1 - 0.66 * sstep(0.4, 1, t)); }
+function skullGeo(seg) {
+  return sculpt(seg, v => {
+    const t = (v.z + 1) / 2, ax = Math.abs(v.x), up = Math.max(0, v.y);
+    const hT = 0.5 * (1 - 0.5 * sstep(0.35, 1, t)), hB = 0.3 * (1 - 0.45 * sstep(0.3, 1, t));
+    let X = v.x * skullW(t), Y = v.y > 0 ? v.y * hT : v.y * hB;
+    Y += 0.13 * gss(t - 0.56, 0.07) * sstep(0.25, 0.75, ax) * up;            // brow ridge over each eye
+    X -= Math.sign(v.x) * 0.05 * gss(t - 0.6, 0.06) * gss(v.y - 0.3, 0.25);    // eye socket
+    Y += 0.035 * gss(v.x, 0.18) * up * sstep(0.55, 1, t);                     // nasal ridge
+    Y += 0.05 * gss(t - 0.93, 0.04) * gss(ax - 0.5, 0.2) * up;                // nostril flares
+    X += Math.sign(v.x) * 0.06 * gss(t - 0.36, 0.1) * gss(v.y + 0.1, 0.35);   // cheekbones
+    Y -= 0.06 * gss(t - 0.15, 0.12) * gss(v.x, 0.3) * up;                     // a dip between the horns
+    v.set(X, Y + 0.06 + 0.02 * t, -0.55 + t * 2.05);
+  });
+}
+function jawGeo(seg) {
+  return sculpt(seg, v => {
+    const t = (v.z + 1) / 2, w = (0.47 + 0.05 * gss(t - 0.25, 0.15)) * (1 - 0.62 * sstep(0.35, 1, t));
+    let Y = v.y > 0 ? v.y * 0.05 : v.y * 0.21 * (1 - 0.45 * sstep(0.2, 1, t));
+    Y -= 0.05 * gss(t - 0.97, 0.05) * Math.max(0, -v.y);                     // a little chin
+    v.set(v.x * w, Y - 0.1, -0.25 + t * 1.65);
+  });
+}
+// a reptile thigh: a teardrop with a muscle bulge
+// the shin: thick under the knee, tapering to a slim ankle that leans forward into the foot
+function shinGeo(seg) { return sculpt(seg, v => { const t = (v.y + 1) / 2; const w = 0.12 + 0.15 * t + 0.05 * gss(t - 0.85, 0.12); v.set(v.x * w, -1.34 + t * 1.0, v.z * w * 1.1 + 0.06 + (1 - t) * 0.16 + 0.04 * gss(t - 0.2, 0.15) * (v.z < 0 ? 1 : 0)); }); }
+function thighGeo(seg) { return sculpt(seg, v => { const t = (v.y + 1) / 2; const w = 0.22 + 0.17 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.8); v.set(v.x * w * 0.85, -1.0 + t * 1.45, v.z * w * 1.25 + 0.08 * gss(t - 0.55, 0.22) * (v.z > 0 ? 1 : 0.3)); }); }
+
+export function makeDragon() {
+  const C = { hide: '#5b1d22', hide2: '#7a2a2b', belly: '#e0894a', bone: '#efe2c4', dark: '#2a0d10', wing: '#6a1f26' };
+  const M = {}; for (const k in C) M[k] = own(C[k]);
+  M.eye = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.15, 0.25) });
+  M.gem = own('#ff8a3a', { emissive: '#ff4d10', emissiveIntensity: 1.4 });
+  M.mouth = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.7, 0.15) });
+  M.wingM = rimify(new THREE.MeshStandardMaterial({ color: C.wing, roughness: 0.6, side: THREE.DoubleSide, emissive: '#3a0806', emissiveIntensity: 0.6 }), { k: 1.4 });
+  M.claw = own('#1c1416', { roughness: 0.3 });
+  M.skin = own(C.hide); M.skin.userData.tp = 0.7; M.skin2 = own(C.hide2); M.skin2.userData.tp = 0.75; M.bellyS = own(C.belly); M.bellyS.userData.tp = 0.6;
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 2.1;
+  const S = G.sph(30), S8 = G.sph(18);
+  // torso, belly plates, spine ridge
+  const torso = new THREE.Mesh(sculpt(56, v => {
+    const t = (v.z + 1) / 2, w = (1.12 + 0.3 * gss(t - 0.68, 0.22) + 0.06 * gss(t - 0.25, 0.12)) * (1 - 0.45 * sstep(0.82, 1, t)) * (1 - 0.5 * sstep(0.12, 0, t));
+    const up = v.y > 0, hT = 1.02 + 0.16 * gss(t - 0.72, 0.16) - 0.12 * sstep(0.5, 0, t), hB = 0.95 + 0.12 * gss(t - 0.55, 0.25);
+    let Y = up ? v.y * hT : v.y * hB; Y += 0.05 * Math.sin(t * 40) * gss(t - 0.5, 0.22) * Math.max(0, 0.6 - Math.abs(v.y)) * 0.6; // ribs
+    v.set(v.x * w, Y, -2.4 + t * 4.7);
+  }), M.skin); torso.userData.sculpt = true;
+  add(body, torso, part(S, M.belly, 0, -0.52, 0.55, 1.0, 0.62, 1.55));
+  for (let i = 0; i < 6; i++) body.add(part(G.cone(6), M.bone, 0, 1.2 - i * 0.05, 1.3 - i * 0.6, 0.16, 0.5 - i * 0.03, 0.16, -0.3));
+  for (let i = 0; i < 7; i++) body.add(part(G.cyl(16), M.belly, 0, -1.0 + i * 0.02, 1.5 - i * 0.42, 0.55 - i * 0.03, 0.05, 0.2, 0.12, 0, 0));
+  // a double row of back plates and armoured shoulders
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) body.add(part(G.cone(8), M.bone, s * 0.32, 1.05 - i * 0.05, 1.5 - i * 0.55, 0.11, 0.42 - Math.abs(i - 3) * 0.04, 0.2, -0.35, 0, s * 0.35));
+  for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) body.add(part(G.cone(6), M.bone, s * (1.2 + i * 0.08), 0.75, 1.5 - i * 0.35, 0.07, 0.32, 0.07, -0.5, 0, s * 0.6)); }
+  // the heart gem in its chest: the weak point
+  const gem = part(G.oct(), M.gem, 0, 0.1, 2.05, 0.32, 0.42, 0.22); body.add(gem);
+  const gemHalo = halo('#ff7a2a', 3.2, 0.0); gemHalo.position.set(0, 0.1, 2.25); body.add(gemHalo);
+  // neck and head: bones under one continuous skinned neck
+  const neck = new THREE.Bone(); neck.position.set(0, 0.6, 1.9); body.add(neck);
+  const nk = [];
+  for (let i = 0; i < 4; i++) { const s = new THREE.Bone(); s.position.set(0, 0.42, 0.38); (i ? nk[i - 1] : neck).add(s); s.add(part(G.cone(8), M.bone, 0, 0.44 - i * 0.03, -0.36, 0.055, 0.34 - i * 0.02, 0.055, -1.15)); nk.push(s); }
+  const head = new THREE.Bone(); head.position.set(0, 0.35, 0.45); nk[3].add(head);
+  const skull = new THREE.Mesh(skullGeo(48), M.skin); skull.userData.sculpt = true; head.add(skull);
+  add(head, part(S8, M.dark, -0.1, 0.18, 1.37, 0.04, 0.03, 0.06), part(S8, M.dark, 0.1, 0.18, 1.37, 0.04, 0.03, 0.06),
+    part(S8, M.eye, -0.405, 0.3, 0.6, 0.1, 0.075, 0.12, 0, -0.35), part(S8, M.eye, 0.405, 0.3, 0.6, 0.1, 0.075, 0.12, 0, 0.35), part(S8, M.dark, -0.43, 0.3, 0.63, 0.03, 0.07, 0.05, 0, -0.35), part(S8, M.dark, 0.43, 0.3, 0.63, 0.03, 0.07, 0.05, 0, 0.35),
+    part(G.cone(6), M.bone, 0, 0.36, 1.12, 0.05, 0.2, 0.05, 0.9));
+  for (const s of [-1, 1]) {
+    const horn = new THREE.Group(); horn.position.set(s * 0.3, 0.45, 0.0); horn.rotation.set(-1.0, 0, s * 0.35); head.add(horn);
+    add(horn, part(G.cone(10), M.bone, 0, 0.45, 0, 0.13, 0.9, 0.13), part(G.cone(8), M.bone, 0, 1.0, -0.15, 0.08, 0.5, 0.08, -0.5));
+    head.add(part(G.cone(6), M.bone, s * 0.56, -0.02, 0.18, 0.06, 0.38, 0.06, 0, 0, s * 1.4));
+    // upper teeth along the lip line, bigger fangs at the front
+    for (let i = 0; i < 6; i++) { const z = 0.5 + i * 0.16, tt = (z + 0.55) / 2.05, w = skullW(tt) * 0.86, big = i === 4 ? 1.7 : 1; head.add(part(G.cone(5), M.bone, s * w, -0.08, z, 0.028 * big, 0.11 * big, 0.028 * big, Math.PI)); }
+  }
+  const jaw = new THREE.Bone(); jaw.position.set(0, -0.12, 0.15); head.add(jaw);
+  const jm = new THREE.Mesh(jawGeo(40), M.skin2); jm.userData.sculpt = true; jaw.add(jm);
+  jaw.add(part(S8, M.mouth, 0, -0.06, 0.55, 0.3, 0.04, 0.62));
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const z = 0.35 + i * 0.17, tt = (z + 0.25) / 1.65, w = (0.47 + 0.05 * gss(tt - 0.25, 0.15)) * (1 - 0.62 * sstep(0.35, 1, tt)) * 0.84, big = i === 4 ? 1.6 : 1; jaw.add(part(G.cone(5), M.bone, s * w, -0.04, z, 0.026 * big, 0.1 * big, 0.026 * big)); }
+  const mouthGlow = halo('#ff7a2a', 1.8, 0); mouthGlow.position.set(0, 0, 1.3); head.add(mouthGlow);
+  for (const s of [-1, 1]) { const eg = halo('#ffc84a', 0.15, 0.2); eg.position.set(s * 0.44, 0.3, 0.62); head.add(eg); }
+  // a frill of spines behind the jaw
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) head.add(part(G.cone(6), M.bone, s * (0.45 + i * 0.05), -0.1 - i * 0.08, -0.1 - i * 0.12, 0.05, 0.35 - i * 0.05, 0.05, -1.2, 0, s * (1.1 + i * 0.15)));
+  // wings
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(s * 1.1, 0.9, 0.4); body.add(w);
+    const arm = new THREE.Group(); w.add(arm);
+    const bone = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 8), M.skin); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+    arm.add(bone([0, 0, 0], [s * 3, 0, 0], 0.17, 0.1), bone([s * 3, 0, 0], [s * 5.3, 0.7, -1.1], 0.1, 0.04), bone([s * 3, 0, 0], [s * 4.2, 0, -2.3], 0.07, 0.025), bone([s * 3, 0, 0], [s * 2.6, 0, -2.9], 0.07, 0.025), bone([s * 3, 0, 0], [s * 1, 0, -2.4], 0.06, 0.02));
+    arm.add(part(S8, M.skin, s * 3, 0, 0, 0.16), part(G.cone(5), M.bone, s * 3.05, 0.18, 0.05, 0.05, 0.3, 0.05, 0, 0, -s * 0.4));
+    const tip = new THREE.Group(); tip.position.set(s * 3, 0, 0); arm.add(tip);
+    tip.add(part(G.cone(5), M.bone, s * 2.5, 0.75, -0.9, 0.06, 0.36, 0.06, 0, 0, -s * 1.2));
+    const memb = new THREE.BufferGeometry();
+    // the trailing edge scallops in between the finger bones
+    const P = [0, 0, 0, s * 3, 0, 0, s * 5.3, 0.7, -1.1, s * 4.2, 0, -2.3, s * 2.6, 0, -2.9, s * 1, 0, -2.4, 0, 0, -1.8, s * 4.25, 0.25, -1.45, s * 3.2, 0, -2.25, s * 1.65, 0, -2.25, s * 0.45, 0, -1.85];
+    memb.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); memb.setIndex([1, 2, 7, 1, 7, 3, 1, 3, 8, 1, 8, 4, 1, 4, 9, 1, 9, 5, 0, 1, 5, 0, 5, 10, 0, 10, 6]); memb.computeVertexNormals();
+    arm.add(new THREE.Mesh(memb, M.wingM));
+    wings.push({ w, arm, s });
+  }
+  // legs with claws
+  const legs = [];
+  for (const [x, z] of [[-1, 1.2], [1, 1.2], [-1.1, -1.1], [1.1, -1.1]]) {
+    const l = new THREE.Group(); l.position.set(x, -0.6, z); body.add(l);
+    const th = new THREE.Mesh(thighGeo(28), M.skin2); th.position.set(0, 0.45, 0); th.userData.sculpt = true; l.add(th);
+    const sh = new THREE.Mesh(shinGeo(20), M.skin2); sh.userData.sculpt = true; l.add(sh);
+    add(l, part(S8, M.skin2, 0, -1.33, 0.32, 0.26, 0.11, 0.34));
+    for (let i = 0; i < 3; i++) l.add(part(S8, M.skin2, (i - 1) * 0.16, -1.36, 0.56, 0.075, 0.07, 0.15));
+    for (let i = 0; i < 3; i++) l.add(part(G.cone(8), M.claw, (i - 1) * 0.17, -1.38, 0.68, 0.06, 0.3, 0.06, Math.PI / 2 + 0.25));
+    l.add(part(G.cone(6), M.bone, 0, -0.5, -0.35, 0.06, 0.3, 0.06, -2.2));
+    legs.push(l);
+  }
+  // tail: bones under one continuous skinned tail
+  const tail = []; let prev = body;
+  for (let i = 0; i < 7; i++) { const s = new THREE.Bone(); s.position.set(0, i ? 0 : -0.2, i ? -0.75 : -2.0); prev.add(s); if (i < 6) s.add(part(G.cone(5), M.bone, 0, 0.42 - i * 0.055, -0.2, 0.08, 0.3, 0.08, -0.6)); tail.push(s); prev = s; }
+  prev.add(part(G.cone(6), M.bone, 0, 0, -0.6, 0.28, 0.7, 0.12, -Math.PI / 2));
+  // skin the neck and tail once every bone is in place
+  root.updateMatrixWorld(true);
+  const nb = [neck, ...nk, head];
+  skinTube(nb, new THREE.Vector3(0, 0.15, 1.2), new THREE.Vector3(0, 2.74, 4.2), [0.7, 0.62, 0.56, 0.5, 0.46, 0.43, 0.4, 0.3], [0.66, 0.58, 0.52, 0.47, 0.43, 0.4, 0.34, 0.26], M.skin, { space: body });
+  skinTube(nb, new THREE.Vector3(0, 0.1, 1.3), new THREE.Vector3(0, 2.52, 4.05), [0.44, 0.4, 0.36, 0.32, 0.29, 0.27, 0.24, 0.16], [0.4, 0.37, 0.33, 0.3, 0.27, 0.25, 0.22, 0.14], M.bellyS, { space: body, off: -0.85 }).userData.belly = true;
+  skinTube(tail, new THREE.Vector3(0, 0.05, -1.3), new THREE.Vector3(0, -0.2, -7.3), [0.78, 0.62, 0.55, 0.47, 0.39, 0.31, 0.23, 0.15, 0.06], [0.7, 0.56, 0.49, 0.42, 0.35, 0.28, 0.21, 0.13, 0.05], M.skin, { space: body });
+  const sh = blobShadow(3.4); root.add(sh);
+  root.userData = { body, neck, nk, head, jaw, wings, legs, tail, gem, gemHalo, mouthGlow, mats: Object.values(M).filter(m => m.isMeshStandardMaterial), shadow: sh };
+  return root;
+}
+
+/* ============ Kurogumo, the Storm Shogun ============ */
+// a towering armoured warlord whose legs are a churning storm cloud; the crystal in his crest is the only weak point
+export function makeShogun() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.4;
+  const M = {
+    armor: own('#1e2436', { roughness: 0.38, metalness: 0.55 }), armor2: own('#2c3550', { roughness: 0.45, metalness: 0.4 }),
+    lace: own('#4a58c8', { roughness: 0.6, emissive: '#141a5a' }), gold: own('#d9a53a', { roughness: 0.28, metalness: 0.9 }),
+    mask: own('#5a1a24', { roughness: 0.4, metalness: 0.2 }), cloth: own('#141826', { roughness: 0.9 }), cloud: own('#2a2e44', { roughness: 1, transparent: true, opacity: 0.92 })
+  };
+  const S = G.sph(16), S8 = G.sph(10), B = G.box();
+  // the storm he stands on
+  const cloud = new THREE.Group(); body.add(cloud);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; cloud.add(part(S8, M.cloud, Math.cos(a) * 0.9, -0.7 - (i % 3) * 0.18, Math.sin(a) * 0.9, 0.75 + (i % 2) * 0.2, 0.55, 0.75)); }
+  cloud.add(part(S, M.cloud, 0, -0.3, 0, 1.25, 0.8, 1.25));
+  const cHalo = halo('#7f8cff', 5, 0.35); cHalo.position.y = -0.6; cloud.add(cHalo);
+  // skirt of lacquered plates (kusazuri)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = part(B, i % 2 ? M.armor : M.armor2, Math.sin(a) * 0.85, 0.35, Math.cos(a) * 0.85, 0.62, 0.9, 0.08, 0.18, a, 0); p.rotation.order = 'YXZ'; p.rotation.set(-0.22, a, 0); body.add(p);
+    body.add(part(B, M.lace, Math.sin(a) * 0.9, 0.55, Math.cos(a) * 0.9, 0.6, 0.04, 0.09, 0, a, 0)); }
+  // chest armour (do) with laced rows and a gold storm crest
+  add(body, part(S, M.armor, 0, 1.45, 0, 0.95, 0.9, 0.7), part(B, M.armor2, 0, 1.1, 0.02, 1.7, 0.55, 1.2));
+  for (let r = 0; r < 4; r++) body.add(part(B, M.lace, 0, 0.95 + r * 0.24, 0.62 - r * 0.03, 1.5 - r * 0.05, 0.035, 0.05));
+  body.add(part(G.torus(0.12, 20), M.gold, 0, 1.6, 0.66, 0.22, 0.22, 0.3), part(G.oct(), M.gold, 0, 1.6, 0.7, 0.08, 0.14, 0.04));
+  // great shoulder plates (sode), three layers each
+  const arms = [];
+  for (const sd of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(sd * 1.05, 2.0, 0); body.add(sh);
+    for (let k = 0; k < 3; k++) sh.add(part(B, k % 2 ? M.armor2 : M.armor, sd * (0.32 + k * 0.05), -0.12 - k * 0.27, 0, 0.75, 0.3, 0.95, 0, 0, sd * (0.32 + k * 0.06)), part(B, M.lace, sd * (0.32 + k * 0.05), -0.25 - k * 0.27, 0, 0.74, 0.03, 0.96, 0, 0, sd * (0.32 + k * 0.06)));
+    // arm hangs from a shoulder pivot
+    const arm = new THREE.Group(); arm.position.set(sd * 1.15, 1.85, 0.05); body.add(arm);
+    add(arm, part(G.cyl(10), M.cloth, 0, -0.45, 0, 0.2, 0.9, 0.2), part(S8, M.armor2, 0, -0.95, 0, 0.23), part(G.cyl(10), M.armor, 0, -1.35, 0.15, 0.2, 0.8, 0.2, 0.4), part(S8, M.armor, 0, -1.75, 0.35, 0.2, 0.18, 0.22));
+    arms.push(arm);
+  }
+  // the lightning katana in the right hand
+  const sword = new THREE.Group(); sword.position.set(0, -1.75, 0.38); arms[1].add(sword);
+  const swordM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 2.0, 3.2), transparent: true, opacity: 1 });
+  add(sword, part(G.cyl(8), mat('#2a1a1a'), 0, 0, 0, 0.06, 0.55, 0.06, Math.PI / 2), part(G.cyl(12), M.gold, 0, 0, 0.3, 0.17, 0.05, 0.17, Math.PI / 2));
+  const blade = part(B, swordM, 0, 0, 2.15, 0.07, 0.17, 3.6); sword.add(blade);
+  const bladeHalo = []; for (let i = 0; i < 4; i++) { const h = halo('#9fb8ff', 1.2, 0.5); h.position.set(0, 0, 0.8 + i * 1.0); sword.add(h); bladeHalo.push(h); }
+  // helmet (kabuto) with a flared neck guard, gold crescent crest and the crown crystal
+  const head = new THREE.Group(); head.position.set(0, 2.55, 0.05); body.add(head);
+  add(head, part(S, M.armor, 0, 0.18, 0, 0.55, 0.45, 0.58), part(G.cyl(16), M.armor2, 0, 0.05, 0, 0.6, 0.08, 0.62));
+  for (let k = 0; k < 3; k++) head.add(part(G.cone(16), k % 2 ? M.armor2 : M.armor, 0, -0.05 - k * 0.14, -0.08, 0.66 + k * 0.12, 0.2, 0.62 + k * 0.12));
+  add(head, part(G.cone(4), M.gold, -0.5, 0.25, 0.42, 0.12, 0.5, 0.05, 0, 0, 0.9), part(G.cone(4), M.gold, 0.5, 0.25, 0.42, 0.12, 0.5, 0.05, 0, 0, -0.9));
+  const crest = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 32, Math.PI * 0.9), M.gold); crest.position.set(0, 0.55, 0.42); crest.rotation.z = Math.PI * 0.05; head.add(crest);
+  // oni mask (menpo) with glowing eyes and a fanged grimace
+  add(head, part(S8, M.mask, 0, -0.08, 0.38, 0.42, 0.32, 0.25), part(G.cone(4), M.mask, 0, -0.22, 0.55, 0.12, 0.2, 0.08, Math.PI / 2 + 0.3), part(B, mat('#1a0a0e'), 0, -0.3, 0.58, 0.32, 0.05, 0.04));
+  for (const sd of [-1, 1]) head.add(part(G.cone(6), mat('#f2ead8'), sd * 0.1, -0.36, 0.6, 0.03, 0.09, 0.03, Math.PI), part(B, M.mask, sd * 0.2, 0.02, 0.58, 0.17, 0.05, 0.05, 0, 0, sd * -0.35));
+  const eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.6, 4) }); const eyes = [];
+  for (const sd of [-1, 1]) { const e = part(S8, eyeM, sd * 0.15, -0.06, 0.61, 0.07, 0.035, 0.03); head.add(e); const eh = halo('#a8c0ff', 0.6, 0.8); eh.position.set(sd * 0.15, -0.06, 0.66); head.add(eh); eyes.push(eh); }
+  const gem = new THREE.Mesh(G.oct(), own('#8fd8ff', { emissive: '#2a6aff', emissiveIntensity: 1.2, roughness: 0.15, transparent: true, opacity: 0.95 })); gem.position.set(0, 0.62, 0.5); gem.scale.set(0.2, 0.32, 0.12); head.add(gem);
+  const gemHalo = halo('#7fd0ff', 1.8, 0); gemHalo.position.copy(gem.position); head.add(gemHalo);
+  // a tattered storm cape behind
+  const cape = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.0, 4, 6), new THREE.MeshStandardMaterial({ color: '#181c30', roughness: 0.9, side: THREE.DoubleSide })); cape.position.set(0, 0.8, -0.62); cape.rotation.x = 0.12; body.add(cape);
+  const sh = blobShadow(2.4); root.add(sh);
+  const mats = Object.values(M).concat([cape.material]);
+  root.userData = { body, head, gem, gemHalo, arms, sword, swordM, bladeHalo, eyes, cloud, cHalo, cape, mats, shadow: sh, blade };
+  return root;
+}
+
+/* ============ props ============ */
+export function makeChest() {
+  const root = new THREE.Group(), wood = mat('#8e2f22'), wood2 = mat('#6b2219'), gold = mat('#e0b048');
+  add(root, part(G.box(), wood, 0, 0.3, 0, 1.0, 0.6, 0.7), part(G.box(), gold, 0, 0.3, 0, 1.04, 0.08, 0.74), part(G.box(), gold, 0, 0.3, 0.36, 0.14, 0.2, 0.04));
+  const lid = new THREE.Group(); lid.position.set(0, 0.6, -0.35); root.add(lid);
+  add(lid, part(G.cyl(12), wood2, 0, 0, 0.35, 0.35, 1.0, 0.35, 0, 0, Math.PI / 2), part(G.box(), gold, 0.42, 0, 0.35, 0.06, 0.72, 0.72), part(G.box(), gold, -0.42, 0, 0.35, 0.06, 0.72, 0.72));
+  root.add(blobShadow(0.8)); root.userData = { lid }; return root;
+}
+export function makeDrum(rim) {
+  const root = new THREE.Group();
+  add(root, part(G.box(), mat('#4a2c1c'), -0.55, 0.55, 0, 0.12, 1.1, 0.12, 0, 0, 0.2), part(G.box(), mat('#4a2c1c'), 0.55, 0.55, 0, 0.12, 1.1, 0.12, 0, 0, -0.2));
+  const d = new THREE.Group(); d.position.y = 1.1; d.rotation.x = Math.PI / 2 - 0.25; root.add(d);
+  add(d, part(G.cyl(18), mat('#9c4a2c'), 0, 0, 0, 0.6, 0.8, 0.6), part(G.cyl(18), mat('#efe3c6'), 0, 0.41, 0, 0.56, 0.02, 0.56), part(G.torus(0.08, 24), mat(rim), 0, 0.4, 0, 0.6, 0.6, 0.6, Math.PI / 2));
+  const sym = new THREE.Mesh(G.disc(), own(rim, { emissive: rim })); sym.position.y = 0.43; sym.rotation.x = -Math.PI / 2; sym.scale.setScalar(0.2); d.add(sym);
+  root.add(blobShadow(0.8)); root.userData = { d, sym }; return root;
+}
+export function makeCrystal() {
+  const root = new THREE.Group(), m = own('#9fe8ff', { emissive: '#1d6a8a', transparent: true, opacity: 0.9 });
+  add(root, part(G.cyl(6), mat('#5a6170'), 0, 0.3, 0, 0.5, 0.6, 0.5), part(G.oct(), m, 0, 1.3, 0, 0.42, 0.75, 0.42));
+  const h = halo('#7fd9ff', 3, 0.5); h.position.y = 1.3; root.add(h);
+  root.userData = { m, h }; return root;
+}
+export function makeRock() {
+  const root = new THREE.Group(), m = mat('#7b7f86'), m2 = mat('#5e6168');
+  add(root, part(G.sph(7), m, 0, 0.8, 0, 1.2, 1.0, 1.1), part(G.sph(6), m2, 0.5, 0.5, 0.4, 0.7, 0.6, 0.6), part(G.box(), mat('#2a2a30'), 0, 0.95, 0.95, 0.06, 0.9, 0.05, 0, 0, 0.4), part(G.box(), mat('#2a2a30'), 0.25, 0.7, 0.98, 0.05, 0.5, 0.05, 0, 0, -0.5));
+  return root;
+}
+export function makeSign() {
+  const root = new THREE.Group(), w = mat('#7a5534');
+  add(root, part(G.box(), w, 0, 0.55, 0, 0.12, 1.1, 0.12), part(G.box(), mat('#a7794c'), 0, 1.05, 0.02, 0.9, 0.55, 0.08), part(G.box(), mat('#5a3d22'), 0, 1.05, 0.07, 0.6, 0.04, 0.01), part(G.box(), mat('#5a3d22'), 0, 0.95, 0.07, 0.5, 0.04, 0.01));
+  root.add(blobShadow(0.4)); return root;
+}
+export function makeRamenBowl() {
+  const root = new THREE.Group();
+  add(root, part(G.sph(12), mat('#c8312b'), 0, 0.18, 0, 0.3, 0.2, 0.3), part(G.cyl(14), mat('#f3d9a0'), 0, 0.26, 0, 0.26, 0.02, 0.26), part(G.box(), mat('#7a4a2a'), 0.1, 0.35, 0, 0.02, 0.3, 0.02, 0, 0, 0.5));
+  return root;
+}
+export function makeCoin() {
+  const root = new THREE.Group();
+  root.add(part(G.cyl(14), mat('#f2c14a', { emissive: '#6a4a00' }), 0, 0.4, 0, 0.22, 0.05, 0.22, Math.PI / 2), part(G.box(), mat('#8a6420'), 0, 0.4, 0.03, 0.07, 0.07, 0.02));
+  return root;
+}
+// the Wind Bell of Kumogami: bronze, hanging from its crossbeam; it swings and glows when rung
+export function makeWindBell() {
+  const root = new THREE.Group(), pivot = new THREE.Group(); pivot.position.y = 5.2; root.add(pivot);
+  const br = own('#8a6a3a', { roughness: 0.32, metalness: 0.85 }), br2 = own('#6a4e2a', { roughness: 0.4, metalness: 0.8 });
+  const prof = []; for (let i = 0; i <= 12; i++) { const t = i / 12; prof.push(new THREE.Vector2(0.35 + 0.75 * Math.pow(t, 1.6) + (t > 0.92 ? 0.08 : 0), -t * 1.9)); }
+  const bell = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), br); bell.material.side = THREE.DoubleSide; pivot.add(bell);
+  add(pivot, part(G.torus(0.08, 28), br2, 0, -1.65, 0, 1.08, 1.08, 1.08, Math.PI / 2), part(G.torus(0.06, 28), br2, 0, -0.7, 0, 0.6, 0.6, 0.6, Math.PI / 2), part(G.cyl(8), br2, 0, 0.1, 0, 0.12, 0.3, 0.12), part(G.torus(0.06, 16), br2, 0, 0.3, 0, 0.16, 0.16, 0.16));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; pivot.add(part(S8b(), br2, Math.cos(a) * 0.62, -0.95, Math.sin(a) * 0.62, 0.06)); }
+  const glow = halo('#ffe2a0', 5, 0); glow.position.y = -1.0; pivot.add(glow);
+  const rope = part(G.cyl(6), mat('#d8c8a0'), 0, -1.25, 0, 0.03, 1.4, 0.03); pivot.add(rope);
+  root.userData = { pivot, glow, mats: [br, br2] }; return root;
+}
+function S8b() { return G.sph(8); }
+
+/* ============ power-move props: the straw training post and the spirit ward ============ */
+// a straw training post holding up a round wooden shield with a moon painted on it
+export function makeStraw() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const wood = mat('#7a5232'), wood2 = mat('#5a3a22'), straw = mat('#d9b66a'), straw2 = mat('#c49a4e'), rope = mat('#8a2a24');
+  add(body, part(G.cyl(8), wood2, 0, 0.9, 0, 0.11, 1.8, 0.11), part(G.cyl(10), straw, 0, 1.25, 0, 0.36, 0.9, 0.34), part(G.cone(10), straw2, 0, 1.78, 0, 0.36, 0.25, 0.34),
+    part(G.sph(10), straw, 0, 1.98, 0, 0.24, 0.22, 0.24), part(G.torus(0.25, 16), rope, 0, 1.0, 0, 0.36, 0.36, 0.5, Math.PI / 2), part(G.torus(0.25, 16), rope, 0, 1.5, 0, 0.36, 0.36, 0.5, Math.PI / 2),
+    part(G.box(), wood, 0, 1.45, 0, 1.4, 0.1, 0.1));
+  // stalks poking out of the bundle
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; body.add(part(G.cyl(4), straw2, Math.cos(a) * 0.33, 0.78, Math.sin(a) * 0.31, 0.015, 0.22, 0.015, Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4)); }
+  const shield = new THREE.Group(); shield.position.set(0, 1.25, 0.46); body.add(shield);
+  const sm = own('#8a5a32', { roughness: 0.6 });
+  add(shield, part(G.cyl(24), sm, 0, 0, 0, 0.62, 0.08, 0.62, Math.PI / 2), part(G.torus(0.08, 28), mat('#3a3a44', { metalness: 0.5, roughness: 0.4 }), 0, 0, 0.02, 0.62, 0.62, 0.62),
+    part(G.cyl(16), mat('#e9dcb8'), 0.08, 0.06, 0.045, 0.3, 0.01, 0.3, Math.PI / 2), part(G.cyl(16), sm, 0.2, 0.08, 0.05, 0.27, 0.012, 0.27, Math.PI / 2), part(G.sph(8), mat('#3a3a44', { metalness: 0.5 }), 0, 0, 0.06, 0.07));
+  const h = halo('#ffd890', 2.6, 0); h.position.set(0, 1.3, 0.6); body.add(h);
+  root.add(blobShadow(0.7)); root.userData = { body, shield, mats: [sm], halo: h, r: 0.7, hy: 1.3 }; return root;
+}
+// a glowing spirit ward: quick hits glance off it, a full Moon Cleave or a Shadow Fang breaks it
+export function makeWard(r) {
+  const g = new THREE.Group(); r = r || 1.1;
+  const m = new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const sph = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), m); sph.scale.setScalar(r);
+  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 1)), new THREE.LineBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })); wire.scale.setScalar(r * 1.01);
+  const h = halo('#ffd27a', r * 3.2, 0.35);
+  g.add(sph, wire, h); g.userData = { m, wire, h, r }; return g;
+}
+
+/* ============ Chapter 3: The Moonless Night ============ */
+// Hotaru, a firefly spirit: a round glowing tail, a little face, and two pairs of glassy wings
+export function makeHotaru() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const glowM = own('#f4ffb0', { emissive: '#d8ff6a', emissiveIntensity: 1.6, roughness: 0.4 });
+  const shell = own('#2a2438', { roughness: 0.45 }), red = own('#e0563a', { roughness: 0.5 });
+  add(body, part(G.sph(14), glowM, 0, -0.02, -0.12, 0.15, 0.14, 0.2), part(G.sph(12), shell, 0, 0.03, 0.07, 0.1, 0.09, 0.11), part(G.sph(12), red, 0, 0.06, 0.16, 0.085, 0.08, 0.07));
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#16101e' });
+  body.add(part(G.sph(8), eyeM, -0.04, 0.08, 0.215, 0.022, 0.026, 0.012), part(G.sph(8), eyeM, 0.04, 0.08, 0.215, 0.022, 0.026, 0.012));
+  body.add(part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), -0.035, 0.09, 0.225, 0.007), part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 0.045, 0.09, 0.225, 0.007));
+  for (const sd of [-1, 1]) { const a = part(G.cyl(4), shell, sd * 0.04, 0.17, 0.2, 0.006, 0.14, 0.006, -0.5, 0, sd * 0.35); body.add(a); body.add(part(G.sph(6), glowM, sd * 0.07, 0.23, 0.24, 0.016)); }
+  const wm = new THREE.MeshBasicMaterial({ color: '#dff4ff', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const wings = [];
+  for (const sd of [-1, 1]) for (const k of [0, 1]) { const w = new THREE.Mesh(G.disc(), wm); w.scale.set(0.2 - k * 0.04, 0.07, 1); w.position.set(sd * 0.1, 0.12, 0.05 - k * 0.1); w.rotation.set(-Math.PI / 2, 0, sd * 0.3); w.userData.sd = sd; w.userData.k = k; body.add(w); wings.push(w); }
+  const h = halo('#e8ff8a', 1.6, 0.85), h2 = halo('#b8ff6a', 4.2, 0.28); h.position.z = -0.12; body.add(h, h2);
+  root.userData = { body, wings, glowM, halo: h, halo2: h2 }; return root;
+}
+// the lantern boat: a small cedar boat with a paper lantern on a curved pole at the bow
+export function makeBoat() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const wood = mat('#7a5034'), wood2 = mat('#5a3824'), rim = mat('#3a2418'), paper = own('#ffe2a8', { emissive: '#ff9a3a', emissiveIntensity: 1.2 });
+  const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.15 + Math.sin(t * Math.PI * 0.5) * 0.85, -0.35 + t * 0.6)); }
+  const hull = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), new THREE.MeshStandardMaterial({ color: '#7a5034', roughness: 0.75, side: THREE.DoubleSide })); hull.scale.set(0.95, 0.9, 2.1); body.add(hull);
+  add(body, part(G.box(), wood2, 0, -0.12, 0, 1.5, 0.06, 3.6), part(G.torus(0.04, 40), rim, 0, 0.25, 0, 0.98, 2.1, 1, Math.PI / 2), part(G.box(), wood, 0, 0.05, -0.6, 1.7, 0.08, 0.3), part(G.box(), wood, 0, 0.05, 0.7, 1.6, 0.08, 0.3));
+  const pole = new THREE.Group(); pole.position.set(0, 0.1, 1.85); body.add(pole);
+  for (let i = 0; i < 6; i++) pole.add(part(G.cyl(6), wood2, 0, 0.2 + i * 0.26, i * i * 0.012, 0.04, 0.28, 0.04, i * 0.08));
+  const lan = new THREE.Group(); lan.position.set(0, 1.55, 0.55); pole.add(lan);
+  add(lan, part(G.sph(14), paper, 0, -0.3, 0, 0.26, 0.32, 0.26), part(G.cyl(10), rim, 0, -0.02, 0, 0.12, 0.05, 0.12), part(G.cyl(10), rim, 0, -0.6, 0, 0.12, 0.05, 0.12), part(G.cyl(4), rim, 0, 0.1, 0, 0.01, 0.2, 0.01));
+  const h = halo('#ffb060', 3.2, 0.7); h.position.y = -0.3; lan.add(h);
+  root.userData = { body, lan, paper, halo: h }; return root;
+}
+// a memory lantern from a hundred years ago: a pale paper lantern that hangs in the air and waits to be read
+export function makeMemoryLantern() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.7;
+  const paper = own('#cfe2ff', { emissive: '#3a5aa8', emissiveIntensity: 0.5, transparent: true, opacity: 0.95 }), rim = mat('#2a2a3a');
+  const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.06 + Math.sin(t * Math.PI) * 0.36, -0.45 + t * 0.9)); }
+  body.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 18), paper));
+  for (let i = 0; i < 6; i++) body.add(part(G.torus(0.02, 24), rim, 0, -0.33 + i * 0.13, 0, 0.36 * Math.sin((i + 1) / 7 * Math.PI) + 0.02, 0.36 * Math.sin((i + 1) / 7 * Math.PI) + 0.02, 1, Math.PI / 2));
+  add(body, part(G.cyl(10), rim, 0, 0.47, 0, 0.1, 0.06, 0.1), part(G.cyl(10), rim, 0, -0.47, 0, 0.1, 0.06, 0.1), part(G.box(), mat('#d94a3a'), 0, -0.62, 0, 0.04, 0.26, 0.01));
+  const h = halo('#9fc0ff', 3.4, 0.55); body.add(h);
+  root.add(blobShadow(0.5)); root.userData = { body, paper, halo: h, r: 0.5, hy: 1.7 }; return root;
+}
+// a perch for Hotaru: a hanging glass cup on an iron hook, high on a post
+export function makePerch(h) {
+  const root = new THREE.Group(); h = h || 4.6;
+  const iron = mat('#2a2a34', { metalness: 0.5, roughness: 0.45 }), glass = new THREE.MeshBasicMaterial({ color: '#cfeaff', transparent: true, opacity: 0.25, depthWrite: false });
+  add(root, part(G.cyl(8), iron, 0, h / 2, 0, 0.07, h, 0.07), part(G.box(), iron, 0, h + 0.05, 0.35, 0.05, 0.05, 0.75), part(G.cyl(4), iron, 0, h - 0.15, 0.7, 0.01, 0.35, 0.01));
+  const cup = part(G.sph(12), glass, 0, h - 0.4, 0.7, 0.2, 0.18, 0.2); root.add(cup);
+  const h1 = halo('#e8ff8a', 1.8, 0.25); h1.position.set(0, h - 0.4, 0.7); root.add(h1);
+  root.userData = { cup, halo: h1, top: new THREE.Vector3(0, h - 0.4, 0.7) }; return root;
+}
+// Oboro, the Eclipse Weaver: a tall veiled figure with a pale moon mask, sleeves that trail into threads, and a loom ring behind her
+export function makeOboro() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 0.6;
+  const M = {
+    robe: own('#1a1430', { roughness: 0.85 }), robe2: own('#2c2050', { roughness: 0.8, emissive: '#0c0820' }), silk: own('#d8d0f0', { roughness: 0.5, emissive: '#3a2a6a', emissiveIntensity: 0.5 }),
+    mask: own('#f0ece4', { roughness: 0.35 }), hair: own('#0e0a18', { roughness: 0.7 }), gold: own('#c8a050', { roughness: 0.3, metalness: 0.8 }),
+    eye: new THREE.MeshBasicMaterial({ color: '#c8a8ff' }), thread: new THREE.MeshBasicMaterial({ color: '#b894ff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+  };
+  // the robe: a long bell that frays into hanging silk at the hem
+  const rp = []; for (let i = 0; i <= 14; i++) { const t = i / 14; rp.push(new THREE.Vector2(0.22 + Math.pow(1 - t, 1.6) * 1.15 + Math.sin(t * 9) * 0.02, -1.2 + t * 3.1)); }
+  const robe = new THREE.Mesh(new THREE.LatheGeometry(rp, 28), M.robe); body.add(robe);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; body.add(part(G.cone(4), i % 2 ? M.robe : M.robe2, Math.cos(a) * 1.25, -1.55 - (i % 3) * 0.15, Math.sin(a) * 1.25, 0.14, 0.8 + (i % 3) * 0.3, 0.05, Math.PI, -a, 0)); }
+  // a silk sash and a gold obi cord
+  add(body, part(G.cyl(20), M.silk, 0, 0.95, 0, 0.5, 0.32, 0.46), part(G.torus(0.06, 24), M.gold, 0, 0.95, 0, 0.5, 0.46, 0.5, Math.PI / 2), part(G.sph(14), M.robe2, 0, 1.45, 0, 0.5, 0.42, 0.4));
+  // the head: dark hair falling long, and the moon mask
+  const head = new THREE.Group(); head.position.set(0, 2.05, 0.05); body.add(head);
+  add(head, part(G.sph(16), M.hair, 0, 0.05, -0.08, 0.36, 0.4, 0.36), part(G.sph(18), M.mask, 0, 0.02, 0.12, 0.3, 0.36, 0.22));
+  for (let i = 0; i < 9; i++) { const a = -1.2 + i / 8 * 2.4; head.add(part(G.cyl(5), M.hair, Math.sin(a) * 0.3, -0.7, -Math.cos(a) * 0.22 - 0.05, 0.05, 1.5, 0.03, 0.1 * Math.cos(a), 0, -Math.sin(a) * 0.12)); }
+  const eyes = []; for (const sd of [-1, 1]) { const e = part(G.box(), M.eye, sd * 0.11, 0.06, 0.33, 0.12, 0.022, 0.02, 0, 0, sd * -0.18); head.add(e); eyes.push(e); }
+  head.add(part(G.box(), M.hair, 0, 0.34, 0.12, 0.5, 0.05, 0.05), part(G.cyl(6), M.gold, -0.22, 0.36, 0.02, 0.015, 0.5, 0.015, 0.4, 0, 0.7), part(G.cyl(6), M.gold, 0.22, 0.36, 0.02, 0.015, 0.5, 0.015, 0.4, 0, -0.7));
+  head.add(part(G.cyl(10), M.mask, 0, -0.2, 0.3, 0.05, 0.01, 0.03, Math.PI / 2));
+  // wide sleeves, each a cone that trails threads from the fingertips
+  const arms = [];
+  for (const sd of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(sd * 0.48, 1.6, 0); body.add(arm);
+    const sl = part(G.cone(14), M.robe2, sd * 0.25, -0.55, 0.15, 0.45, 1.3, 0.38, 0, 0, sd * 0.25); arm.add(sl);
+    arm.add(part(G.cone(12), M.silk, sd * 0.4, -1.15, 0.2, 0.42, 0.06, 0.34, 0, 0, sd * 0.25));
+    const hand = new THREE.Group(); hand.position.set(sd * 0.42, -1.1, 0.35); arm.add(hand);
+    hand.add(part(G.sph(10), M.mask, 0, 0, 0, 0.08, 0.1, 0.06));
+    for (let f = 0; f < 4; f++) { const th = part(G.cyl(4), M.thread, sd * (f - 1.5) * 0.03, -0.9, 0.02, 0.006, 1.8, 0.006); hand.add(th); }
+    arms.push(arm);
+  }
+  // the loom ring behind her, strung with glowing threads
+  const loom = new THREE.Group(); loom.position.set(0, 1.9, -0.7); body.add(loom);
+  loom.add(part(G.torus(0.03, 48), M.gold, 0, 0, 0, 1.6, 1.6, 1.6));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI; loom.add(part(G.cyl(4), M.thread, 0, 0, 0, 0.008, 3.2, 0.008, 0, 0, a)); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; loom.add(part(G.sph(6), M.gold, Math.cos(a) * 1.6, Math.sin(a) * 1.6, 0, 0.05)); }
+  const h = halo('#9a7aff', 7, 0.35); h.position.y = 1.6; body.add(h);
+  const shadow = blobShadow(1.4); root.add(shadow);
+  root.userData = { body, head, eyes, arms, loom, robe, M, halo: h, shadow, mats: [M.robe, M.robe2, M.silk, M.mask], r: 1.5, hy: 2.4 }; return root;
+}
+// paper puppets on strings: Oboro's copies of the guardians she once bound
+export function makePuppet(kind) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const ember = kind === 'ember';
+  const pa = own(ember ? '#c8342a' : '#2c3a6a', { roughness: 0.9, side: THREE.DoubleSide }), pb = own(ember ? '#f2b84a' : '#9aa8d8', { roughness: 0.85, side: THREE.DoubleSide });
+  const ink = mat('#1a1018'), stick = mat('#6a4a30');
+  if (ember) {
+    // a paper dragon: a big folded head with gold horns, a ribbon body on sticks
+    body.position.y = 1.4;
+    const head = new THREE.Group(); head.position.set(0, 0.6, 0.6); body.add(head);
+    add(head, part(G.box(), pa, 0, 0, 0, 0.9, 0.6, 1.0), part(G.box(), pb, 0, -0.32, 0.25, 0.8, 0.12, 0.7), part(G.box(), pa, 0, 0.1, 0.62, 0.7, 0.35, 0.3),
+      part(G.cone(4), pb, -0.3, 0.5, -0.2, 0.08, 0.6, 0.08, -0.5), part(G.cone(4), pb, 0.3, 0.5, -0.2, 0.08, 0.6, 0.08, -0.5),
+      part(G.box(), ink, -0.22, 0.18, 0.5, 0.16, 0.06, 0.02), part(G.box(), ink, 0.22, 0.18, 0.5, 0.16, 0.06, 0.02));
+    for (let i = 0; i < 6; i++) { const seg = part(G.box(), i % 2 ? pb : pa, 0, Math.sin(i * 0.9) * 0.2, -0.2 - i * 0.5, 0.75 - i * 0.08, 0.5 - i * 0.05, 0.42); body.add(seg); body.add(part(G.cyl(4), stick, 0, -0.9 + Math.sin(i * 0.9) * 0.2, -0.2 - i * 0.5, 0.025, 1.4, 0.025)); }
+    root.userData = { body, head, anchors: [[0, 2.4, 0.6], [0, 2.0, -1.0], [0, 1.9, -2.6]], mats: [pa, pb], r: 1.1, hy: 1.6 };
+  } else {
+    // a paper samurai: flat plates, a crescent crest, and a long paper blade
+    body.position.y = 0.2;
+    add(body, part(G.box(), pa, 0, 1.3, 0, 1.0, 1.0, 0.12), part(G.box(), pb, 0, 0.6, 0, 1.2, 0.6, 0.1), part(G.box(), pa, 0, 2.05, 0.02, 0.55, 0.5, 0.12),
+      part(G.box(), ink, -0.12, 2.08, 0.09, 0.12, 0.05, 0.01), part(G.box(), ink, 0.12, 2.08, 0.09, 0.12, 0.05, 0.01), part(G.torus(0.06, 16, Math.PI), pb, 0, 2.4, 0.02, 0.35, 0.3, 0.3));
+    const arm = new THREE.Group(); arm.position.set(0.6, 1.55, 0); body.add(arm);
+    add(arm, part(G.box(), pa, 0.25, -0.2, 0, 0.5, 0.25, 0.1), part(G.box(), pb, 0.55, 0.6, 0, 0.08, 1.8, 0.04));
+    body.add(part(G.cyl(4), stick, 0, -0.2, 0, 0.03, 1.2, 0.03));
+    root.userData = { body, arm, anchors: [[0, 2.7, 0], [-0.6, 1.9, 0], [1.15, 2.5, 0]], mats: [pa, pb], r: 0.9, hy: 1.4 };
+  }
+  root.add(blobShadow(1.0)); return root;
+}
+
+/* ============ Version 23: three new foes ============ */
+// a hollow samurai: Kurogumo's old guard, empty armour held up by storm wind, eyes burning blue under the helmet.
+// It hides behind a tall wooden shield and turns slowly, so a dodge past it opens its back.
+export function makeSamurai() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const lac = own('#8c2424', { roughness: 0.38, metalness: 0.15 }), lac2 = own('#5e1818', { roughness: 0.45, metalness: 0.1 }), iron = own('#2a2732', { roughness: 0.5, metalness: 0.55 });
+  const gold = mat('#c9a24a', { roughness: 0.35, metalness: 0.8 }), cloth = mat('#1d1b24'), wood = own('#6e4a2a', { roughness: 0.8 }), paint = mat('#e8e0cc', { roughness: 0.9 });
+  // legs and skirt plates
+  for (const s of [-1, 1]) add(body, part(G.box(), cloth, s * 0.17, 0.32, 0, 0.2, 0.62, 0.22), part(G.box(), iron, s * 0.17, 0.25, 0.08, 0.2, 0.4, 0.07), part(G.box(), iron, s * 0.17, 0.04, 0.04, 0.24, 0.08, 0.36));
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.62, p = part(G.box(), i % 2 ? lac2 : lac, Math.sin(a) * 0.3, 0.68, Math.cos(a) * 0.24, 0.26, 0.34, 0.05, -0.18, a); body.add(p); }
+  // the cuirass with its laced bands
+  add(body, part(G.box(), lac, 0, 1.05, 0, 0.7, 0.58, 0.44), part(G.box(), lac2, 0, 0.8, 0, 0.64, 0.1, 0.4));
+  for (let i = 0; i < 4; i++) body.add(part(G.box(), gold, 0, 0.86 + i * 0.12, 0.225, 0.64, 0.018, 0.01));
+  // helmet: a dark bowl, a flared neck guard, a gold crescent crest and a black mask with burning eyes
+  const head = new THREE.Group(); head.position.set(0, 1.52, 0.02); body.add(head);
+  add(head, part(G.sph(16), iron, 0, 0.05, 0, 0.27, 0.22, 0.28), part(G.cone(16), lac, 0, -0.07, -0.03, 0.56, 0.24, 0.52), part(G.cone(16), lac2, 0, -0.13, -0.03, 0.6, 0.1, 0.56), part(G.box(), cloth, 0, -0.08, 0.16, 0.3, 0.2, 0.12), part(G.box(), iron, 0, 0.06, 0.22, 0.42, 0.035, 0.16, -0.25));
+  // the crescent crest opens upward like a new moon, horns high above the brim
+  const crest = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 6, 22, Math.PI), gold); crest.position.set(0, 0.36, 0.25); crest.rotation.set(-0.2, 0, Math.PI); head.add(crest);
+  head.add(part(G.sph(10), gold, 0, 0.13, 0.27, 0.055, 0.055, 0.03));
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#8ff4ff' });
+  for (const s of [-1, 1]) head.add(part(G.sph(8), eyeM, s * 0.075, -0.04, 0.225, 0.05, 0.022, 0.02, 0, 0, s * -0.25));
+  const eh = halo('#6fdcff', 1.1, 0.6); eh.position.set(0, -0.04, 0.24); head.add(eh);
+  // shoulder plates
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) body.add(part(G.box(), i % 2 ? lac2 : lac, s * 0.47, 1.28 - i * 0.11, 0, 0.2, 0.1, 0.4, 0, 0, s * 0.35));
+  // the shield arm and its tall wooden tate, painted with a white storm-cloud crest
+  const shA = new THREE.Group(); shA.position.set(-0.4, 1.25, 0.05); body.add(shA);
+  const shield = new THREE.Group(); shield.position.set(0.2, -0.38, 0.42); shA.add(shield);
+  add(shield, part(G.box(), wood, 0, 0, 0, 0.82, 1.2, 0.08), part(G.box(), iron, 0, 0.58, 0, 0.86, 0.06, 0.1), part(G.box(), iron, 0, -0.58, 0, 0.86, 0.06, 0.1));
+  for (const s of [-1, 1]) shield.add(part(G.box(), iron, s * 0.41, 0, 0, 0.05, 1.2, 0.1));
+  add(shield, part(G.disc(), paint, 0, 0.08, 0.045, 0.24, 0.24, 1), part(G.disc(), paint, -0.16, -0.02, 0.046, 0.15, 0.15, 1), part(G.disc(), paint, 0.16, -0.03, 0.046, 0.15, 0.15, 1), part(G.disc(), lac2, 0.02, 0.06, 0.05, 0.1, 0.1, 1));
+  // the sword arm and a long blade
+  const swA = new THREE.Group(); swA.position.set(0.42, 1.25, 0); body.add(swA);
+  const arm = part(G.box(), lac2, 0, -0.22, 0.04, 0.16, 0.45, 0.16); swA.add(arm);
+  const sword = new THREE.Group(); sword.position.set(0, -0.45, 0.1); swA.add(sword);
+  const steel = own('#d8e4f0', { roughness: 0.18, metalness: 0.9, emissive: '#1a2a3a' });
+  add(sword, part(G.cyl(6), cloth, 0, 0, 0, 0.035, 0.28, 0.035, Math.PI / 2), part(G.cyl(12), gold, 0, 0, 0.16, 0.08, 0.025, 0.08, Math.PI / 2), part(G.box(), steel, 0, 0, 0.72, 0.03, 0.06, 1.05));
+  const glint = halo('#cfefff', 1.4, 0); glint.position.set(0, 0, 1.2); sword.add(glint);
+  const aura = halo('#4fb8ff', 3.2, 0.12); aura.position.y = 1.1; body.add(aura);
+  root.add(blobShadow(0.75));
+  root.userData = { body, head, shA, swA, shield, sword, glint, aura, mats: [lac, lac2, iron, wood, steel], r: 0.62, hy: 1.1 }; return root;
+}
+// a snow fox spirit: white fur, ink-tipped ears, a great tail with a cold blue flame at its tip. It blinks from place to place in a puff of snow.
+export function makeFox() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const fur = own('#f2f6ff', { roughness: 0.85, transparent: true, emissive: '#5a8cff', emissiveIntensity: 0.16 }), ink = own('#2a3040', { transparent: true }), blue = own('#bfe8ff', { emissive: '#4ab8ff', emissiveIntensity: 1.3, transparent: true });
+  add(body, part(G.sph(16), fur, 0, 0.48, 0, 0.3, 0.27, 0.5), part(G.sph(14), fur, 0, 0.52, 0.3, 0.24, 0.26, 0.26));
+  const head = new THREE.Group(); head.position.set(0, 0.78, 0.48); body.add(head);
+  add(head, part(G.sph(16), fur, 0, 0, 0, 0.21, 0.19, 0.2), part(G.cone(12), fur, 0, -0.04, 0.2, 0.1, 0.24, 0.09, Math.PI / 2), part(G.sph(8), ink, 0, -0.03, 0.33, 0.035));
+  for (const s of [-1, 1]) { add(head, part(G.cone(8), fur, s * 0.12, 0.2, -0.02, 0.08, 0.22, 0.05, 0, 0, s * -0.3), part(G.cone(8), ink, s * 0.135, 0.28, -0.015, 0.045, 0.09, 0.03, 0, 0, s * -0.3)); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#2a7aff', transparent: true });
+  for (const s of [-1, 1]) head.add(part(G.sph(8), eyeM, s * 0.085, 0.04, 0.16, 0.035, 0.022, 0.02, 0, 0, s * 0.35));
+  const legs = [];
+  for (const [x, z] of [[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.3], [0.14, -0.3]]) { const l = new THREE.Group(); l.position.set(x, 0.42, z); l.add(part(G.cyl(6), fur, 0, -0.2, 0, 0.055, 0.42, 0.055), part(G.sph(8), ink, 0, -0.4, 0.02, 0.06, 0.04, 0.08)); body.add(l); legs.push(l); }
+  // the tail: three puffs curling up, the last one burning blue
+  const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.45); body.add(tail);
+  add(tail, part(G.sph(12), fur, 0, 0.05, -0.15, 0.17, 0.17, 0.24, -0.6), part(G.sph(12), fur, 0, 0.28, -0.32, 0.2, 0.22, 0.22), part(G.sph(12), blue, 0, 0.55, -0.32, 0.17, 0.2, 0.17));
+  const flame = halo('#7fd0ff', 1.6, 0.6); flame.position.set(0, 0.6, -0.32); tail.add(flame);
+  const aura = halo('#bfe6ff', 2.6, 0.18); aura.position.y = 0.6; body.add(aura);
+  const sh = blobShadow(0.5); root.add(sh);
+  root.userData = { body, head, legs, tail, flame, aura, eyeM, shadow: sh, fade: [fur, ink, blue], mats: [fur, ink, blue], r: 0.5, hy: 0.6 }; return root;
+}
+// a swarm of moon moths: dusky wings with pale eye-spots, circling a dark heart. Light makes them burst apart.
+let MOTHW = null;
+function mothWingTex() {
+  if (MOTHW) return MOTHW;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#6a5a8a'; x.beginPath(); x.ellipse(32, 32, 30, 22, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#3a2e52'; x.beginPath(); x.ellipse(32, 40, 26, 12, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#e6dcff'; x.beginPath(); x.arc(40, 26, 7, 0, Math.PI * 2); x.fill(); x.fillStyle = '#2a1e40'; x.beginPath(); x.arc(40, 26, 3.5, 0, Math.PI * 2); x.fill();
+  MOTHW = new THREE.CanvasTexture(c); return MOTHW;
+}
+export function makeMoths(n) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const wm = new THREE.MeshStandardMaterial({ map: mothWingTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9, emissive: '#6a58b0', emissiveIntensity: 0.55 });
+  const bm = new THREE.MeshStandardMaterial({ color: '#2a2236', roughness: 0.8 });
+  const wg = new THREE.PlaneGeometry(0.34, 0.26); wg.rotateX(-Math.PI / 2); wg.translate(0.17, 0, 0);
+  const wings = new THREE.InstancedMesh(wg, wm, n * 2), bodies = new THREE.InstancedMesh(G.sph(6), bm, n);
+  wings.frustumCulled = bodies.frustumCulled = false; body.add(wings, bodies);
+  const heart = halo('#7a5aff', 2.4, 0.35); heart.position.y = 1.1; body.add(heart);
+  const M = []; for (let i = 0; i < n; i++) M.push({ r: 0.45 + Math.random() * 0.75, w: (1.6 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1), a: Math.random() * 6.28, y: 0.5 + Math.random() * 1.2, yw: 1 + Math.random() * 2, fl: 18 + Math.random() * 10, ph: Math.random() * 6.28, sx: 0, sy: 0, sz: 0 });
+  root.add(blobShadow(1.1));
+  root.userData = { body, wings, bodies, heart, M, wm, r: 0.95, hy: 1.1, mats: [wm] }; return root;
+}
+// the Coin Shrine: a little roofed altar with an offering box, a twisted rope with paper streamers, a hanging bell and two stone foxes
+export function makeCoinShrine() {
+  const root = new THREE.Group();
+  const wood = mat('#7a3a24', { roughness: 0.6 }), dark = mat('#3a2418'), roof = mat('#2c3446', { roughness: 0.55 }), stone = mat('#8c8a86', { roughness: 0.9 }), gold = mat('#d8b04a', { roughness: 0.3, metalness: 0.85 }), rope = mat('#e0cfa0'), paper = mat('#f6f2e8');
+  // stone base and steps
+  add(root, part(G.box(), stone, 0, 0.12, 0, 2.6, 0.24, 2.0), part(G.box(), stone, 0, 0.06, 1.2, 1.4, 0.12, 0.5));
+  // four posts and a curved double roof
+  for (const [x, z] of [[-1.05, -0.75], [1.05, -0.75], [-1.05, 0.75], [1.05, 0.75]]) root.add(part(G.cyl(8), wood, x, 1.2, z, 0.07, 2.0, 0.07));
+  add(root, part(G.box(), wood, 0, 2.22, 0.75, 2.3, 0.1, 0.1), part(G.box(), wood, 0, 2.22, -0.75, 2.3, 0.1, 0.1));
+  const r1 = part(G.cone(4), roof, 0, 2.62, 0, 2.2, 0.8, 1.75, 0, Math.PI / 4); r1.scale.set(2.0, 0.75, 1.55); root.add(r1);
+  root.add(part(G.box(), dark, 0, 2.98, 0, 0.16, 0.12, 1.4), part(G.box(), gold, 0, 3.06, 0, 0.2, 0.05, 1.45));
+  // back wall with a round mirror
+  add(root, part(G.box(), dark, 0, 1.1, -0.72, 2.0, 1.75, 0.06), part(G.cyl(24), gold, 0, 1.45, -0.66, 0.32, 0.04, 0.32, Math.PI / 2));
+  const mirror = halo('#ffe6a8', 1.8, 0.35); mirror.position.set(0, 1.45, -0.6); root.add(mirror);
+  // the offering box: slatted top, gold coin slot
+  const box = new THREE.Group(); box.position.set(0, 0.24, 0.55); root.add(box);
+  add(box, part(G.box(), wood, 0, 0.32, 0, 1.2, 0.64, 0.6), part(G.box(), dark, 0, 0.66, 0, 1.3, 0.06, 0.7));
+  for (let i = -2; i <= 2; i++) box.add(part(G.box(), dark, i * 0.22, 0.7, 0, 0.08, 0.05, 0.6));
+  box.add(part(G.box(), gold, 0, 0.36, 0.305, 0.7, 0.08, 0.01), part(G.box(), gold, 0, 0.2, 0.305, 0.7, 0.04, 0.01));
+  // the shimenawa rope and zigzag paper streamers
+  const ro = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.06, 8, 24, Math.PI), rope); ro.position.set(0, 2.12, 0.8); ro.rotation.set(0, 0, Math.PI); ro.scale.set(1, 0.18, 1); root.add(ro);
+  for (const x of [-0.6, 0, 0.6]) for (let j = 0; j < 3; j++) root.add(part(G.box(), paper, x + (j % 2 ? 0.05 : -0.05), 1.86 - j * 0.12, 0.8, 0.09, 0.11, 0.01));
+  // the bell and its rope
+  const bell = new THREE.Group(); bell.position.set(0, 2.05, 0.85); root.add(bell);
+  add(bell, part(G.sph(12), gold, 0, -0.18, 0, 0.13, 0.12, 0.13), part(G.cyl(6), mat('#c8382a'), 0, -0.75, 0, 0.035, 1.0, 0.035));
+  // two stone foxes guard the steps
+  for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(s * 1.65, 0, 1.1); f.rotation.y = -s * 0.4; root.add(f);
+    add(f, part(G.box(), stone, 0, 0.25, 0, 0.5, 0.5, 0.5), part(G.sph(10), stone, 0, 0.72, 0, 0.2, 0.25, 0.2), part(G.sph(10), stone, 0, 1.0, 0.06, 0.15, 0.14, 0.15), part(G.cone(6), stone, -0.08, 1.15, 0.04, 0.05, 0.12, 0.04), part(G.cone(6), stone, 0.08, 1.15, 0.04, 0.05, 0.12, 0.04), part(G.box(), mat('#c8382a'), 0, 0.86, 0.12, 0.28, 0.12, 0.04)); }
+  const glow = halo('#ffd88a', 4.5, 0.2); glow.position.set(0, 1.0, 0.6); root.add(glow);
+  root.userData = { bell, glow, mirror }; return root;
+}
+
+/* ================= Chapter 4: the falling stars ================= */
+function starShape(n, r0, r1) { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r1 : r0, a = Math.PI / 2 + i / (n * 2) * Math.PI * 2; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return s; }
+const STARGEO = new Map();
+function starGeo(depth) { const k = 'st' + depth; if (!STARGEO.has(k)) { const g = new THREE.ExtrudeGeometry(starShape(5, 1, 0.42), { depth, bevelEnabled: true, bevelThickness: depth * 0.6, bevelSize: 0.08, bevelSegments: 2 }); g.center(); STARGEO.set(k, g); } return STARGEO.get(k); }
+// a falling star: a white-hot five-pointed star wrapped in a gold glow
+export function makeFallStar() {
+  const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin);
+  const core = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffd27a', emissiveIntensity: 2.2, roughness: 0.3 });
+  spin.add(part(starGeo(0.35), core, 0, 0, 0, 0.32, 0.32, 0.32));
+  const h1 = halo('#fff0c0', 1.6, 0.95), h2 = halo('#ffb84a', 4.2, 0.45); root.add(h1, h2);
+  root.userData = { spin, core, h1, h2 }; return root;
+}
+// a star shard: a long pale crystal that hums with light
+export function makeShard() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.1;
+  const m = own('#e6f0ff', { emissive: '#7aa8ff', emissiveIntensity: 1.1, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
+  body.add(part(G.oct(), m, 0, 0, 0, 0.2, 0.5, 0.2), part(G.oct(), m, 0.16, -0.18, 0.04, 0.08, 0.22, 0.08, 0, 0, -0.5), part(G.oct(), m, -0.13, -0.2, -0.05, 0.07, 0.18, 0.07, 0, 0, 0.6));
+  const h = halo('#bcd4ff', 2.4, 0.7); body.add(h);
+  root.add(blobShadow(0.4)); root.userData = { body, m, halo: h }; return root;
+}
+// the constellations on the star dials, as points in a unit disc and the lines between them
+export const CONST = {
+  bird: { p: [[0, 0.72], [-0.2, 0.3], [0.18, 0.18], [-0.55, -0.05], [0.05, -0.32], [0.5, -0.5]], l: [[0, 1], [1, 2], [1, 3], [2, 4], [4, 5]] },
+  fish: { p: [[-0.6, 0.1], [-0.25, 0.4], [0.2, 0.3], [0.55, 0.0], [0.15, -0.35], [-0.3, -0.25], [0.7, 0.45]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 6]] },
+  ladder: { p: [[-0.3, -0.7], [0.3, -0.7], [-0.3, -0.15], [0.3, -0.15], [-0.25, 0.4], [0.35, 0.35], [0.05, 0.78]], l: [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6]] }
+};
+// a star dial: a bronze ring on a stone post, tipped toward the viewer, with a turning disc of stars inside
+export function makeDial(shape) {
+  const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt); tilt.position.y = 0.85; tilt.rotation.x = 0.95;
+  const bronze = own('#a8844a', { roughness: 0.35, metalness: 0.8 }), dark = own('#1a1c34', { roughness: 0.6, emissive: '#06081a' });
+  root.add(part(G.cyl(8), bronze, 0, 0.36, -0.12, 0.07, 0.72, 0.07, -0.3), part(G.sph(10), bronze, 0, 0.06, -0.02, 0.2, 0.08, 0.2));
+  add(tilt, part(G.cyl(32), dark, 0, 0, 0, 0.78, 0.06, 0.78), part(G.torus(0.06, 40), bronze, 0, 0.035, 0, 0.8, 0.8, 0.8, Math.PI / 2));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; tilt.add(part(G.sph(6), bronze, Math.sin(a) * 0.86, 0.04, Math.cos(a) * 0.86, i % 2 ? 0.035 : 0.06, 0.03, i % 2 ? 0.035 : 0.06)); }
+  const rot = new THREE.Group(); rot.position.y = 0.05; tilt.add(rot);
+  const C = CONST[shape], starM = new THREE.MeshBasicMaterial({ color: '#8a96c8' }), lineM = new THREE.MeshBasicMaterial({ color: '#4a5490', transparent: true, opacity: 0.8 });
+  const dots = [];
+  for (const [x, y] of C.p) { const d = part(G.sph(8), starM, x * 0.62, 0.02, -y * 0.62, 0.045, 0.02, 0.045); rot.add(d); dots.push(d); }
+  for (const [a, b] of C.l) { const [x0, y0] = C.p[a], [x1, y1] = C.p[b], L = Math.hypot(x1 - x0, y1 - y0) * 0.62; const ln = part(G.box(), lineM, (x0 + x1) / 2 * 0.62, 0.015, -(y0 + y1) / 2 * 0.62, 0.016, 0.008, L); ln.rotation.y = Math.atan2(x1 - x0, -(y1 - y0)); rot.add(ln); }
+  // a little gold pointer at the top of the disc so its turn is easy to read
+  rot.add(part(G.cone(4), bronze, 0, 0.02, -0.7, 0.05, 0.12, 0.03, -Math.PI / 2, 0, 0));
+  const h = halo('#ffe0a0', 2.2, 0); h.position.set(0, 0.2, 0); tilt.add(h);
+  root.userData = { rot, tilt, starM, lineM, halo: h, dots }; return root;
+}
+// a mural for the observatory: a painted panel with a scene and a constellation drawn in gold the right way up
+export function muralTex(shape, scene) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 420; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, '#1c2048'); gr.addColorStop(1, '#0e1028'); x.fillStyle = gr; x.fillRect(0, 0, 512, 420);
+  // flecks of old paint and a worn border
+  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${200 + Math.random() * 55},${200 + Math.random() * 40},255,${Math.random() * 0.5})`; const r = Math.random() * 1.6; x.beginPath(); x.arc(Math.random() * 512, Math.random() * 420, r, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(200,168,96,0.8)'; x.lineWidth = 6; x.strokeRect(10, 10, 492, 400); x.lineWidth = 2; x.strokeRect(22, 22, 468, 376);
+  const gold = 'rgba(255,214,130,0.95)', pale = 'rgba(220,230,255,0.85)';
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // the scene, painted simply on the right half
+  const P = (px, py) => [px, py];
+  x.save(); x.translate(330, 210);
+  if (scene === 1) { // a star falls from the sky onto the meadow
+    x.strokeStyle = pale; x.lineWidth = 3; x.beginPath(); x.moveTo(-90, 120); x.quadraticCurveTo(0, 90, 120, 120); x.stroke();
+    x.strokeStyle = gold; x.lineWidth = 4; x.beginPath(); x.moveTo(90, -150); x.lineTo(10, 70); x.stroke(); star5(x, 10, 78, 20, gold);
+    for (let i = 0; i < 5; i++) { x.fillStyle = pale; x.beginPath(); x.arc(-80 + i * 40, 115 - (i % 2) * 6, 4, 0, 7); x.fill(); }
+  } else if (scene === 2) { // the star tries to climb back; the stargazers build a tower and a long ladder that falls short
+    x.strokeStyle = pale; x.lineWidth = 4; x.strokeRect(-110, -10, 60, 130); x.beginPath(); x.moveTo(-115, -10); x.lineTo(-80, -50); x.lineTo(-45, -10); x.stroke();
+    x.strokeStyle = gold; x.lineWidth = 3; x.beginPath(); x.moveTo(-20, 120); x.lineTo(60, -120); x.moveTo(10, 120); x.lineTo(90, -120); for (let k = 0; k < 9; k++) { const t = k / 8; x.moveTo(-20 + 80 * t, 120 - 240 * t); x.lineTo(10 + 80 * t, 120 - 240 * t); } x.stroke();
+    star5(x, 120, -150, 14, gold); x.setLineDash([6, 10]); x.beginPath(); x.moveTo(95, -125); x.lineTo(118, -140); x.stroke(); x.setLineDash([]);
+  } else { // the star cuts a black thread that ties a weaver's loom under the moon
+    x.strokeStyle = pale; x.lineWidth = 4; x.beginPath(); x.arc(40, -90, 46, 0, 7); x.stroke(); x.beginPath(); x.arc(-60, 40, 50, 0, 7); x.stroke();
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; x.beginPath(); x.moveTo(-60, 40); x.lineTo(-60 + Math.cos(a) * 50, 40 + Math.sin(a) * 50); x.stroke(); }
+    x.strokeStyle = '#3a2a5a'; x.lineWidth = 5; x.beginPath(); x.moveTo(-10, 20); x.lineTo(50, -40); x.moveTo(62, -52); x.lineTo(110, -100); x.stroke();
+    star5(x, 56, -46, 16, gold);
+  }
+  x.restore();
+  // the constellation on the left, in gold, the way the dial must be turned
+  const C = CONST[shape]; x.save(); x.translate(140, 210);
+  x.strokeStyle = gold; x.lineWidth = 3; x.beginPath(); for (const [a, b] of C.l) { x.moveTo(C.p[a][0] * 105, -C.p[a][1] * 105); x.lineTo(C.p[b][0] * 105, -C.p[b][1] * 105); } x.stroke();
+  for (const [px, py] of C.p) { x.fillStyle = '#fff2c8'; x.beginPath(); x.arc(px * 105, -py * 105, 6, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(200,168,96,0.7)'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 118, 0, 7); x.stroke();
+  x.fillStyle = gold; x.beginPath(); x.moveTo(0, -132); x.lineTo(-8, -118); x.lineTo(8, -118); x.closePath(); x.fill();
+  x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function star5(x, cx, cy, r, col) { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.42 : r, a = -Math.PI / 2 + i / 10 * 6.283; if (i) x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else x.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); }
+export function makeMural(shape, scene) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.62), new THREE.MeshStandardMaterial({ map: muralTex(shape, scene), roughness: 0.85, emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0 }));
+  m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = 0.35; return m;
+}
+// a starry cloth texture for Sora's cloak
+let SKYCLOTH = null;
+function skyClothTex() {
+  if (SKYCLOTH) return SKYCLOTH; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2a3270'); gr.addColorStop(1, '#0c0e2a'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 180; i++) { const r = Math.random() < 0.08 ? 1.8 : 0.8; x.fillStyle = `rgba(255,${230 + Math.random() * 25},${190 + Math.random() * 60},${0.5 + Math.random() * 0.5})`; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, r, 0, 7); x.fill(); }
+  SKYCLOTH = new THREE.CanvasTexture(c); SKYCLOTH.wrapS = SKYCLOTH.wrapT = THREE.RepeatWrapping; SKYCLOTH.colorSpace = THREE.SRGBColorSpace; return SKYCLOTH;
+}
+// Sora, a lost star spirit: a small glowing child in a cloak of night sky, a star crown behind the head, and a long comet tail of light
+export function makeSora() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 0.3;
+  const M = {
+    cloak: own('#ffffff', { map: skyClothTex(), roughness: 0.8, emissive: '#1a2058', emissiveIntensity: 0.6, side: THREE.DoubleSide }),
+    skin: own('#fff4dc', { emissive: '#ffcf7a', emissiveIntensity: 0.9, roughness: 0.45 }),
+    gold: own('#ffd88a', { emissive: '#ffb040', emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.4 }),
+    eye: new THREE.MeshBasicMaterial({ color: '#16122a' }), shine: new THREE.MeshBasicMaterial({ color: '#ffffff' })
+  };
+  // the cloak: a soft bell that frays into points of starlight at the hem
+  const cp = []; for (let i = 0; i <= 12; i++) { const t = i / 12; cp.push(new THREE.Vector2(0.12 + Math.pow(1 - t, 1.4) * 0.62 + Math.sin(t * 8) * 0.015, -0.2 + t * 1.25)); }
+  const cloak = new THREE.Mesh(new THREE.LatheGeometry(cp, 26), M.cloak); body.add(cloak);
+  const hem = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, p = part(G.cone(4), M.cloak, Math.cos(a) * 0.68, -0.42 - (i % 2) * 0.1, Math.sin(a) * 0.68, 0.1, 0.5 + (i % 3) * 0.12, 0.04, Math.PI, -a, 0); body.add(p); hem.push(p);
+    const tip = halo('#ffe6a8', 0.35, 0.8); tip.position.set(Math.cos(a) * 0.7, -0.75 - (i % 2) * 0.12, Math.sin(a) * 0.7); body.add(tip); }
+  // collar and a small gold clasp
+  body.add(part(G.torus(0.25, 24), M.cloak, 0, 1.04, 0, 0.24, 0.24, 0.5, Math.PI / 2), part(starGeo(0.2), M.gold, 0, 0.98, 0.25, 0.07, 0.07, 0.07));
+  // the head: a round glowing face with big dark eyes
+  const head = new THREE.Group(); head.position.y = 1.4; body.add(head);
+  head.add(part(G.sph(20), M.skin, 0, 0, 0, 0.36, 0.34, 0.33));
+  const eyes = [];
+  for (const s of [-1, 1]) { const e = part(G.sph(12), M.eye, s * 0.12, 0.01, 0.28, 0.07, 0.09, 0.04); head.add(e); eyes.push(e); head.add(part(G.sph(6), M.shine, s * 0.12 + 0.02, 0.04, 0.315, 0.018)); }
+  const mouth = part(G.torus(0.3, 12), M.eye, 0, -0.12, 0.3, 0.035, 0.022, 0.02, 0, 0, Math.PI); head.add(mouth);
+  for (const s of [-1, 1]) head.add(part(G.sph(8), new THREE.MeshBasicMaterial({ color: '#ffb0a0', transparent: true, opacity: 0.5 }), s * 0.21, -0.07, 0.25, 0.05, 0.03, 0.02));
+  // five little rays of light like hair, and the star crown standing behind the head
+  for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; head.add(part(G.cone(6), M.gold, Math.sin(a) * 0.26, 0.28 + Math.cos(a) * 0.06, -0.05, 0.06, 0.22, 0.06, 0, 0, -a)); }
+  const crown = new THREE.Group(); crown.position.set(0, 0.12, -0.34); head.add(crown);
+  crown.add(part(starGeo(0.12), M.gold, 0, 0, 0, 0.42, 0.42, 0.42)); const ch = halo('#ffe8a8', 2.2, 0.55); ch.position.z = -0.05; crown.add(ch);
+  // little arms in the cloak's sleeves, ending in hands of light
+  const arms = [];
+  for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.3, 0.92, 0); body.add(a); a.add(part(G.cyl(8), M.cloak, 0, -0.22, 0, 0.09, 0.44, 0.09)); const hnd = part(G.sph(10), M.skin, 0, -0.47, 0, 0.08); a.add(hnd); const hh = halo('#fff0c0', 0.6, 0.7); hh.position.y = -0.47; a.add(hh); a.rotation.z = s * 0.35; arms.push(a); }
+  // the comet tail: a chain of glows that streams behind as Sora flies
+  const tail = []; for (let i = 0; i < 9; i++) { const h = halo(i % 2 ? '#ffd88a' : '#fff2c8', 1.4 - i * 0.12, 0.6 - i * 0.05); root.add(h); tail.push(h); }
+  const glow = halo('#ffe0a0', 5.2, 0.32); glow.position.y = 1.0; body.add(glow);
+  const shadow = blobShadow(0.8); root.add(shadow);
+  root.userData = { body, head, eyes, mouth, crown, arms, tail, glow, shadow, hem, mats: [M.cloak, M.skin, M.gold], M, r: 0.9 }; return root;
+}
+
+/* ============ lookout spire: a tall weathered rock with handholds, a little wooden deck and a banner on top ============ */
+export function makeLookout(snow) {
+  const root = new THREE.Group(), rock = mat(snow ? '#8f97a4' : '#8a7f72', { roughness: 0.95 }), rock2 = mat(snow ? '#a7aebb' : '#9d9184', { roughness: 0.95 }), moss = mat(snow ? '#eef3f8' : '#5f8a4a', { roughness: 0.9 }),
+    wood = mat('#7a4a2c', { roughness: 0.7 }), dark = mat('#3a2418'), cloth = mat('#c8312b', { roughness: 0.6 }), gold = mat('#d8b04a', { roughness: 0.35, metalness: 0.7 }), vine = mat('#4f7a3c');
+  // the spire: stacked, leaning rocks narrowing to the top
+  const st = [[0, 0.9, 0, 1.75, 1.0], [0.1, 2.3, -0.05, 1.5, 1.0], [-0.08, 3.6, 0.05, 1.3, 0.95], [0.06, 4.8, 0, 1.15, 0.95], [0, 6.0, 0.02, 1.0, 0.9]];
+  st.forEach(([x, y, z, r, h], i) => { const m = part(G.oct(), i % 2 ? rock2 : rock, x, y, z, r, h * 0.95, r * 0.92, 0.1 * (i % 2 ? 1 : -1), i * 0.7, 0.06); m.castShadow = true; root.add(m);
+    const c = part(G.sph(10), moss, x + r * 0.35, y + h * 0.55, z - r * 0.2, r * 0.55, 0.12, r * 0.5); root.add(c); });
+  // handholds and a vine up the climbing face (the face looks toward +z)
+  for (let i = 0; i < 9; i++) { const y = 0.7 + i * 0.68, s = 1.62 - i * 0.075; root.add(part(G.box(), rock2, (i % 2 ? 0.28 : -0.28), y, s, 0.34, 0.1, 0.22)); }
+  const pts = []; for (let i = 0; i <= 14; i++) { const y = 0.1 + i * 0.47; pts.push(new THREE.Vector3(Math.sin(i * 0.9) * 0.22, y, 1.66 - y * 0.08)); }
+  const v = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.04, 5, false), vine); root.add(v);
+  for (let i = 1; i < 14; i += 2) { const p = pts[i]; root.add(part(G.sph(6), moss, p.x + 0.08, p.y, p.z + 0.03, 0.12, 0.06, 0.1)); }
+  // the deck
+  const top = 6.85; root.add(part(G.cyl(10), wood, 0, top, 0, 1.25, 0.16, 1.25));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; if (i === 2) continue; root.add(part(G.cyl(6), wood, Math.sin(a) * 1.12, top + 0.38, Math.cos(a) * 1.12, 0.05, 0.62, 0.05)); }
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.035, 5, 28, Math.PI * 1.65), wood); rail.rotation.set(Math.PI / 2, 0, Math.PI * 0.82); rail.position.y = top + 0.68; root.add(rail);
+  // the banner pole and a long red banner that the wind can move
+  root.add(part(G.cyl(6), dark, -0.8, top + 1.4, -0.6, 0.05, 2.8, 0.05), part(G.sph(8), gold, -0.8, top + 2.85, -0.6, 0.09));
+  const bn = new THREE.Group(); bn.position.set(-0.8, top + 2.55, -0.6); const flag = part(G.box(), cloth, 0.45, -0.32, 0, 0.9, 0.62, 0.02); bn.add(flag); bn.add(part(G.box(), gold, 0.45, -0.32, 0.015, 0.22, 0.22, 0.01, 0, 0, Math.PI / 4)); root.add(bn);
+  const glow = halo('#ffe6a8', 2.6, 0.0); glow.position.set(0, top + 0.8, 0); root.add(glow);
+  root.userData = { top, banner: bn, glow, face: 1.75 };
+  return root;
+}
+
+/* ============ spirit shrine: a small mossy stone shrine with a blue spirit flame and three orb cups ============ */
+export function makeSpiritShrine() {
+  const root = new THREE.Group(), stone = mat('#8c8a86', { roughness: 0.9 }), stone2 = mat('#6f6d6a', { roughness: 0.9 }), moss = mat('#5f8a4a'), wood = mat('#7a3a24'), rope = mat('#e8dcc0'), paper = mat('#fbf6ea');
+  add(root, part(G.box(), stone2, 0, 0.12, 0, 2.2, 0.24, 2.2), part(G.box(), stone, 0, 0.36, 0, 1.6, 0.24, 1.6), part(G.cyl(8), stone, 0, 1.0, 0, 0.42, 1.05, 0.42));
+  add(root, part(G.box(), stone, 0, 1.6, 0, 1.0, 0.18, 1.0), part(G.cone(4), stone2, 0, 1.95, 0, 0.95, 0.5, 0.95, 0, Math.PI / 4), part(G.sph(8), stone, 0, 2.28, 0, 0.13));
+  root.add(part(G.sph(10), moss, 0.4, 0.5, 0.45, 0.4, 0.1, 0.35), part(G.sph(10), moss, -0.55, 0.26, -0.6, 0.45, 0.1, 0.4));
+  // the sacred rope with paper streamers
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.04, 6, 20), rope); r.rotation.x = Math.PI / 2; r.position.y = 1.25; root.add(r);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; root.add(part(G.box(), paper, Math.sin(a) * 0.47, 1.08, Math.cos(a) * 0.47, 0.07, 0.26, 0.02, 0, a, 0)); }
+  // the flame and its orb cups
+  const fl = halo('#7fd4ff', 1.5, 0.85); fl.position.set(0, 1.45, 0.43); root.add(fl);
+  const core = halo('#e8fbff', 0.55, 0.95); core.position.set(0, 1.42, 0.45); root.add(core);
+  const cups = []; for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.5; root.add(part(G.cyl(10), stone2, x, 0.53, 0.72, 0.13, 0.1, 0.13)); const o = halo('#bfe8ff', 0.5, 0.0); o.position.set(x, 0.72, 0.72); root.add(o); cups.push(o); }
+  root.userData = { flame: fl, core, cups };
+  return root;
+}
+
+/* ============ leaf kite: a broad leaf on a little bamboo frame, held over Popo's head ============ */
+export function makeLeafKite() {
+  const root = new THREE.Group(), leaf = mat('#6fae4f', { roughness: 0.6, side: THREE.DoubleSide }), vein = mat('#3f6e2e'), bam = mat('#c9b27a');
+  const sh = new THREE.Shape(); sh.moveTo(0, -0.9); sh.bezierCurveTo(0.95, -0.55, 0.95, 0.5, 0, 1.0); sh.bezierCurveTo(-0.95, 0.5, -0.95, -0.55, 0, -0.9);
+  const lg = new THREE.ShapeGeometry(sh, 16); const L = new THREE.Mesh(lg, leaf); L.rotation.x = -Math.PI / 2; L.scale.set(1.25, 1.0, 1); L.position.y = 1.55; root.add(L);
+  root.add(part(G.box(), vein, 0, 1.56, 0.05, 0.03, 0.01, 1.85));
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) root.add(part(G.box(), vein, s * 0.32, 1.56, -0.35 + i * 0.45, 0.62, 0.008, 0.02, 0, s * 0.55, 0));
+  root.add(part(G.cyl(6), bam, 0.28, 1.15, 0, 0.025, 0.82, 0.025, 0, 0, -0.32), part(G.cyl(6), bam, -0.28, 1.15, 0, 0.025, 0.82, 0.025, 0, 0, 0.32), part(G.cyl(6), bam, 0, 1.53, 0, 0.02, 1.6, 0.02, Math.PI / 2, 0, 0));
+  root.userData = { leaf: L };
+  return root;
+}
+
+/* ============ Chapter 8 ============ */
+// the Grey Heron: a great folded-paper heron, grey as the patches Nanashi leaves, with Sasanami's festival lantern stolen in its beak
+export function makeHeron() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 2.5;
+  const paper = own('#d2cfc8', { flatShading: true, roughness: 0.85 }), paper2 = own('#a9a59d', { flatShading: true, roughness: 0.85 }), ink = own('#3a3a42', { roughness: 0.6 });
+  paper.side = paper2.side = THREE.DoubleSide;
+  add(body, part(G.oct(), paper, 0, 0, 0, 0.95, 0.72, 1.6), part(G.oct(), paper2, 0, -0.18, -0.2, 0.78, 0.5, 1.3), part(G.cone(4), paper2, 0, 0.05, -1.75, 0.42, 1.3, 0.22, -Math.PI / 2 - 0.2, Math.PI / 4));
+  // the neck folds in two, so it can coil back and strike
+  const neck = new THREE.Group(); neck.position.set(0, 0.45, 1.15); body.add(neck);
+  neck.add(part(G.box(), paper, 0, 0.75, 0, 0.2, 1.5, 0.22, -0.15));
+  const neck2 = new THREE.Group(); neck2.position.set(0, 1.45, 0.1); neck.add(neck2);
+  neck2.add(part(G.box(), paper, 0, 0.55, 0.05, 0.17, 1.1, 0.19, 0.35));
+  const head = new THREE.Group(); head.position.set(0, 1.1, 0.3); neck2.add(head);
+  add(head, part(G.oct(), paper, 0, 0, 0, 0.26, 0.22, 0.42), part(G.cone(4), ink, 0, -0.02, 0.95, 0.09, 1.25, 0.07, Math.PI / 2, Math.PI / 4),
+    part(G.box(), ink, 0, 0.18, -0.35, 0.04, 0.04, 0.7, 0.4), part(G.box(), ink, 0, 0.12, -0.42, 0.03, 0.03, 0.6, 0.6));
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#c8d8e8' });
+  for (const sx of [-1, 1]) add(head, part(G.sph(8), ink, sx * 0.17, 0.06, 0.12, 0.06, 0.06, 0.06), part(G.sph(6), eyeM, sx * 0.2, 0.08, 0.15, 0.022));
+  // the stolen lantern swings from the beak on a cord: the one place a shuriken can make the heron let go
+  const lan = new THREE.Group(); lan.position.set(0, -0.12, 1.3); head.add(lan);
+  const lanM = own('#ffd8a0', { emissive: '#ff8a2a', emissiveIntensity: 0.9 });
+  add(lan, part(G.cyl(4), ink, 0, -0.2, 0, 0.01, 0.4, 0.01), part(G.sph(12), lanM, 0, -0.62, 0, 0.24, 0.3, 0.24), part(G.cyl(10), ink, 0, -0.34, 0, 0.1, 0.05, 0.1), part(G.cyl(10), ink, 0, -0.9, 0, 0.1, 0.05, 0.1));
+  const lh = halo('#ffb060', 2.6, 0.55); lh.position.y = -0.62; lan.add(lh);
+  const gem = new THREE.Object3D(); gem.position.y = -0.62; lan.add(gem);
+  // folded wings
+  const wl = new THREE.Group(), wr = new THREE.Group(); wl.position.set(-0.5, 0.35, 0.3); wr.position.set(0.5, 0.35, 0.3); body.add(wl, wr);
+  const wgeo = sp => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, sp * 1.6, 0.15, 0.1, 0, 0, -1.4, sp * 3.2, 0.05, -0.9, sp * 1.8, -0.05, -1.8], 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]); g.computeVertexNormals(); return g; };
+  wl.add(new THREE.Mesh(wgeo(-1), paper)); wr.add(new THREE.Mesh(wgeo(1), paper));
+  wl.add(part(G.box(), ink, -1.6, 0.1, -0.4, 3.2, 0.02, 0.04, 0, 0.32, 0)); wr.add(part(G.box(), ink, 1.6, 0.1, -0.4, 3.2, 0.02, 0.04, 0, -0.32, 0));
+  // long legs, folded thin
+  const legs = [];
+  for (const sx of [-1, 1]) { const L = new THREE.Group(); L.position.set(sx * 0.32, -0.45, 0.1); body.add(L); legs.push(L);
+    add(L, part(G.cyl(5), ink, 0, -1.0, 0, 0.05, 2.0, 0.05), part(G.box(), ink, 0, -2.02, 0.22, 0.06, 0.03, 0.6), part(G.box(), ink, sx * 0.14, -2.02, 0.12, 0.05, 0.03, 0.4, 0, sx * 0.6, 0)); }
+  const sh = blobShadow(1.6); root.add(sh);
+  root.userData = { body, neck, neck2, head, gem, lan, lanM, lanHalo: lh, wl, wr, legs, shadow: sh, mats: [paper, paper2], r: 1.6, hy: 3 }; return root;
+}
+// Tora-Sen: a pup in a striped tiger mask, Sen's half of the medallion glinting at the collar
+export function makeTora() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const fur = mat('#e2a868'), fur2 = mat('#f4e6d0'), cloth = mat('#2e3440'), sash = mat('#b8322a'), S8 = G.sph(9), S = G.sph(14);
+  add(body, part(S, fur, 0, 0.55, 0, 0.32, 0.36, 0.34), part(S, cloth, 0, 0.5, 0, 0.34, 0.3, 0.36), part(G.torus(0.18), sash, 0, 0.42, 0, 0.32, 0.32, 0.5, Math.PI / 2));
+  for (const sx of [-1, 1]) add(body, part(S8, fur, sx * 0.16, 0.15, 0.05, 0.1, 0.16, 0.1), part(S8, fur2, sx * 0.16, 0.03, 0.12, 0.08, 0.05, 0.1));
+  const head = new THREE.Group(); head.position.y = 1.0; body.add(head);
+  add(head, part(S, fur, 0, 0, 0, 0.3, 0.27, 0.27), part(S8, fur2, 0, -0.08, 0.22, 0.13, 0.1, 0.1), part(S8, mat('#1b1414'), 0, -0.04, 0.32, 0.04, 0.035, 0.03));
+  for (const sx of [-1, 1]) head.add(part(G.cone(4), fur, sx * 0.17, 0.27, 0, 0.09, 0.18, 0.07, 0, 0, -sx * 0.25));
+  // the mask: a pale half-face with dark tiger stripes and narrow eye slits
+  const mask = own('#f2ead8', { roughness: 0.4 }), stripe = mat('#2a2226');
+  add(head, part(S, mask, 0, 0.06, 0.1, 0.29, 0.2, 0.22));
+  for (const sx of [-1, 1]) { add(head, part(G.box(), stripe, sx * 0.1, 0.06, 0.3, 0.1, 0.03, 0.02, 0, 0, sx * 0.1)); for (let k = 0; k < 3; k++) head.add(part(G.box(), stripe, sx * (0.2 + k * 0.03), 0.12 - k * 0.07, 0.22 - k * 0.05, 0.02, 0.09, 0.02, 0, sx * 0.6, sx * 0.4)); }
+  head.add(part(G.box(), sash, 0, 0.13, -0.27, 0.32, 0.05, 0.02));
+  // bold tiger stripes that read from across the lake: three on the brow, two on each cheek
+  for (const [x, rz] of [[-0.075, 0.28], [0, 0], [0.075, -0.28]]) head.add(part(G.box(), stripe, x, 0.19, 0.265, 0.028, 0.1, 0.03, 0, 0, rz));
+  for (const sx of [-1, 1]) for (const y of [0.03, -0.035]) head.add(part(G.box(), stripe, sx * 0.17, y, 0.25, 0.08, 0.02, 0.03, 0, sx * 0.5, sx * 0.3));
+  const med = own('#ffd27a', { emissive: '#c08a2a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 });
+  const half = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16, 1, false, 0, Math.PI), med); half.rotation.x = Math.PI / 2; half.position.set(0, 0.74, 0.32); body.add(half);
+  const mh = halo('#ffd27a', 0.32, 0.4); mh.position.set(0, 0.74, 0.36); body.add(mh);
+  const tail = part(S8, fur, 0, 0.5, -0.38, 0.08, 0.08, 0.3, 0.6); body.add(tail);
+  root.add(blobShadow(0.45)); root.userData = { body, head, med, medHalo: mh, tail, h: 1.3 }; return root;
+}
+// a lantern post Nanashi has made the town forget: grey stone, a grey paper lantern that waits for a bark to light it
+export function makeQuietPost() {
+  const root = new THREE.Group(), st = mat('#8a8a8e'), st2 = mat('#6e6e74');
+  add(root, part(G.box(), st2, 0, 0.12, 0, 0.8, 0.24, 0.8), part(G.cyl(8), st, 0, 1.0, 0, 0.12, 1.8, 0.12), part(G.box(), st2, 0, 1.92, 0, 0.9, 0.08, 0.08), part(G.cyl(4), st2, 0.38, 1.78, 0, 0.01, 0.24, 0.01));
+  const paper = own('#9a9a9c', { emissive: '#000000', roughness: 0.8 }), rim = mat('#2a2226');
+  const lan = new THREE.Group(); lan.position.set(0.38, 1.38, 0); root.add(lan);
+  add(lan, part(G.sph(12), paper, 0, 0, 0, 0.24, 0.3, 0.24), part(G.cyl(10), rim, 0, 0.29, 0, 0.1, 0.05, 0.1), part(G.cyl(10), rim, 0, -0.29, 0, 0.1, 0.05, 0.1));
+  const h = halo('#ffb060', 3.0, 0); lan.add(h);
+  root.add(blobShadow(0.5)); root.userData = { paper, halo: h, lan, r: 0.4 }; return root;
+}
