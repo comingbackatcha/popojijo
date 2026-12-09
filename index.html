@@ -615,7 +615,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
 @media (pointer:coarse){.ov>.card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
 .rotTip{display:none}
 /* Home Screen version: a tip on iPhone and iPad Safari to add the game to the Home Screen, hidden once it runs from the icon */
-.a2hs{display:none;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.92;line-height:1.4}.a2hs svg{width:18px;height:18px;flex:none;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}body.a2hsOn .a2hs{display:flex}
+.lterr{margin-top:6px;font-size:10px;opacity:.55;letter-spacing:0;text-transform:none;max-width:80vw}.a2hs{display:none;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.92;line-height:1.4}.a2hs svg{width:18px;height:18px;flex:none;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}body.a2hsOn .a2hs{display:flex}
 @media (display-mode: standalone),(display-mode: fullscreen){body.a2hsOn .a2hs{display:none}}
 @media (pointer:coarse) and (orientation:portrait){.rotTip{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.9}.rotTip svg{width:18px;height:18px;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}
 </style>
@@ -842,6 +842,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   const words = ['Waking the valley', 'Lighting the lanterns', 'Tuning the taiko drums', 'Brushing Popo\u2019s fur'];
   function tick() {
     if (!g.classList.contains('loading')) { paws.forEach(p => p.classList.add('on')); return; }
+    if (g.dataset.fail) return;
     const t = (performance.now() - t0) / 1000, k = Math.max(got / tot * 0.92, 1 - Math.exp(-t / 9) * 0.97) ;
     const n = Math.min(9, Math.floor(k * 10)); paws.forEach((p, i) => p.classList.toggle('on', i < n));
     if (lt) lt.textContent = words[Math.floor(t / 2.6) % words.length];
@@ -852,6 +853,9 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
 </script>
 <script>/* Home Screen version: show the Add to Home Screen tip only in iPhone or iPad Safari, not once it runs from the icon */
 (function(){try{var ua=navigator.userAgent||'';var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);var app=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches);if(ios&&!app)document.body.classList.add('a2hsOn');if(app)document.body.classList.add('homeApp');}catch(e){}})();</script>
-<script type="module" src="main.js"></script>
+<script>/* Home Screen version: if the game can't start (no 3D support, a file that won't load), say so on the loading screen instead of waiting forever */
+(function(){var g=document.getElementById('sgate');function fail(m){if(!g||!g.classList.contains('loading')||g.dataset.fail)return;g.dataset.fail='1';var lt=g.querySelector('.lt');if(lt){lt.textContent='Popo-Jijo couldn\u2019t start here. Close it and open it again.';var d=document.createElement('div');d.className='lterr';d.textContent=String(m||'').slice(0,140);lt.parentNode.appendChild(d);}}
+window.__popoFail=fail;window.addEventListener('error',function(e){fail(e&&e.message)});})();</script>
+<script type="module" src="main.js" onerror="window.__popoFail&&__popoFail('A game file didn\u2019t load')"></script>
 </body>
 </html>
