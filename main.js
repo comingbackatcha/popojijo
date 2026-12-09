@@ -4535,8 +4535,10 @@ function compassUI(dt) {
     const a = Math.atan2(g.x - P.x, -(g.z - P.z)), r = angDiff(head, a), d = Math.hypot(g.x - P.x, g.z - P.z), edge = Math.abs(r) > Math.PI / 2 * 0.86;
     const x = 8 + clamp(half + r / (Math.PI / 2) * half, W * 0.07, W * 0.93);
     CMP.gEl.style.display = ''; CMP.gEl.style.transform = 'translateX(' + x.toFixed(1) + 'px)'; CMP.gEl.classList.toggle('edge', edge);
-    CMP.dEl.style.display = ''; CMP.dEl.style.left = x.toFixed(1) + 'px';
-    const txt = (d < 2.5 ? 'Here: ' : '') + g.name + (d >= 2.5 ? ' · ' + Math.round(d) + ' m' : ''); if (CMP.dEl.textContent !== txt) CMP.dEl.textContent = txt;
+    CMP.dEl.style.display = '';
+    const txt = (d < 2.5 ? 'Here: ' : '') + g.name + (d >= 2.5 ? ' · ' + Math.round(d) + ' m' : ''); if (CMP.dEl.textContent !== txt) { CMP.dEl.textContent = txt; CMP.dW = 0; }
+    // Version 42.3: the label follows the goal's mark but never runs off the edge of the screen
+    { if (!CMP.dW) CMP.dW = CMP.dEl.offsetWidth; const cl = c.getBoundingClientRect().left, m = 6, sx = cl + x, cx = CMP.dW ? Math.min(Math.max(sx, CMP.dW / 2 + m), innerWidth - CMP.dW / 2 - m) : sx; CMP.dEl.style.left = (cx - cl).toFixed(1) + 'px'; }
     $('cmpL').style.display = edge && r < 0 ? 'block' : 'none'; $('cmpR').style.display = edge && r > 0 ? 'block' : 'none';
   } else { CMP.gEl.style.display = 'none'; CMP.dEl.style.display = 'none'; $('cmpL').style.display = $('cmpR').style.display = 'none'; }
   // landmarks within about twenty metres, fading in as Popo nears them
@@ -4586,6 +4588,36 @@ const ICON = {
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 // plain words for a toast: "K", "the X button", "the Lunge button"
 function actText(a, mode) { const A = ACT[a]; mode = mode || INPUT.mode; return mode === 'pad' ? A.pad + (A.pad.length <= 2 ? ' button' : '') : mode === 'touch' ? 'the ' + A.n + ' button' : A.kb; }
+// Version 42.3 (Sean asked): when a message on screen names a button ("Press the Moon Twin button", "Tap the nose button"), that button glows until the message goes
+const HINTCUE = { on: new Set() };
+function hintCueBtn(a) { return a === 'l' ? $('bL') : a === 'r' ? $('bRamen') : a === 'menu' ? $('bMenu') : document.querySelector('[data-btn="' + a + '"]'); }
+function hintCueTick() {
+  const want = new Set();
+  if (INPUT.mode === 'touch') {
+    let txt = '', tbs = [];
+    for (const id of ['toast', 'whisper', 'dlg', 'tut', 'goalWhy', 'bossObj', 'chalT', 'trial']) {
+      const e = $(id); if (!e) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (['toast', 'whisper', 'tut', 'goalWhy'].includes(id) ? !e.classList.contains('show') || e.classList.contains('hold') : +cs.opacity < 0.3) continue;
+      const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+      txt += ' ' + e.textContent; tbs = tbs.concat([...e.querySelectorAll('.tb')].map(t => t.textContent.trim().toLowerCase()));
+    }
+    txt = txt.toLowerCase().replace(/\s+/g, ' ');
+    if (txt.trim()) {
+      for (const a in ACT) { const n = (ACT[a].n || '').toLowerCase(); if (!n) continue;
+        const nr = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp('the ' + nr + ' button|\\b(press|tap|hold|use)\\s+(the\\s+)?' + nr + '\\b').test(txt) || tbs.some(t => t.endsWith(n))) want.add(hintCueBtn(a)); }
+      if (/\bnose button\b|\bbone button\b/.test(txt)) want.add($('bSniff'));
+      if (/\bspeaker button\b/.test(txt)) want.add($('bSound'));
+      if (/\bmap button\b/.test(txt)) want.add($('bMap'));
+      if (/\bcamera button\b/.test(txt)) want.add($('bPhoto'));
+    }
+  }
+  want.delete(null); want.delete(undefined);
+  for (const b of HINTCUE.on) if (!want.has(b)) b.classList.remove('hintCue');
+  for (const b of want) b.classList.add('hintCue');
+  HINTCUE.on = want;
+}
+setInterval(() => { try { hintCueTick(); } catch (e) {} }, 200);
 // the words for the act the gold label does: on a phone, tap the label; otherwise press Claw as before
 function useP(w, tail) { return INPUT.mode === 'touch' ? 'tap the gold ' + w + ' label' : 'press ' + actText('a') + (tail ? ' ' + tail : ''); }
 function useG(w) { return INPUT.mode === 'touch' ? 'tap the gold <b>' + esc(w) + '</b> label' : 'press ' + glyph('a'); }
@@ -5067,10 +5099,24 @@ function startGame(cont) {
     recapCard('LAST TIME', lastTimeText);
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
+    if (S.flags.ch3 && !S.flags.hotaru) hotRescue(); // Version 42.3
     if (S.flags.katana && !S.flags.cleave && !S.flags.tut_cleave && S.zone !== 'peak' && S.zone !== 'summit') setTimeout(() => { if (MODE === 'play') { banner('New power', 'MOON CLEAVE'); whisper('Popo, your katana has more to give. Hold your strike and let the moon fill.'); tutStart(['cleave']); } }, 1800); }
   else { Object.assign(S, { flags: { dayT: 0.62 }, hp: 10, maxhp: 10, coins: 0, ramen: 1 }); loadZone('village'); MODE = 'cine'; CINE = { t: 0, kind: 'intro', len: 15.4 }; $('cine').classList.add('on'); }
   if (PHONE) $('pad').classList.add('show');
   hud();
+}
+/* Version 42.3 (Sean found it): Chapter 3 is saved as it begins, but Hotaru only joins when its opening film ends. A game closed
+   during that film came back on Continue without her: no Hotaru button, and no way to light the perches on the mirror islands. */
+function hotRescue() {
+  let n = 0; const f = () => {
+    const fl = S.flags; if (!fl.ch3 || fl.hotaru) return;
+    if (MODE === 'play' && !RECAP.on && !RECAP.pending && !(typeof fading !== 'undefined' && fading) && !TUT.on) {
+      ptSet(d => { d.hotRescue = (d.hotRescue || 0) + 1; });
+      if (S.zone === 'village' && !fl.pierCut) hotaruMeet();
+      else { fl.hotaru = 1; save(); hotReset(); hud(); setTimeout(() => { if (MODE === 'play') { hotSay('There you are, Popo! I lost you in the dark, but I found you again. Press ' + actText('h') + ' and I\'ll light the way.'); toast('Hotaru is back with you!'); } }, 400); }
+    } else if (++n < 240) setTimeout(f, 500);
+  };
+  setTimeout(f, 900);
 }
 function tutResume() {
   let n = 0; const f = () => {
@@ -5612,7 +5658,8 @@ function goalWhyUI(dt) {
   const e = $('goalWhy'); if (!e) return;
   const on = MODE === 'play' && $('compass').classList.contains('show') && !$('tut').classList.contains('show') && !(BOSS && BOSS.alive && S.flags.fighting) && !RECAP.on;
   GW.t -= dt; if (GW.t <= 0) { GW.t = 0.5; const t = on ? goalWhy() : ''; if (t !== GW.txt) { GW.txt = t; if (t) e.textContent = t; }
-    if (on && innerWidth <= 760 && innerHeight > innerWidth) { const c = document.querySelector('#hud>div:first-child'); const y = c ? Math.round(c.getBoundingClientRect().bottom + 8) : 0; const top = y > 40 ? y + 'px' : ''; if (e.style.top !== top) e.style.top = top; } else if (e.style.top) e.style.top = ''; } // on phones the line sits under the hearts, coins and move chips, however many there are
+    if (on && innerHeight <= 520 && innerWidth > innerHeight) { /* Version 42.3: sideways on a phone, the line drops below the hearts and move chips when a long row of chips would reach under it */ const c = document.querySelector('#hud>div:first-child'), r = c && c.getBoundingClientRect(), w = e.offsetWidth, top = r && r.height > 0 && r.right + 10 > innerWidth / 2 - w / 2 && r.bottom > 60 ? Math.round(r.bottom + 6) + 'px' : ''; if (e.style.top !== top) e.style.top = top; }
+    else if (on && innerWidth <= 760 && innerHeight > innerWidth) { const c = document.querySelector('#hud>div:first-child'); const y = c ? Math.round(c.getBoundingClientRect().bottom + 8) : 0; const top = y > 40 ? y + 'px' : ''; if (e.style.top !== top) e.style.top = top; } else if (e.style.top) e.style.top = ''; } // on phones the line sits under the hearts, coins and move chips, however many there are
   e.classList.toggle('show', !!(on && GW.txt));
 }
 // the recap card: the Previously card, which now waits for a tap when it stands between the player and play

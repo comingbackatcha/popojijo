@@ -66,7 +66,7 @@ float disc(vec2 p, vec2 c, float r){ vec2 d = (p - c) * vec2(aspect, 1.0); retur
 void main(){
   vec3 c = texture2D(tDiffuse, vUv).rgb;
   vec3 rays = texture2D(tRays, vUv).rgb;
-  c += rays * amt * tint * vis;
+  c += rays * amt * tint * vis * (1.0 - 0.5 * clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)) - 0.6, 0.0, 1.0)); // Version 42.3: less glow on what is already bright, so the sun never washes the picture out
   // lens flare: ghosts along the line from the sun through the centre, and a wide streak
   vec2 ax = vec2(0.5) - sun; float f = vis * flare;
   if (f > 0.001) {
@@ -87,18 +87,19 @@ void main(){
       uniforms: Object.assign({ tDiffuse: { value: null } }, this.uni),
       vertexShader: RAY_V,
       fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 sun; uniform float thr, density, decay, aspect; varying vec2 vUv;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+// Version 42.3: an even, sine-free scatter for where each ray starts. The old sine hash broke up on iPhone graphics chips.
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main(){
   vec2 d = (vUv - sun) * density / float(N);
-  vec2 uv = vUv - d * hash(vUv * 731.0); float il = 1.0; vec3 acc = vec3(0.0);
+  vec2 uv = vUv - d * ign(gl_FragCoord.xy); float il = 1.0; vec3 acc = vec3(0.0);
   for (int i = 0; i < N; i++) {
     uv -= d;
-    vec3 c = texture2D(tDiffuse, uv).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 c = min(texture2D(tDiffuse, uv).rgb, vec3(2.5)); /* Version 42.3: the sun's disc is far brighter than anything else; capped, a few rays that happen to hit it can't speckle the picture */ float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float near = exp(-length((uv - sun) * vec2(aspect, 1.0)) * 3.0);
     acc += c * (max(l - thr, 0.0) / max(l, 0.001)) * near * il;
     il *= decay;
   }
-  gl_FragColor = vec4(acc / float(N) * 2.2, 1.0);
+  gl_FragColor = vec4(min(acc / float(N) * 2.2, vec3(1.5)), 1.0);
 }`, depthTest: false, depthWrite: false
     });
     if (this.q1) this.q1.material = this.ray;

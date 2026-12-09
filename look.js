@@ -96,6 +96,9 @@ varying vec3 vTpBX; varying vec3 vTpBY; varying vec3 vTpBZ;
 #endif`;
 const TRI_F = `
 uniform vec4 uCS;
+// Version 42.3: sine-free random numbers, which come out the same on iPhone graphics chips as everywhere else
+float tpH2(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float tpH3(vec3 p){ vec3 q = fract(p * 0.1031); q += dot(q, q.zyx + 31.32); return fract((q.x + q.y) * q.z); }
 uniform sampler2D tpD; uniform sampler2D tpN; uniform float tpScale; uniform float tpDet; uniform float tpNS; uniform float tpVar; uniform vec3 tpTint; uniform float tpTintAmt; uniform float tpRough;
 varying vec3 vTpPos; varying vec3 vTpNrm;
 #ifdef TP_LOCAL
@@ -146,14 +149,14 @@ function triplanar(m, type, local) {
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   #ifndef TP_LOCAL
   if (uCS.w > 0.001) { vec2 cq = (vTpPos.xz - uCS.xy * uCS.z) * 0.016; vec2 ci = floor(cq), cf = fract(cq); cf = cf * cf * (3.0 - 2.0 * cf);
-    float c00 = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), c10 = fract(sin(dot(ci + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-    float c01 = fract(sin(dot(ci + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), c11 = fract(sin(dot(ci + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
+    float c00 = tpH2(ci), c10 = tpH2(ci + vec2(1.0, 0.0));
+    float c01 = tpH2(ci + vec2(0.0, 1.0)), c11 = tpH2(ci + vec2(1.0, 1.0));
     float cn = mix(mix(c00, c10, cf.x), mix(c01, c11, cf.x), cf.y), csh = 1.0 - uCS.w * smoothstep(0.48, 0.72, cn);
     reflectedLight.directDiffuse *= csh; reflectedLight.directSpecular *= csh; }
   #endif`)
       .replace('#include <opaque_fragment>', `
   #ifdef TP_SNOW
-  { vec3 sc = floor(vTpPos * 16.0); float sh = fract(sin(dot(sc + floor(cameraPosition * 3.0) * 0.37, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  { vec3 sc = floor(vTpPos * 16.0); float sh = tpH3(sc + floor(cameraPosition * 3.0) * 0.37);
     float up = smoothstep(0.5, 0.9, normalize(vTpNrm).y), near = 1.0 - smoothstep(6.0, 26.0, length(vViewPosition));
     outgoingLight += vec3(0.95, 0.97, 1.0) * step(0.993, sh) * up * near * 1.6; }
   #endif
@@ -511,7 +514,7 @@ export const GradeShader = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat; uniform vec3 warm, cool; varying vec2 vUv;
 
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // Version 42.3: sine-free
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
 void main(){
   vec2 uv = vUv;
