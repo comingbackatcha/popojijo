@@ -1573,6 +1573,22 @@ function sasanami(F) {
     Z.exits.push({ x0: -14.2, z0: -29.2, x1: -10.8, z1: -27.1, to: 'teahouse', at: [0, -27.4, 0] });
     Z.signs.push({ x: -10.4, z: -26.6, yaw: Math.PI, text: 'A thick rope hangs down out of the sky. Someone has tied a tag to it: Kumo no Chaya, tea house. Climb up for tea!' });
   }
+  // Chapter 10: the cliff path up to Hayate Cliffs, at the south end of the east bank
+  if (F && F.ch10) {
+    torii(B, 14.5, -27.4, 0, 0.85); S.push(circ(13.14, -27.4, 0.24, 4), circ(15.86, -27.4, 0.24, 4));
+    for (let i = 0; i < 4; i++) B.box('#bdb6a8', 14.5, 0.1 + i * 0.22, -28.4 - i * 0.3, 2.4, 0.2, 0.32);
+    Z.exits.push({ x0: 13.0, z0: -29.2, x1: 16.0, z1: -28.3, to: 'kitecliffs', at: [0, -31, 0] });
+    Z.signs.push({ x: 17.2, z: -26.4, yaw: Math.PI, text: 'The cliff path to Hayate Cliffs, home of the Kite Clan. Up the steps and over the ridge.' });
+
+    // far to the south, the rock stacks of Hayate Cliffs rise over the ridge
+    for (const [x, z, r, h] of [[8, -58, 4, 26], [20, -64, 5, 34], [32, -56, 3.5, 22], [-4, -70, 4.5, 30], [14, -78, 6, 40], [28, -82, 4, 28]]) {
+      // each stack is built up in uneven, narrowing layers of rock, with a grassy cap, a few boulders clinging on, and a limp grey kite on a pole
+      let y = -8, rr = r * 1.18, ox = 0, oz = 0; const n = 4, cols = ['#6e665a', '#7e7466', '#746b5e', '#857a6a'];
+      for (let i = 0; i < n; i++) { const hh = (h / n) * (0.8 + R() * 0.4), r2 = rr * (0.9 - R() * 0.06); B.cyl(cols[i % 4], x + ox, y + hh / 2, z + oz, r2, hh, 9); B.cyl('#5f584e', x + ox, y + hh - 0.15, z + oz, r2 * 1.04, 0.3, 9); y += hh; rr = r2; ox += (R() - 0.5) * 0.5; oz += (R() - 0.5) * 0.5; }
+      for (let i = 0; i < 5; i++) { const a = R() * 6.283, yy = -4 + R() * (y + 2); B.sph(i % 2 ? '#6a6256' : '#776e60', x + Math.cos(a) * rr * 1.05, yy, z + Math.sin(a) * rr * 1.05, 0.9 + R() * 1.2, 1.3, 7); }
+      B.cyl('#7fa864', x + ox, y + 0.05, z + oz, rr * 1.02, 0.12, 12); for (let i = 0; i < 4; i++) { const a = R() * 6.283; B.sph('#6f9a5e', x + ox + Math.cos(a) * rr * 0.9, y + 0.15, z + oz + Math.sin(a) * rr * 0.9, 0.7, 0.4, 7); }
+      B.cyl('#5a4a3a', x + ox + rr * 0.4, y + 1.4, z + oz, 0.08, 2.8, 5); B.box('#b4b2b8', x + ox + rr * 0.4 + 0.5, y + 2.0, z + oz + 0.3, 1.2, 1.6, 0.04, 0.4); }
+  }
   Z.npcs.push({ id: 'nagi', kind: 'nagi', name: 'Nagi', x: 8.2, z: 1.6, yaw: -Math.PI / 2 });
   Z.enemies.push(['wisp', -12.5, -7.5], ['wisp', -17.5, -2.5], ['wisp', -15, -8.8]);
   // far away: the mountains Popo crossed, and the evening haze over the river
@@ -1765,4 +1781,148 @@ function cloudroof(F) {
   return Z;
 }
 
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof };
+/* ===================== Chapter 10: Hayate Cliffs, home of the Kite Clan ===================== */
+// a pillar of cliff rock built up in uneven layers, each a little narrower and nudged sideways, with dark seams and a few ledges of loose rock
+function rockPillar(B, R, x, z, r, y0, y1, seg) {
+  const n = Math.max(3, Math.min(6, Math.round((y1 - y0) / 9))), cols = ['#6e665a', '#7e7466', '#746b5e', '#857a6a'];
+  let y = y0, rr = r * 1.12, ox = 0, oz = 0;
+  for (let i = 0; i < n; i++) {
+    const hh = i === n - 1 ? y1 - y : ((y1 - y0) / n) * (0.85 + R() * 0.3), r2 = i === 0 ? rr : rr * (0.93 + R() * 0.1);
+    B.cyl(cols[(i + Math.floor(x)) & 3], x + ox, y + hh / 2, z + oz, r2, hh, seg || 9);
+    if (i < n - 1) B.cyl('#5f584e', x + ox, y + hh - 0.15, z + oz, r2 * 1.05, 0.3, seg || 9);
+    y += hh; rr = r2; ox += (R() - 0.5) * r * 0.12; oz += (R() - 0.5) * r * 0.12;
+  }
+  for (let i = 0; i < 3; i++) { const a = R() * 6.283, yy = y0 + (y1 - y0) * (0.35 + R() * 0.6), s = r * (0.25 + R() * 0.2); B.sph(i % 2 ? '#6a6256' : '#776e60', x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr, s, s * 0.8, 7); }
+  return [x + ox, y, z + oz, rr];
+}
+// a tall stack of cliff rock rising out of the gorge, with a grassy top to stand on
+function rockStack(B, x, z, r, R, top) {
+  rockPillar(B, R, x, z, r * 0.82, -44, -2.4, 14); B.cyl('#7e7466', x, -1.4, z, r + 0.2, 2.6, 26); B.cyl('#8a8070', x, -0.15, z, r + 0.08, 0.3, 28);
+  B.cyl(top || '#7fa864', x, 0.005, z, r, 0.02, 28);
+  for (let i = 0; i < Math.round(r * 2.2); i++) { const a = R() * 6.283, d = r * (0.8 + R() * 0.2), s = 0.6 + R() * 1.1; B.sph(i % 2 ? '#6a6256' : '#776e60', x + Math.cos(a) * d, -1.2 - R() * 6, z + Math.sin(a) * d, s, s * 1.3, 8); }
+  for (let i = 0; i < Math.round(r * 1.6); i++) { const a = R() * 6.283, d = r * (0.88 + R() * 0.1); B.sph('#6f9a5e', x + Math.cos(a) * d, 0.08, z + Math.sin(a) * d, 0.3 + R() * 0.25, 0.18, 7); }
+}
+// a launch pad for Kite Wing: a round wooden platform with a gold-edged wind mark (the game draws the gold ring on top)
+function kitePad(B, x, z) {
+  B.cyl('#5a3a2a', x, 0.03, z, 0.86, 0.06, 22); B.cyl('#a8805a', x, 0.065, z, 0.74, 0.02, 22);
+  for (let i = 0; i < 4; i++) B.box('#d8a83a', x, 0.08, z, 1.1, 0.012, 0.06, i * Math.PI / 4);
+}
+// a plank rope bridge between two points
+function ropeBridge(B, x0, z0, x1, z1, w) {
+  const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), n = Math.round(L / 0.5);
+  for (let i = 0; i <= n; i++) { const t = i / n; B.box(i % 2 ? '#8a6a4a' : '#7a5a40', x0 + (x1 - x0) * t, -0.04, z0 + (z1 - z0) * t, w, 0.08, 0.42, ry); }
+  for (const s of [-1, 1]) { const ox = Math.cos(ry) * s * w / 2, oz = -Math.sin(ry) * s * w / 2;
+    B.add(G.cyl(5), '#b89a68', (x0 + x1) / 2 + ox, 0.75, (z0 + z1) / 2 + oz, 0.03, L, 0.03, Math.PI / 2, ry, 0);
+    for (let i = 0; i <= n; i += 3) { const t = i / n; B.cyl('#4a3426', x0 + (x1 - x0) * t + ox, 0.4, z0 + (z1 - z0) * t + oz, 0.05, 0.8, 5); } }
+}
+function kitecliffs(F) {
+  const windy = !!(F && F.c10hush);
+  const Z = {
+    id: 'kitecliffs', name: 'Hayate Cliffs', jp: '疾風の崖', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    noLeapHint: 'The gorge is far too wide to dash across. Look for a gold launch pad!',
+    sky: { top: '#2e62b8', mid: '#8ec0f0', bot: '#f6ecd8', fog: '#c8d8ea', near: 50, far: 200 },
+    light: { sky: '#fff4e4', ground: '#8a9070', hemi: 1.2, sun: '#fff2d8', sunI: 1.45, dir: [0.5, 0.6, -0.45] },
+    floors: [rect(-1.6, -35, 1.6, -26.6), { t: 'c', x: 0, z: -20, r: 7.5 }, rect(-1.2, -13.2, 1.2, -8.4), { t: 'c', x: 0, z: -5, r: 3.8 },
+      { t: 'c', x: 17, z: -17, r: 5 }, { t: 'c', x: -17, z: -14, r: 5 }, { t: 'c', x: -2, z: 44, r: 6.2 }, rect(-3.2, 49, -0.8, 54.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -31, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1010), lights = [];
+  // the cliff path in from Sasanami, the clan's village stack, the race deck, the drying racks, the wind shrine and the summit deck
+  rockStack(B, 0, -20, 7.5, R); rockStack(B, 0, -5, 3.8, R); rockStack(B, 17, -17, 5, R); rockStack(B, -17, -14, 5, R); rockStack(B, -2, 44, 6.2, R);
+  B.box('#7e7466', 0, -1.2, -30.8, 3.6, 2.4, 8.6); B.box('#7fa864', 0, 0.005, -30.8, 3.2, 0.02, 8.4); B.box('#c8b08a', 0, 0.02, -30.8, 1.6, 0.02, 8.4);
+  for (const sd of [-1, 1]) for (let z = -34.4; z <= -27; z += 1.2) B.sph('#6a6256', sd * 1.9, 0.2, z + R() * 0.4, 0.35 + R() * 0.2, 0.3, 7);
+  torii(B, 0, -33.2, 0, 0.85); S.push(circ(-1.36, -33.2, 0.24, 4), circ(1.36, -33.2, 0.24, 4));
+  Z.exits.push({ x0: -1.6, z0: -35.6, x1: 1.6, z1: -34.6, to: 'sasanami', at: [14.5, -26.2, 0] });
+  ropeBridge(B, 0, -13.4, 0, -8.2, 2.4); S.push(box(-1.3, -10.8, 0.08, 2.6, 1), box(1.3, -10.8, 0.08, 2.6, 1));
+  Z.gates.push({ flag: 'c10hush', x: 0, z: -12.2, hw: 1.3, hd: 0.3, h: 2.4, style: 'barrier' });
+  // Tobi's kite workshop, and the clan's houses round the village stack
+  house(B, -4.4, -23.6, 4.4, 3.4, Math.PI / 4, { roof: '#7a3a3a', h: 2.6 }); S.push(circ(-4.4, -23.6, 2.6, 5)); CAMOCC.push({ x: -4.4, z: -23.6, hw: 2.9, hd: 2.9, y0: 1.7, h: 4.8 });
+  house(B, 4.6, -24.4, 3.6, 3.2, -Math.PI / 4, { roof: '#3e5a7a', h: 2.4 }); S.push(circ(4.6, -24.4, 2.3, 5)); CAMOCC.push({ x: 4.6, z: -24.4, hw: 2.6, hd: 2.6, y0: 1.6, h: 4.4 });
+  B.box('#6a4a32', -1.4, 0.4, -19.2, 1.8, 0.08, 1.0); for (const sx of [-0.8, 0.8]) for (const sz of [-0.4, 0.4]) B.box('#4a3020', -1.4 + sx, 0.2, -19.2 + sz, 0.08, 0.4, 0.08); S.push(box(-1.4, -19.2, 0.95, 0.55, 0.6));
+  for (let i = 0; i < 4; i++) B.box(['#e8c8a0', '#d8e0ea', '#f0d898', '#e8b0a0'][i], -1.8 + i * 0.3, 0.46, -19.2, 0.22, 0.02, 0.5, 0.3 * i);
+  // the drying racks: bamboo frames hung with half-made kites, on the east stack
+  for (const [x, z, ry] of [[19.4, -19.6, 0.6], [15.0, -20.0, -0.4]]) { for (const s of [-1, 1]) { B.cyl('#c9b27a', x + Math.cos(ry) * s * 1.2, 1.1, z - Math.sin(ry) * s * 1.2, 0.05, 2.2, 6); S.push(circ(x + Math.cos(ry) * s * 1.2, z - Math.sin(ry) * s * 1.2, 0.12, 3)); }
+    B.box('#c9b27a', x, 2.2, z, 2.6, 0.06, 0.06, ry); for (let k = -1; k <= 1; k++) B.box(['#e8e4dc', '#d8d4cc', '#e0dcd4'][k + 1], x + Math.cos(ry) * k * 0.8, 1.6, z - Math.sin(ry) * k * 0.8, 0.6, 0.9, 0.02, ry); }
+  // the wind shrine on the west stack: a little roofed shrine with a ring of prayer streamers
+  B.box('#8a8070', -19.6, 0.3, -11.4, 2.2, 0.6, 1.8); B.box('#efe4cc', -19.6, 1.3, -11.4, 1.6, 1.4, 1.2); B.cone('#3e3a52', -19.6, 2.5, -11.4, 1.6, 0.9, 4, Math.PI / 4); S.push(box(-19.6, -11.4, 1.15, 0.95, 3));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; B.cyl('#b8322a', -17 + Math.sin(a) * 4.3, 0.9, -14 + Math.cos(a) * 4.3, 0.04, 1.8, 5); }
+  // three grey patches where Nanashi passed: the game draws the grey and the lantern post in each
+  Z.c10patch = [{ k: 'A', x: -2.6, z: -16.6 }, { k: 'B', x: 18.6, z: -15.0 }, { k: 'C', x: -16.6, z: -12.2 }];
+  // paper lanterns on kite poles, grey until the cliffs remember the wind
+  Z.c10lamps = [];
+  const pole = (x, z, g) => { B.cyl('#4a3426', x, 1.3, z, 0.07, 2.6, 6); B.box('#4a3426', x, 2.55, z, 0.7, 0.07, 0.07); S.push(circ(x, z, 0.18, 3)); Z.c10lamps.push([x + 0.28, 2.1, z, g], [x - 0.28, 2.1, z, g]); };
+  for (const [x, z] of [[-5.6, -15.4], [5.8, -16.2], [-2.6, -26.4], [2.6, -26.4]]) pole(x, z, 0);
+  for (const [x, z] of [[20.6, -13.8], [13.8, -14.6]]) pole(x, z, 1);
+  for (const [x, z] of [[-13.8, -11.6], [-20.2, -16.2]]) pole(x, z, 2);
+  // the kite poles where the clan flies its kites: the game hangs the kites, limp and grey until the wind comes back
+  Z.c10kpoles = [[-6.4, -20.6], [6.6, -19.6], [3.2, -14.2], [21.2, -17.6], [-21.4, -14.2]];
+  for (const [x, z] of Z.c10kpoles) { B.cyl('#c9b27a', x, 1.6, z, 0.06, 3.2, 6); B.cyl('#8a6a42', x, 0.15, z, 0.2, 0.3, 8); S.push(circ(x, z, 0.16, 3)); }
+  // Kite Wing launch pads: each one points across the gorge to another stack
+  Z.c10pads = [{ x: 5.4, z: -19.4, lx: 17, lz: -17.4 }, { x: 13.0, z: -18.4, lx: 2.4, lz: -19.8 }, { x: -5.4, z: -17.4, lx: -17, lz: -14.2 }, { x: -13.0, z: -15.2, lx: -2.4, lz: -19.0 },
+    { x: 0, z: -4.4, lx: 1.5, lz: 4.0, race: true }];
+  for (const p of Z.c10pads) kitePad(B, p.x, p.z);
+  // the Gale Race: gold rings and warm updrafts over the gorge, all the way north to the Summit Deck
+  Z.c10course = [{ x: 0, z: -4.4, y: 3.2 }, { x: 1.5, z: 4.0, y: 2.6, ring: 1 }, { x: 3.6, z: 10.6, y: 2.0, up: 2.4 }, { x: 5.2, z: 17.4, y: 5.2, ring: 1 }, { x: 2.6, z: 24.4, y: 4.4, ring: 1 },
+    { x: -1.2, z: 29.6, y: 3.6, up: 2.4 }, { x: -3.4, z: 35.6, y: 5.2, ring: 1 }, { x: -2, z: 42.4, y: 2.0, fin: 1 }];
+  for (const q of Z.c10course) if (q.up) { B.cyl('#6e665a', q.x, -9, q.z, 1.6, 12, 10); B.cyl('#7e7466', q.x, -2.9, q.z, 2.0, 0.6, 14); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; B.sph('#8a8070', q.x + Math.cos(a) * 1.6, -2.7, q.z + Math.sin(a) * 1.6, 0.4, 0.3, 6); } }
+  for (const [x, z, r, y] of [[6, 2, 1.4, -6], [-3, 16, 1.8, -8], [8, 26, 1.2, -5], [-6, 24, 1.6, -9], [4, 34, 1.3, -7], [-8, 38, 1.5, -6], [10, 12, 1.1, -10]]) { const t = rockPillar(B, R, x, z, r, y - 28, y, 9); B.sph('#7e7466', t[0], y, t[2], t[3] * 1.1, r * 0.6, 9); B.sph('#6f9a5e', t[0], y + r * 0.45, t[2], t[3] * 0.8, r * 0.25, 9); }
+  // the Summit Deck where the race ends, and the path up to the Gale Summit
+  B.cyl('#d8ccb4', -2, 0.03, 44, 2.6, 0.01, 30); for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; B.box(k % 2 ? '#ffffff' : '#2a2226', -2 + Math.sin(a) * 2.7, 0.035, 44 + Math.cos(a) * 2.7, 0.6, 0.01, 0.3, a); }
+  B.box('#7e7466', -2, -1.2, 51.6, 2.8, 2.4, 5.4); B.box('#c8b08a', -2, 0.02, 51.6, 2.0, 0.02, 5.2);
+  for (let i = 0; i < 4; i++) B.box('#bdb6a8', -2, 0.12 + i * 0.3, 52.4 + i * 0.5, 2.4, 0.26, 0.52);
+  torii(B, -2, 50.2, 0, 0.8); S.push(circ(-3.28, 50.2, 0.22, 4), circ(-0.72, 50.2, 0.22, 4));
+  Z.gates.push({ flag: 'c10race', x: -2, z: 50.8, hw: 1.3, hd: 0.3, h: 2.4, style: 'barrier' });
+  Z.exits.push({ x0: -3.2, z0: 53.4, x1: -0.8, z1: 54.4, to: 'galepeak', at: [0, -17.6, 0], flag: 'c10race' });
+  // the clan's carry kite: a big red kite on a post that flies travellers back to the village
+  B.cyl('#4a3426', 2.6, 1.4, 41.4, 0.1, 2.8, 6); B.box('#b8322a', 2.6, 2.9, 41.4, 1.6, 1.2, 0.05); B.box('#ffd27a', 2.6, 2.9, 41.43, 0.9, 0.2, 0.05);
+  Z.exits.push({ x0: 2.0, z0: 40.6, x1: 3.2, z1: 41.0, to: 'kitecliffs', at: [0, -11.2, Math.PI] });
+  for (const x of [-4.6, 0.6]) { stoneLantern(B, x, 47.2, lights, 0.8); S.push(circ(x, 47.2, 0.32, 2)); }
+  Z.npcs.push({ id: 'tobi', kind: 'tobi', name: 'Tobi', x: 1.6, z: -18.0, yaw: -Math.PI / 2 }, { id: 'kaze', kind: 'clanA', name: 'Kaze', x: 4.4, z: -21.4, yaw: -2.2 }, { id: 'momiji', kind: 'clanB', name: 'Momiji', x: -3.2, z: -21.0, yaw: 1.6 });
+  Z.enemies.push(['crow', 16.2, -19.4], ['crow', 19.6, -13.6], ['wisp', -18.6, -15.4], ['wisp', -15.2, -12.6], ['wisp', -17.4, -10.8]);
+  Z.signs.push({ x: 2.4, z: -28.4, yaw: Math.PI, text: 'Hayate Cliffs, home of the Kite Clan. Mind the gorge. (If you fall, a kite string is never far away.)' },
+    { x: 1.8, z: -12.8, yaw: Math.PI, text: 'The Gale Race. From the race deck to the Summit Deck: fly through the gold rings and ride the warm winds. First to land wins.' });
+  // the gorge: a river far below, mist drifting past, and far mountains all round
+  B.add(new THREE.PlaneGeometry(500, 500, 1, 1), '#4a6a52', 0, -44, 0, 1, 1, 1, -Math.PI / 2, 0, 0); B.box('#3a6a7a', 0, -43.8, 10, 14, 0.2, 400);
+  for (let i = 0; i < 70; i++) { const a = R() * 6.283, d = 30 + Math.sqrt(R()) * 160, r = 6 + R() * 12; B.sph('#f4f6fa', Math.cos(a) * d, -14 - R() * 20, Math.sin(a) * d, r, r * 0.3, 10); }
+  for (let i = 0; i < 22; i++) { const a = R() * 6.283, d = 26 + R() * 40; const pr = 2 + R() * 4, ph = 50 + R() * 20, px = Math.cos(a) * d, pz = 10 + Math.sin(a) * d;
+    // keep the tall background pillars clear of the stacks and the race course, so none stands in front of the camera
+    if (Z.floors.some(q => q.t === 'c' && Math.hypot(px - q.x, pz - q.z) < q.r + pr + 7) || Z.c10course.some(q => Math.hypot(px - q.x, pz - q.z) < pr + 6)) continue;
+    const t = rockPillar(B, R, px, pz, pr, -20 - ph / 2, -20 + ph / 2, 10); B.cyl('#7fa864', t[0], t[1] + 0.05, t[2], t[3] * 1.02, 0.12, 12); if (R() < 0.6) pine(B, t[0], t[2], 0.8 + R() * 0.6); }
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, d = 140 + R() * 40; farPeak(B, Math.cos(a) * d, -40, Math.sin(a) * d, 22 + R() * 12, 60 + R() * 30, 1010 + k, '#5a6488', '#f2f4fa', '#c8d4ea', 0.5); }
+  for (const [x, z, s] of [[-6.4, -24.2, 1.0], [6.6, -22.4, 0.9], [-19.6, -17.6, 0.8], [20.4, -20.6, 0.8], [-5.8, 46.4, 0.9], [2.4, 47.6, 0.8]]) { pine(B, x, z, s); S.push(circ(x, z, 0.3 * s, 4)); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Gale Summit: a round windswept summit above the clouds, where the Clan's great kite is tied. Its string has snapped, and the Grey Kite flies wild. */
+function galepeak(F) {
+  const Z = {
+    id: 'galepeak', name: 'The Gale Summit', jp: '疾風の頂', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    noLeapHint: 'The sky is too wide to dash across.',
+    sky: { top: '#24529e', mid: '#88b6e8', bot: '#fbe6cc', fog: '#d4e0f0', near: 55, far: 220 },
+    light: { sky: '#fff2e0', ground: '#8a9070', hemi: 1.2, sun: '#ffecd0', sunI: 1.5, dir: [-0.4, 0.55, 0.6] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 10.5 }, rect(-1.5, -17, 1.5, -9.8), rect(-4, -20.6, 4, -16.4)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -17.6, 0], arena: { x: 0, z: 0, r: 9.8 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1111), lights = [];
+  rockStack(B, 0, 0, 10.5, R, '#86a86a'); rockStack(B, 0, -18.5, 4.2, R);
+  B.box('#7e7466', 0, -1.2, -13.4, 3.4, 2.4, 7.6); B.box('#c8b08a', 0, 0.02, -13.4, 2.4, 0.02, 7.4);
+  B.cyl('#d8ccb4', 0, 0.02, 0, 3.2, 0.01, 36); B.cyl('#8a8070', 0, 0.025, 0, 2.4, 0.01, 30);
+  for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283; B.sph('#7a7468', Math.sin(a) * 10.2, 0.16, Math.cos(a) * 10.2, 0.34, 0.24, 6); }
+  // the great spool where the Clan ties its dragon kite: the string has snapped, and the frayed end flaps in the wind
+  B.cyl('#5a3a2a', 0, 1.2, 8.6, 0.9, 2.4, 14); B.cyl('#b89a68', 0, 1.2, 8.6, 1.0, 1.6, 14); B.cyl('#4a3426', 0, 2.5, 8.6, 1.1, 0.16, 14); B.cyl('#4a3426', 0, -0.0, 8.6, 1.1, 0.16, 14);
+  B.add(G.cyl(5), '#b89a68', 0.6, 2.2, 7.4, 0.03, 1.6, 0.03, 0.9, 0, 0.4); S.push(circ(0, 8.6, 1.1, 3));
+  torii(B, 0, -16.8, 0, 0.95); S.push(circ(-1.52, -16.8, 0.25, 4), circ(1.52, -16.8, 0.25, 4));
+  Z.exits.push({ x0: -4, z0: -21.2, x1: 4, z1: -20.4, to: 'kitecliffs', at: [-2, 46.6, Math.PI] });
+  Z.gates.push({ flag: 'fighting', invert: true, x: 0, z: -10.4, hw: 1.6, hd: 0.4, h: 2.6, style: 'seal' });
+  // three Kite Wing pads round the rim: they only catch the wind while the Grey Kite is dizzy
+  Z.c10bpads = [{ x: 6.6, z: -1.4 }, { x: -6.6, z: -1.4 }, { x: 0, z: -6.8 }];
+  for (const p of Z.c10bpads) kitePad(B, p.x, p.z);
+  for (const x of [-2.8, 2.8]) { stoneLantern(B, x, -18.6, lights, 0.85); S.push(circ(x, -18.6, 0.34, 2)); }
+  for (let i = 0; i < 160; i++) { const a = R() * 6.283, d = 16 + Math.sqrt(R()) * 190, r = 9 + R() * 14; B.sph(i % 3 ? '#f6f4f8' : '#fbeee2', Math.cos(a) * d, -24 - R() * 8, Math.sin(a) * d, r, r * (0.3 + R() * 0.2), 10); }
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, d = 150 + R() * 40; farPeak(B, Math.cos(a) * d, -40, Math.sin(a) * d, 22 + R() * 12, 60 + R() * 30, 1111 + k, '#5a6488', '#f2f4fa', '#c8d4ea', 0.5); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak };

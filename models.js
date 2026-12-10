@@ -146,7 +146,10 @@ export function makeVillager(kind) {
     kazane: { fur: '#d9773a', fur2: '#f4eee4', robe: '#f2ead8', robe2: '#b8322a', ear: 'point', h: 1.05, foxTail: true, shrineBell: true },
     tsuru: { crane: true },
     nagi: { fur: '#8a5a3a', fur2: '#e6c8a0', robe: '#3e6a86', robe2: '#2a4a62', ear: 'round', h: 0.92, hat: '#c8a870', otterTail: true, pole: true },
-    kiri: { fur: '#9a8268', fur2: '#e8dcc8', robe: '#8a4a6a', robe2: '#5e3048', ear: 'round', h: 0.88, wide: 1.18, apron: true, tanuki: true }
+    kiri: { fur: '#9a8268', fur2: '#e8dcc8', robe: '#8a4a6a', robe2: '#5e3048', ear: 'round', h: 0.88, wide: 1.18, apron: true, tanuki: true },
+    tobi: { fur: '#a8865e', fur2: '#f2e8da', robe: '#3e6a5a', robe2: '#2a4a3e', ear: 'round', h: 0.84, headband: '#d8a83a', squirrel: true },
+    clanA: { fur: '#8a6a4e', fur2: '#ece0cc', robe: '#b8322a', robe2: '#7a2420', ear: 'round', h: 0.8, squirrel: true },
+    clanB: { fur: '#b89a72', fur2: '#f4ead8', robe: '#d8a83a', robe2: '#8a6a2a', ear: 'round', h: 0.78, squirrel: true }
   }[kind];
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const S = G.sph(14), S8 = G.sph(9);
@@ -195,6 +198,9 @@ export function makeVillager(kind) {
     for (const s of [-1, 1]) head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), s * 0.1, 0.045, 0.27, 0.016));
     for (let i = 0; i < 4; i++) body.add(part(S8, i % 2 ? dk : fur, 0, 0.2 * h + i * 0.03, -0.36 - i * 0.12, 0.17 - i * 0.012, 0.17 - i * 0.012, 0.11));
     body.add(part(G.cyl(10), mat('#c8b090'), -0.36 * w, 0.5 * h, 0.2, 0.2, 0.03, 0.2), part(G.cyl(8), mat('#f4efe4'), -0.36 * w, 0.56 * h, 0.2, 0.06, 0.07, 0.06)); }
+  if (P.squirrel) { // a flying squirrel: big round eyes, gliding flaps of fur from wrist to ankle, and a wide flat tail that curls up behind
+    for (const sx of [-1, 1]) { head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), sx * 0.1, 0.05, 0.272, 0.02)); body.add(part(S, fur, sx * 0.3 * w, 0.42 * h, -0.02, 0.05, 0.3 * h, 0.2, 0, 0, sx * 0.25)); }
+    for (let i = 0; i < 5; i++) body.add(part(S8, i === 4 ? fur2 : fur, 0, 0.25 * h + i * 0.13, -0.32 - Math.sin(i * 0.6) * 0.18, 0.2 - i * 0.012, 0.14, 0.08)); }
   if (P.pole) body.add(part(G.cyl(6), mat('#8a6a42'), 0.42, 1.0 * h, 0.14, 0.03, 2.6 * h, 0.03, 0.08));
   if (P.spear) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.42, 0.8 * h, 0.1, 0.03, 1.9 * h, 0.03), part(G.cone(4), mat('#c8d0da'), 0.42, 1.8 * h, 0.1, 0.06, 0.25, 0.04));
   root.add(blobShadow(0.5 * w));
@@ -1094,4 +1100,66 @@ export function makeKite(c1, c2, striped) {
   body.add(part(G.cyl(4), bam, 0, 0.05, -0.02, 0.015, 2.1, 0.015), part(G.cyl(4), bam, 0, 0.2, -0.02, 0.015, 1.5, 0.015, 0, 0, Math.PI / 2));
   const tail = []; for (let i = 0; i < 6; i++) { const t = part(G.box(), i % 2 ? a : b, 0, -1.2 - i * 0.32, 0, 0.12, 0.26, 0.01); body.add(t); tail.push(t); }
   root.userData = { body, tail }; return root;
+}
+
+/* ============ Chapter 10 ============ */
+// the Grey Kite: the Kite Clan's great dragon kite, gone grey with Nanashi's quiet, its string snapped, flying wild on its own
+export function makeGreyKite() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const paper = own('#c4c2ca', { side: THREE.DoubleSide, roughness: 0.7 }), paper2 = own('#9e9ca6', { side: THREE.DoubleSide, roughness: 0.7 }), ink = own('#4a4852', { roughness: 0.6 }), bam = mat('#b8a478');
+  // the sail: a wide dragon-wing diamond, flat in the air with the head at the front
+  const sh = new THREE.Shape(); sh.moveTo(0, 2.6); sh.lineTo(1.3, 1.5); sh.lineTo(3.4, 1.1); sh.lineTo(2.6, -0.2); sh.lineTo(3.0, -1.2); sh.lineTo(0.9, -1.0); sh.lineTo(0, -2.4); sh.lineTo(-0.9, -1.0); sh.lineTo(-3.0, -1.2); sh.lineTo(-2.6, -0.2); sh.lineTo(-3.4, 1.1); sh.lineTo(-1.3, 1.5); sh.lineTo(0, 2.6);
+  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sh), paper); sail.rotation.x = Math.PI / 2; body.add(sail);
+  // painted scales and wing ribs, faded grey
+  const ribs = [];
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const r = part(G.box(), paper2, s * (1.2 + i * 0.7), 0.012, 0.6 - i * 0.55, 1.6, 0.01, 0.1, 0, s * (0.5 + i * 0.12), 0); body.add(r); ribs.push(r); }
+  for (let i = 0; i < 4; i++) body.add(part(G.sph(10), paper2, 0, 0.014, 1.1 - i * 0.75, 0.42 - i * 0.06, 0.01, 0.3));
+  // the bamboo spars
+  body.add(part(G.cyl(5), bam, 0, 0.03, 0.1, 0.035, 5.0, 0.035, Math.PI / 2, 0, 0), part(G.cyl(5), bam, 0, 0.03, 1.1, 0.03, 6.8, 0.03, 0, 0, Math.PI / 2), part(G.cyl(5), bam, 0, 0.03, -0.9, 0.03, 5.6, 0.03, 0, 0, Math.PI / 2));
+  // the dragon's head at the front: a paper mask with horns, whiskers and wide pale eyes
+  const head = new THREE.Group(); head.position.set(0, 0.25, 2.75); body.add(head);
+  add(head, part(G.sph(14), paper, 0, 0, 0, 0.75, 0.5, 0.62), part(G.box(), paper2, 0, -0.18, 0.42, 0.9, 0.18, 0.4), part(G.box(), ink, 0, -0.3, 0.55, 0.7, 0.05, 0.2));
+  for (const s of [-1, 1]) {
+    head.add(part(G.cone(6), paper2, s * 0.42, 0.55, -0.25, 0.1, 0.7, 0.1, -0.6, 0, -s * 0.35));
+    head.add(part(G.box(), ink, s * 0.9, -0.2, 0.55, 1.1, 0.02, 0.025, 0, -s * 0.3, s * 0.15));
+  }
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#dde6f2' }), pup = new THREE.MeshBasicMaterial({ color: '#2a2630' }), eyes = [];
+  for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 0.34, 0.16, 0.46); head.add(e); eyes.push(e); e.add(part(G.sph(12), eyeM, 0, 0, 0, 0.2, 0.17, 0.08), part(G.sph(8), pup, 0, -0.01, 0.06, 0.08, 0.08, 0.04)); head.add(part(G.box(), ink, s * 0.34, 0.36, 0.48, 0.34, 0.06, 0.06, 0, 0, s * 0.3)); }
+  const eh = halo('#c8d4e8', 1.4, 0.2); eh.position.set(0, 0.1, 0.6); head.add(eh);
+  // the bridle lines meet in a knot under the sail, with a frayed end of the snapped string: that knot is the kite's weak spot
+  const knot = new THREE.Group(); knot.position.set(0, -1.15, 0.4); body.add(knot);
+  for (const [x, z] of [[-1.6, 1.0], [1.6, 1.0], [0, -1.2], [0, 2.2]]) { const dx = x, dy = 1.15, dz = z - 0.4, L = Math.hypot(dx, dy, dz), m = part(G.cyl(4), ink, dx / 2, dy / 2, dz / 2, 0.012, L, 0.012); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize()); knot.add(m); }
+  const knotM = own('#8a8690', { emissive: '#000000', roughness: 0.6 });
+  knot.add(part(G.sph(12), knotM, 0, 0, 0, 0.26, 0.22, 0.26), part(G.cyl(5), knotM, 0, -0.55, 0, 0.03, 0.9, 0.03, 0.3, 0, 0.2));
+  const kh = halo('#ffd27a', 2.0, 0); knot.add(kh);
+  const gem = new THREE.Object3D(); knot.add(gem);
+  // the long dragon tail of paper segments, and two ribbons, each free to wave
+  const tail = []; let prev = body, py = 0, pz = -2.2;
+  for (let i = 0; i < 9; i++) { const sg = new THREE.Group(); sg.position.set(0, py, pz); prev.add(sg); const w = 0.7 - i * 0.06;
+    sg.add(part(G.box(), i % 2 ? paper2 : paper, 0, 0, -0.32, w, 0.02, 0.6), part(G.box(), ink, 0, 0.012, -0.32, 0.05, 0.01, 0.56)); tail.push(sg); prev = sg; py = 0; pz = -0.62; }
+  prev.add(part(G.cone(6), paper2, 0, 0, -0.5, 0.35, 0.6, 0.04, -Math.PI / 2));
+  const rib = [];
+  for (const s of [-1, 1]) { let pv = body; for (let i = 0; i < 6; i++) { const sg = new THREE.Group(); sg.position.set(i ? 0 : s * 2.8, 0, i ? -0.5 : -1.25); pv.add(sg); sg.add(part(G.box(), i % 2 ? paper : paper2, 0, 0, -0.25, 0.16, 0.01, 0.48)); rib.push(sg); pv = sg; } }
+  const sh2 = blobShadow(2.6); root.add(sh2);
+  root.userData = { body, sail, head, eyes, eyeHalo: eh, knot, knotM, knotHalo: kh, gem, tail, rib, shadow: sh2, mats: [paper, paper2, ink], paper, paper2, r: 2.6, hy: 1 }; return root;
+}
+// a gold race ring hanging in the air over the gorge, on a thin paper streamer
+export function makeRaceRing() {
+  const root = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 8, 36), m); root.add(ring);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.03, 6, 36), new THREE.MeshBasicMaterial({ color: '#fff4d0', transparent: true, opacity: 0.6, depthWrite: false, fog: false })); root.add(inner);
+  const h = halo('#ffd27a', 3.6, 0.25); root.add(h);
+  root.userData = { ring, inner, m, halo: h }; return root;
+}
+// Tobi's Kite Wing: a red paper kite with a gold band, held over Popo's head on a bamboo frame (sits where the leaf kite does)
+export function makeWingKite() {
+  const root = new THREE.Group(), red = own('#c8402e', { roughness: 0.6, side: THREE.DoubleSide }), gold = own('#f0c048', { roughness: 0.5, side: THREE.DoubleSide }), bam = mat('#c9b27a'), ink = mat('#3a2a22');
+  const sh = new THREE.Shape(); sh.moveTo(0, 1.05); sh.lineTo(1.15, 0.15); sh.lineTo(0.55, -0.35); sh.lineTo(0, -0.95); sh.lineTo(-0.55, -0.35); sh.lineTo(-1.15, 0.15); sh.lineTo(0, 1.05);
+  const L = new THREE.Mesh(new THREE.ShapeGeometry(sh), red); L.rotation.x = Math.PI / 2; L.position.y = 1.55; root.add(L);
+  root.add(part(G.box(), gold, 0, 1.565, -0.12, 1.7, 0.012, 0.16, 0, 0, 0), part(G.sph(10), gold, 0, 1.57, 0.32, 0.22, 0.01, 0.22));
+  root.add(part(G.box(), ink, 0, 1.575, 0.05, 0.03, 0.01, 1.85));
+  root.add(part(G.cyl(6), bam, 0.28, 1.15, 0, 0.025, 0.82, 0.025, 0, 0, -0.32), part(G.cyl(6), bam, -0.28, 1.15, 0, 0.025, 0.82, 0.025, 0, 0, 0.32), part(G.cyl(6), bam, 0, 1.55, 0, 0.02, 2.2, 0.02, 0, 0, Math.PI / 2));
+  const tail = []; let pv = root; for (let i = 0; i < 5; i++) { const sg = new THREE.Group(); sg.position.set(0, i ? 0 : 1.55, i ? -0.3 : -0.95); pv.add(sg); sg.add(part(G.box(), i % 2 ? gold : red, 0, 0, -0.14, 0.12, 0.01, 0.26)); tail.push(sg); pv = sg; }
+  root.userData = { leaf: L, tail };
+  return root;
 }

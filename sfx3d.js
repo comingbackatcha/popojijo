@@ -179,7 +179,7 @@ const PLACE = {
   echoes: [1.2, 0.9, [1.15, 0.48, 0.45], 1.15], kseal: [1.2, 1, [0.3, 0.3, 0.3]], snowpath: [0.35, 0, [0.15, 0.5, 0.15]],
   frostcave: [1.3, 1.15, [0.5, 0.28, 0.36]], aurora: [0.6, 0.2, [0.7, 0.86, 0.3]], steps: [0.8, 0, [0.6, 0.5, 0.25]],
   sasanami: [0.7, 0, [0.4, 0.38, 0.18]], heronlake: [0.5, 0, [0.55, 0.7, 0.25]],
-  teahouse: [0.6, 0, [0.9, 0.8, 0.3]], cloudroof: [0.55, 0, [1.0, 0.85, 0.32]]
+  teahouse: [0.6, 0, [0.9, 0.8, 0.3]], cloudroof: [0.55, 0, [1.0, 0.85, 0.32]], kitecliffs: [0.45, 0, [1.0, 0.85, 0.3]], galepeak: [0.4, 0, [1.0, 0.9, 0.32]]
 };
 function caveImpulse(c, dur) {
   // a dark stone tail: early reflections off near walls, then a dense wash with the highs soaked away

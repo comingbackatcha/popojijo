@@ -560,7 +560,7 @@ function dashPetals(dx, dz, big) {
 const MOODS = { 1: { w: [1.02, 1.0, 0.94], c: [1.0, 0.99, 0.98], s: 1.02 }, 2: { w: [0.99, 1.0, 1.03], c: [0.93, 1.0, 1.06], s: 0.95 }, 3: { w: [1.03, 1.0, 0.95], c: [0.92, 0.95, 1.12], s: 0.98 },
   4: { w: [1.05, 0.99, 0.97], c: [0.97, 0.93, 1.1], s: 1.05 }, 5: { w: [1.03, 0.99, 0.95], c: [1.0, 0.96, 0.96], s: 1.0 }, 6: { w: [0.98, 1.01, 1.06], c: [0.9, 0.98, 1.13], s: 0.93 }, 7: { w: [1.04, 1.0, 0.96], c: [0.98, 0.98, 1.04], s: 1.04 } };
 const MOOD = { w: new THREE.Vector3(1, 1, 1), c: new THREE.Vector3(1, 1, 1), s: 1 };
-function chapterNow() { const f = S.flags; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
+function chapterNow() { const f = S.flags; if (f.ch10) return 10; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
 function moodApply(dt) {
   const M = MOODS[chapterNow()] || MOODS[1], paper = ZGR && ZGR.paper, k = Math.min(1, dt * 0.6), amt = paper ? 0 : 1;
   MOOD.w.x += (lerp(1, M.w[0], amt) - MOOD.w.x) * k; MOOD.w.y += (lerp(1, M.w[1], amt) - MOOD.w.y) * k; MOOD.w.z += (lerp(1, M.w[2], amt) - MOOD.w.z) * k;
@@ -598,6 +598,7 @@ function bark() {
   if (typeof c7Bark === 'function') c7Bark();
   if (typeof c8Bark === 'function') c8Bark();
   if (typeof c9Bark === 'function') c9Bark();
+  if (typeof c10Bark === 'function') c10Bark();
   ptSet && ptSet(d => { d.barks = (d.barks || 0) + 1; });
 }
 function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; }
@@ -1051,7 +1052,7 @@ function loadZone(id, at, opts) {
   popoLook();
   const sp = at || Z.spawn; P.x = sp[0]; P.z = sp[1]; P.yaw = sp[2] != null ? sp[2] : P.yaw; P.y = 0; P.vx = P.vz = 0; P.falling = 0; P.lunge = 0; P.safe = [P.x, P.z]; P.offT = 0; airReset();
   unstick();
-  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
+  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); ch10Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
   if (typeof CHAL !== 'undefined' && CHAL) chalBuild(id);
   camYaw = P.yaw; camManualT = 0; camPitch = 0.42; camDist = id === 'peak' || id === 'summit' || id === 'moon' || id === 'skybridge' || id === 'kseal' || id === 'echoes' ? 10.5 : 8.5; snapCam = true;
   if (id === 'peak' && !S.flags.boss) setupBoss();
@@ -1425,6 +1426,7 @@ function die() {
     else if (S.zone === 'skybridge' && BOSS && BOSS.kind === 'sora') { const keep = BOSS.phase; loadZone('skybridge', [0, -24, 0]); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } S.flags.soDie = (S.flags.soDie || 0) + 1; if (S.flags.soDie >= 2 && !S.flags.assist && !S.flags.soOffer) { S.flags.soOffer = 1; setTimeout(() => say([['Hotaru', 'Sora is so fast! Should I make the falling stars slower? Their rings would blaze for longer, and Sora would stay dizzy longer too. You can change this any time in the menu.', [['Slow them down', () => { S.flags.assist = 1; save(); toast('Assist on. Stars fall slower now.'); }], ['Keep it fierce', () => { toast('Walk back onto the bridge for a rematch.'); }]]]]), 500); } else setTimeout(() => toast('The stars go quiet for a moment. Walk back onto the bridge for a rematch.'), 400); }
     else if (S.zone === 'echoes' && BOSS && BOSS.kind === 'echo') { S.flags.echoFight = 0; S.flags.fighting = 0; loadZone('echoes', null); setTimeout(() => toast('The echo sinks back into the floor. Step into its ring when you are ready.'), 400); }
     else if (S.zone === 'steps' && BOSS && BOSS.kind === 'jijo') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('steps', [0, -11.6, 0]); if (BOSS) { BOSS.hp = [45, 45, 30, 15][keep]; BOSS.phase = keep; } setTimeout(() => toast('Master Jijo waits by the shrine. Walk back in when you are ready.'), 400); }
+    else if (S.zone === 'galepeak' && BOSS && BOSS.kind === 'gkite') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('galepeak', [0, -17.6, 0]); if (BOSS) { BOSS.hp = GKITE_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Kite is still flying wild over the summit. Walk back up when you are ready.'), 400); }
     else if (S.zone === 'cloudroof' && BOSS && BOSS.kind === 'kettle') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('cloudroof', [0, -17.6, 0]); if (BOSS) { BOSS.hp = KETTLE_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Kettle is still boiling on the roof. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'heronlake' && BOSS && BOSS.kind === 'heron') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('heronlake', [0, -17.6, 0]); if (BOSS) { BOSS.hp = HERON_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Heron waits out on the pier. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'aurora' && BOSS && BOSS.kind === 'kaza') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('aurora', null); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } setTimeout(() => toast('The blizzard settles for a moment. Walk back up to the bell for a rematch.'), 400); }
@@ -1489,7 +1491,7 @@ function perfectDodge() {
   sparks(P.x, 0.9, P.z, PHONE ? 14 : 24, '#bfe4ff', 6); fxLight(P.x, 1.2, P.z, '#9fd0ff', 20, 0.5);
   banner('Perfect dodge', S.flags.katana ? 'SHADOW FANG READY' : 'TIME SLOWS'); clFill(); fangReady();
   // the dragon's heart gem flares open in the slow moment: a shuriken can stun him
-  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
+  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.kind !== 'gkite' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
 }
 /* parry: press Claw just as a blow lands. The claws knock it aside with a ring of steel, the foe reels,
    a fireball flies back the way it came, and the next claw hit is a heavy counter that breaks guards. */
@@ -1956,7 +1958,7 @@ function updateStars(dt) {
   ENT.stars = ENT.stars.filter(s => !s.dead);
 }
 /* ---- what the ground is made of under Popo's paws, and which soundscape each area plays ---- */
-const ZSURF = { teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
+const ZSURF = { kitecliffs: 'stone', galepeak: 'stone', teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
 const inR = (x, z, x0, z0, x1, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 function surfAt(x, z) {
   if (C8 && C8.onWater) return 'wet';
@@ -1977,7 +1979,7 @@ function surfAt(x, z) {
 function lifeScape(id) {
   const m = { village: Z.night || DAY.dark ? 'night' : 'village', mistwood: 'forest', rooftops: 'roofs', peak: 'fire', pass: 'snow', cliffs: 'heights', summit: Z.amb === 'storm' ? 'storm' : 'heights', falls: 'water', mirror: 'mirror', moon: 'void', fields: 'meadow', observatory: 'hall', skybridge: 'sky', inkvale: 'ink', echoes: 'ink', kseal: 'ink', snowpath: 'snow', frostcave: 'hall', aurora: 'snow' };
   if (id === 'sasanami' || id === 'heronlake') return 'river';
-  if (id === 'teahouse' || id === 'cloudroof') return 'heights';
+  if (id === 'teahouse' || id === 'cloudroof' || id === 'kitecliffs' || id === 'galepeak') return 'heights';
   if (id === 'village' && Z && Z.festival) return 'festival';
   return m[id] || Z.amb;
 }
@@ -2519,7 +2521,7 @@ function updatePlayer(dt) {
   const [mx, mz, m] = MODE === 'play' ? moveInput() : [0, 0, 0]; P.inM = m;
   const L = solidsNow();
   let nx = P.x, nz = P.z;
-  if (STM.on) { const q = stmTick(dt); nx = q[0]; nz = q[1]; }
+  if (STM.on) { const q = STM.kite ? kglTick(dt, mx, mz, m) : stmTick(dt); nx = q[0]; nz = q[1]; }
   else if (FIN) { const q = finTick(dt); nx = q[0]; nz = q[1]; }
   else if (P.rope) { const q = sashTick(dt); nx = q[0]; nz = q[1]; }
   else if (P.adash > 0) {
@@ -2586,6 +2588,7 @@ function fall() {
   else SND('fall');
   if (C8 && (S.zone === 'sasanami' || S.zone === 'heronlake')) return c8Fall();
   if (C9 && (S.zone === 'teahouse' || S.zone === 'cloudroof')) return c9Fall();
+  if (C10 && (S.zone === 'kitecliffs' || S.zone === 'galepeak')) return c10Fall();
   if ((ENT.leaps || []).length) { S.flags.leapFalls = (S.flags.leapFalls || 0) + 1; toast('Watch your step! Stand on a gold ring and press ' + actText('b') + ' toward the ring across the gap.'); return; }
   toast(Z.kill === 'water' ? 'Splash! Too wide to walk across. Try a lunge.' : 'Watch your step!');
 }
@@ -3155,6 +3158,7 @@ function cleaveBoss(full, gold) {
   if (B.kind === 'jijo') return jijoCleave(full, gold, dmg);
   if (B.kind === 'heron') return heronCleave(full, gold, dmg);
   if (B.kind === 'kettle') return kettleCleave(full, gold, dmg);
+  if (B.kind === 'gkite') return gkiteCleave(full, gold, dmg);
   if (B.stun > 0 || B.state === 'stunned') return hitBoss(dmg, 'cleave');
   if (B.kind === 'sora') return hitBoss(0, 'cleave');
   if (B.kind === 'kaza') return kazaCleave(full, gold, dmg);
@@ -3319,6 +3323,7 @@ function closeDlg() { $('dlg').classList.remove('show'); for (const k of ['top',
 $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
+  if (talk10(n)) return;
   if (talk9(n)) return;
   if (talk8(n)) return;
   if (talk6(n)) return;
@@ -3416,6 +3421,7 @@ function gemHit() {
   const B = BOSS;
   if (B.kind === 'heron') return heronGem();
   if (B.kind === 'kettle') return kettleGem();
+  if (B.kind === 'gkite') return gkiteGem();
   if ((B.glow > 0.5 || B.openT > 0) && B.stun <= 0) { B.openT = 0; artGain(12);
     S.flags['stun_' + B.kind] = 1; B.stun = 3.2; B.glow = 0; HIT('stun', 1, 1, 'shatter'); shake(0.5, 0.4); hitstop(0.12);
     const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, 40, '#fff2b0', 11); punch(6, 0.012, 0.35); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
@@ -3425,7 +3431,7 @@ function gemHit() {
   } else if (B.stun > 0) hitBoss(1, 'star');
   else { HIT('clink', 1, 0.8, 'clink'); hintBoss(); }
 }
-function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
+function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return;
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
@@ -3433,6 +3439,7 @@ function hitBoss(dmg, kind) {
   if (B.kind === 'jijo') return hitBoss7(dmg, kind);
   if (B.kind === 'heron') return hitBoss8(dmg, kind);
   if (B.kind === 'kettle') return hitBoss9(dmg, kind);
+  if (B.kind === 'gkite') return hitBoss10(dmg, kind);
   if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && B.state !== 'intro' && B.state !== 'die' && fangStrike(B) && dmg <= 0) return;
   if (dmg <= 0) { HIT('clink', 0.9, 1, 'clink'); rumble('clink'); hintBoss(); burst(B.x, 2, B.z, 6, '#fff2c0', 3, 0.3, 0.25); sparks(B.x - Math.sin(B.yaw) * -2, 2, B.z + Math.cos(B.yaw) * 2, 14, '#fff6d0', 7); return; }
   B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1, 'hit'); rumble('boss'); shake(0.35, 0.3); hitstop(0.08);
@@ -3460,20 +3467,21 @@ function hitBoss(dmg, kind) {
 }
 function bossDie() {
   cuteZoom();
-  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
+  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'gkite') S.flags.c10boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
   if (sg) { B.bolts.forEach(b => ZG.remove(b.mk)); B.bolts = []; }
-  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
+  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' || B.kind === 'gkite' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
     // Version 42: a breath of silence after the final blow, then the drums and choir land with the boss's last cry
     let fb = false; try { fb = bgmFinalBlow(0.5); } catch (e) {}
     if (fb) { SND('finalCrack'); setTimeout(() => SND(roar), 500); } else { try { bgmBossEnd(); } catch (e) {} SND(roar); }
     impactFrame(0.1); } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
-  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
+  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
   if (B.kind === 'jijo') return jijoDie();
   if (B.kind === 'heron') return heronDie();
   if (B.kind === 'kettle') return kettleDie();
+  if (B.kind === 'gkite') return gkiteDie();
   if (B.kind === 'kaza') return kazaDie();
   if (kg) return kageDie();
   if (so) return soraDie();
@@ -3499,6 +3507,7 @@ function updateBoss(dt) {
   if (BOSS && BOSS.kind === 'jijo') return updateJijo(dt);
   if (BOSS && BOSS.kind === 'heron') return updateHeron(dt);
   if (BOSS && BOSS.kind === 'kettle') return updateKettle(dt);
+  if (BOSS && BOSS.kind === 'gkite') return updateGKite(dt);
   if (BOSS && BOSS.kind === 'echo') return; // the echoes run in the Hall of Echoes' own tick
   const B = BOSS; if (!B) return; const u = B.m.userData; B.t += dt; B.flash = Math.max(0, (B.flash || 0) - dt);
   const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.35 : 1;
@@ -3626,8 +3635,8 @@ function meteor(x, z) {
 
 /* ---------------- Kurogumo, the Storm Shogun (Chapter 2) ---------------- */
 function bossNames(a, b, storm) {
-  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle');
-  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle');
+  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle'); c.classList.toggle('gkite', storm === 'gkite');
+  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle'); $('bossbar').classList.toggle('gkite', storm === 'gkite');
 }
 function setupShogun() {
   const m = MD.makeShogun(); ZG.add(m); m.visible = false; const u = m.userData;
@@ -3924,7 +3933,7 @@ function updateSkyLanterns(dt) {
 /* Version 42: vista reveals. The first time Popo-Jijo reaches each area (on this version), once the way is clear the camera
    lifts high and wide over the place and swings slowly down to him while its name is brushed onto the sky. Skippable, and
    never over a story scene, a fight or the training. */
-const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof']) };
+const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof', 'kitecliffs', 'galepeak']) };
 function vistaTick() {
   const el = $('vista'); if (el && el.classList.contains('show') && !(MODE === 'cine' && CINE && CINE.vista && CINE.t < CINE.len - 0.9)) el.classList.remove('show');
   const id = VISTA.want; if (!id) return;
@@ -4023,7 +4032,7 @@ function cineCamera(dt) {
     // a new phase: the camera rushes in low on his face as he roars, then hands back
     const B = BOSS, H = headPos(), e = ease(Math.min(1, C.t / 0.9)), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
     const tx = B.x + fw[0] * 7 + fw[1] * 2.4, ty = 1.1, tz = B.z + fw[1] * 7 - fw[0] * 2.4;
-    capt(C.t < 0.2 ? '' : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
+    capt(C.t < 0.2 ? '' : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
     // Version 42: the turning point into the last phase is a longer shot: after the rush in, the camera circles low round
     // the boss as it powers up, with one held ink beat as its aura bursts alight
     if (C.ph === 3 && !C.v42) { C.v42 = 1; C.len = Math.max(C.len, 4.2); }
@@ -4267,7 +4276,7 @@ function capt(cap) {
 const HP = new THREE.Vector3();
 /* Version 42: the last phase shows. The boss carries an aura in its own colour for the rest of the fight: a slow pulsing
    glow and rising embers (fewer on phones), and Emberfang's scale cracks blaze brighter. */
-const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', kage: '#8a6aff', kaza: '#cfe8ff' } };
+const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', gkite: '#d8d4e0', kage: '#8a6aff', kaza: '#cfe8ff' } };
 function auraTick(dt) {
   const B = BOSS, on = !!(B && B.alive && B.phase === 3 && B.m && AURA.col[B.kind] && !B.hidden);
   if (B && B.kind === 'dragon') VEINS.value += ((on ? 2.6 : 1) - VEINS.value) * Math.min(1, dt * 1.5);
@@ -4456,7 +4465,7 @@ const CMP_ICON = {
   exit: '<path d="M3 3.5l4.5 4.5L3 12.5M8.5 3.5L13 8l-4.5 4.5"/>',
   crystal: '<path d="M8 1.5l4.2 6.5L8 14.5 3.8 8z"/>'
 };
-const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof' };
+const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof', kitecliffs: 'Hayate Cliffs', galepeak: 'The Gale Summit' };
 function cmpBuild() {
   const tr = $('cmpTrack'); if (!tr) return; CMP.built = true;
   for (let d = 0; d < 360; d += 15) {
@@ -4475,6 +4484,7 @@ function cmpBuild() {
 }
 // the next place the story wants Popo to go, in this area or on the road to another
 function cmpHop(a, b) {
+  if (a === 'galepeak' && b !== 'galepeak') return 'kitecliffs'; if (a === 'kitecliffs' && b === 'galepeak') return 'galepeak'; if (a === 'kitecliffs' && b !== 'kitecliffs') return 'sasanami'; if (b === 'kitecliffs' || b === 'galepeak') { if (a === 'sasanami') return 'kitecliffs'; b = 'sasanami'; }
   if (a === 'cloudroof' && b !== 'cloudroof') return 'teahouse'; if (a === 'teahouse' && b === 'cloudroof') return 'cloudroof'; if (a === 'teahouse' && b !== 'teahouse') return 'sasanami'; if (b === 'teahouse' || b === 'cloudroof') { if (a === 'sasanami') return 'teahouse'; b = 'sasanami'; }
   if (a === 'heronlake' && b !== 'heronlake') return 'sasanami'; if (a === 'sasanami' && b === 'heronlake') return 'heronlake'; if (a === 'sasanami' && b !== 'sasanami') return 'village'; if (b === 'sasanami' || b === 'heronlake') { if (a === 'village') return 'sasanami'; b = 'village'; }
   const ch2 = ['village', 'pass', 'cliffs', 'summit'], ch4 = ['village', 'fields', 'observatory', 'skybridge'], ch5 = ['village', 'inkvale', 'echoes', 'kseal'], ch6 = ['village', 'pass', 'frostcave', 'aurora'];
@@ -4491,7 +4501,8 @@ function cmpHop(a, b) {
 }
 function cmpGoal() {
   const f = S.flags; let zone, x, z, name;
-  if (f.ch9 && !f.c9land && f.c8boss) { const g = ch9Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  if (f.ch10 && !f.c10boss && f.c9land) { const g = ch10Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch9 && !f.c9land && f.c8boss) { const g = ch9Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch8 && !f.c8boss && f.c7boss) { const g = ch8Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch7 && !f.c7boss && f.ch6boss) { const g = ch7Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (!f.elder) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
@@ -4655,7 +4666,7 @@ addEventListener('touchstart', () => setMode('touch'), { capture: true, passive:
 const GP = { on: false, prev: [], lx: 0, ly: 0, rx: 0, ry: 0, nav: 0 };
 const GPMAP = { 0: 'j', 1: 'e', 2: 'a', 3: 'd', 4: 'c', 5: 'x', 6: 'h', 7: 'b', 9: 'menu', 13: 'r', 8: 'ctl', 11: 'lock', 12: 'map', 10: 'v', 14: 's', 15: 'w' };
 function overlayNow() {
-  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
+  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'end10', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
   const ch = $('dlgChoices'); if (MODE === 'dialog' && ch && ch.children.length) return ch;
   return null;
 }
@@ -4848,7 +4859,7 @@ $('tutSkip').onclick = e => { e.stopPropagation(); S.flags.tutSkipped = 1; ECALL
 const HN = { key: '', idle: 0, said: 0, glT: 0, tipT: 0, q: [], wT: 0, near: 0 };
 // a tip shows once ever, and only if the player still has not done the thing
 // a Chapter 8 tip that waits in line is dropped if Popo has left its area before its turn comes
-function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' ? () => S.zone === zn : undefined; }
+function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' || zn === 'kitecliffs' || zn === 'galepeak' ? () => S.zone === zn : undefined; }
 function tipOnce(k, t, delay, still) { if (S.flags['tip_' + k]) return; S.flags['tip_' + k] = 1; HN.q.push({ t, at: T + (delay || 0), still: still || zoneTipStill() }); }
 function whisper(t, who) {
   const e = $('whisper'); if (!e) return;
@@ -5101,7 +5112,7 @@ function toTitle() {
   if (PT.d && MODE !== 'title') ptToTitle();
   try { recapClose(); } catch (e) {}
   TUT.on = false; tutShow(); document.body.classList.remove('tut-look', 'tut-move');
-  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
+  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); $('end10').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
   $('tCont').style.display = loadSave() ? '' : 'none'; startLabels();
   try { bgmReset(); } catch (e) {}
   loadZone('village', [0, 5, Math.PI], { silent: true }); playSongSafe('title'); try { ambience('village'); } catch (e) {}
@@ -5109,7 +5120,7 @@ function toTitle() {
 function startGame(cont) {
   wake(); ptBegin(cont); if (PT.d && !cont) ptSet(d => { d.start = d.start || 'new'; }); $('title').classList.remove('show');
   const sv = cont ? loadSave() : null;
-  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
+  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
     recapCard('LAST TIME', lastTimeText);
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
@@ -5605,7 +5616,7 @@ const PREV = {
   ch5: 'Popo-Jijo caught the falling stars and sent Sora home to the sky. Master Jijo came home to Tsukikage at last. But on the night of the Lantern Festival, his shadow did not come with him.',
   ch3: 'On Mount Kumogami, Popo-Jijo broke the Storm Shogun\'s armour and set the Wind Bell ringing. On the wind came Master Jijo\'s voice: "I am closer than you think."'
 };
-function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); }
+function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); c.classList.toggle('ch10', k === 'CHAPTER 10'); }
 function prevShow(t) { const p = $('prev'); if (!p) return; if (t) { p.querySelector('.pt').textContent = t; p.classList.add('show'); } else p.classList.remove('show'); }
 /* ---- Version 39: following the story. The Story Scroll retells every chapter Popo has finished, a "Last time" card
    greets a returning player, a skipped opening keeps its recap, and the compass says what to do next and why ---- */
@@ -6896,12 +6907,12 @@ const VALLEY = {
   falls: [0.47, 0.37], mirror: [0.54, 0.21], moon: [0.5, 0.06],
   fields: [0.31, 0.79], observatory: [0.55, 0.88], skybridge: [0.79, 0.76],
   snowpath: [0.22, 0.56], frostcave: [0.12, 0.68], aurora: [0.05, 0.84],
-  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74]
+  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74], kitecliffs: [0.02, 0.58], galepeak: [0.02, 0.72]
 };
-const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof']];
+const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof'], ['sasanami', 'kitecliffs'], ['kitecliffs', 'galepeak']];
 function mapKnown(z) {
   const f = S.flags; if ((f.mapR || {})[z]) return true;
-  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush }[z] ? true : false;
+  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush, kitecliffs: f.c10up, galepeak: f.c10race }[z] ? true : false;
 }
 // the reveal grid for the area Popo is in: 1 m cells over the area's floors, saved with the game
 function mapBounds() {
@@ -8458,6 +8469,7 @@ function step(dt) {
     if (PRESS.has('h')) hotAct();
     if (PRESS.has('lock') && !BOAT.on) lockToggle();
     if (CLM.st) climbInput();
+    else if (STM.on && STM.kite) kglInput();
     else if (BOAT.on) { if (BOAT.sled) { if (PRESS.has('b') || PRESS.has('e') || PRESS.has('a')) sledHop(); if (PRESS.has('r')) eatRamen(); } else { if (PRESS.has('a')) clArm(); if (PRESS.has('b') || PRESS.has('e')) boatHop(); if (PRESS.has('r')) eatRamen(); } }
     else {
     if (PRESS.has('v')) mtwPress();
@@ -8489,7 +8501,7 @@ function step(dt) {
     if (BOAT.on) (BOAT.sled ? updateSled(dt) : updateBoat(dt)); else if (MODE === 'play' || MODE === 'dead') updatePlayer(dt); else animatePopo(dt, 0);
     anchorsTick(dt); starAimTick(); pgTick(dt); gemCueTick(); newMovesTick(dt); mtwTick(dt); mtwNews();
     cleaveTick(dt); fangTick(dt); updateShadowCuts(dt);
-    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
+    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); ch10Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
     // the music senses foes too: a taiko heartbeat as Popo-Jijo nears one, the full drums once seen from afar; a flute over a glide
     try { if (typeof musicAlert === 'function') { let k = 0; if (MODE === 'play' && !BOSS) for (const e of ENT.enemies) { if (e.dead || e.passive || e.practice || e.shy) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (e.alert > 0 && d < 30) k = 1; else if (d < 18) k = Math.max(k, Math.min(0.65, (18 - d) / 10)); } musicAlert(k); musicGlide(CLM.st === 'glide'); } } catch (e) {}
     try { if (typeof sfxListener === 'function') { const me = camera.matrixWorld.elements, lp = BOAT.on ? BOAT.pos : P; sfxListener(lp.x, lp.y || 0, lp.z, me[0], me[2], -me[8], -me[10]); waterSet(0, Math.max(30, Math.min(180, lp.y || 0)), 180, S.zone === 'falls' && MODE !== 'title' ? 1 : 0); voiceTick(dt);
@@ -8499,7 +8511,7 @@ function step(dt) {
   } else if (MODE === 'photo') { PH.t += dt; animatePopo(dt, 0); }
   else if (MODE === 'title') { T += 0; animatePopo(dt, 0); }
   { const wd = CINE && CINE.kind === 'art' ? dt * 0.15 : dt * (1 - FOCUS.k * 0.72); updateAnims(dt); v37Tick(dt); updateZaps(wd); updateSkyLanterns(wd); lantTick(dt); updateStorm(dt); dayTick(dt); mapTick(dt); trialTick(dt); if (typeof snfTick === 'function') { snfTick(dt); wetTick(dt); prtTick(); gustTick(dt); chalTick(dt); } stamUI(); ambientFX(wd); FX.update(wd); hitsTick(wd); DUST.update(wd); FIRE.update(wd); SMOKE.update(wd); }
-  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
+  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
   { const pw = ZGR && ZGR.paper ? ZGR.paper * (PHONE ? 0.85 : 1) : 0, pu = grade.uniforms.paper; pu.value += (pw - pu.value) * Math.min(1, dt * 2.5); if (Math.abs(pw - pu.value) < 0.002) pu.value = pw; grade.uniforms.aspect.value = innerWidth / Math.max(1, innerHeight); }
   if (FXLS.t > 0) { FXLS.t -= dt; FXL.intensity = FXLS.i * Math.max(0, FXLS.t / FXLS.len) * (0.85 + Math.random() * 0.3); } else FXL.intensity = 0;
 }
@@ -11164,6 +11176,835 @@ function ch9Tick(dt) {
   }
 }
 
+/* ===================== Chapter 10: The Kite Clan =====================
+   Hayate Cliffs, the Kite Clan's village of rock stacks over a deep gorge, has lost its wind. Tobi the flying squirrel
+   teaches Kite Wing (a launch pad sends Popo gliding across the gorge). Three grey patches, then the Gale Race against
+   Tora-Sen, then the Gale Summit, where the Clan's great dragon kite flies wild and grey. Shuriken its glowing knot as it
+   climbs, Kite Wing onto its back from a rim pad, then strike. */
+var C10 = null;
+const C10CAM = C7CAM, C10END = C7END;
+const C10MEM = {
+  A: 'The workshop lanterns glow, and a paper kite on Tobi\'s table flutters, as if it just felt a breeze.',
+  B: 'The drying racks wake. The half-made kites rustle and snap like little flags.',
+  C: 'The wind shrine rings, and all its red streamers lift at once, pointing the way the wind used to blow.'
+};
+const C10KC = [['#d8483a', '#f0c048'], ['#3e7ab8', '#ffffff'], ['#f0c048', '#d8483a'], ['#7a4ab8', '#ffe6f0'], ['#3a9a6a', '#ffffff'], ['#e86aa0', '#ffd27a']];
+const GKITE_HP = [48, 48, 32, 16];
+const C10UP_G = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true); C10UP_G.__shared = true;
+const C10V = new THREE.Vector3(), C10UPV = new THREE.Vector3(0, 1, 0);
+const C10STR_G = new THREE.CylinderGeometry(0.03, 0.03, 1, 5, 1, true); C10STR_G.__shared = true;
+// a kite string from a to b, in 3D
+function c10Str(m, a, b) { C10V.subVectors(b, a); const L = C10V.length() || 0.001; m.position.copy(a).addScaledVector(C10V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(C10UPV, C10V.normalize()); }
+function c10On() { return !!(S.flags.ch10 && C10); }
+function c10Real(x, z) { const w = STM.on; STM.on = false; const r = onFloor(x, z, floorsNow()); STM.on = w; return r; }
+function ch10Build(id) {
+  c10KiteOff(); STM.kite = false; C10 = null; const f = S.flags; if (!f.ch10) return;
+  if (id !== 'kitecliffs' && id !== 'galepeak') return;
+  P.softFall = false; STM.on = false;
+  C10 = { id, t: 0, lamps: [], patches: [], pads: [], tele: [], kites: [], rings: [], ups: [], pend: null, pendT: 0, hintT: T, grey: 0, toastT: -99, race: null, tora: null, auto: false, deco: [] };
+  c10Pads(); c10PoleKites();
+  if (id === 'kitecliffs') {
+    c10Lamps(); c10Patches(); if (f.c10hush) { c10Course(); c10ToraSetup(); }
+    if (f.c10pA && f.c10pB && f.c10pC && !f.c10hush) { C10.pend = 'all'; C10.pendT = 1.2; }
+  } else if (!f.c10boss) setupGKite();
+  else c10SummitKite();
+}
+/* ---------- Kite Wing launch pads: a gold ring on each pad, and a gold arrow pointing across the gorge ---------- */
+function c10Pads() {
+  const list = C10.id === 'kitecliffs' ? (Z.c10pads || []) : (Z.c10bpads || []).map(v => Object.assign({ boss: true }, v));
+  for (const v of list) {
+    const ring = new THREE.Mesh(C9RING_G, new THREE.MeshBasicMaterial({ color: C8GOLD, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(v.x, 0.12, v.z); ring.renderOrder = 4; ZG.add(ring);
+    let arrow = null;
+    if (v.lx != null) {
+      const a = Math.atan2(v.lx - v.x, v.lz - v.z);
+      arrow = new THREE.Mesh(C9ARROW_G, new THREE.MeshBasicMaterial({ color: C8GOLD, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      arrow.rotation.set(Math.PI / 2, a, 0, 'YXZ'); arrow.scale.set(1, 1, 0.35); arrow.position.set(v.x + Math.sin(a) * 1.35, 0.2, v.z + Math.cos(a) * 1.35); arrow.renderOrder = 4; ZG.add(arrow);
+    }
+    C10.pads.push(Object.assign({}, v, { ring, arrow, k: 0, pt: Math.random() * 0.3 }));
+  }
+}
+function c10PadLive(v) {
+  const f = S.flags; if (!f.c10kite) return false;
+  if (v.boss) { const B = BOSS; return !!(B && B.kind === 'gkite' && B.alive && B.state === 'dizzy' && B.stun > 0.5); }
+  if (v.race) return !!f.c10hush && !C10.race;
+  return true;
+}
+function c10PadTick(dt) {
+  const play = MODE === 'play' && !P.dead && !fading && P.falling <= 0, f = S.flags;
+  for (const v of C10.pads) {
+    const live = c10PadLive(v);
+    v.k += ((live ? 1 : 0) - v.k) * Math.min(1, dt * 4);
+    v.ring.material.opacity = v.k * (0.5 + 0.3 * Math.abs(Math.sin(T * 4 + v.x)));
+    v.ring.scale.setScalar(1 + 0.07 * Math.sin(T * 6 + v.z));
+    if (v.arrow) { v.arrow.material.opacity = v.k * 0.8; v.arrow.position.y = 0.2 + Math.abs(Math.sin(T * 3 + v.x)) * 0.1; }
+    v.pt -= dt;
+    if (v.pt <= 0 && live) { v.pt = PHONE ? 0.12 : 0.07; const a = Math.random() * 6.283; FX.emit(v.x + Math.cos(a) * 0.7, 0.15, v.z + Math.sin(a) * 0.7, -Math.sin(a) * 0.6, 1.6 + Math.random(), Math.cos(a) * 0.6, 0.8, 0.14, Math.random() < 0.5 ? '#ffe6a0' : '#ffffff', 0.7); }
+    if (!play || STM.on || P.air || P.lunge > 0 || P.y > 0.05 || T < (C10.padCd || 0)) continue;
+    if (Math.hypot(P.x - v.x, P.z - v.z) < 0.8) {
+      if (live) { if (v.race) c10RaceStart(v); else c10Launch(v); }
+      else if (T - C10.toastT > 6 && !(v.race && C10.race) && !(v.boss && f.c10boss)) { C10.toastT = T;
+        toast(!f.c10kite ? 'A launch pad for kites. With no kite and no wind, Popo can only sit on it.' : v.boss ? 'The rim pads only catch the wind while the Grey Kite is dizzy.' : 'The race deck is still. The wind has to come back first.'); }
+    }
+  }
+}
+/* ---------- Kite Wing: Popo flies on Tobi's kite. Steer, ride the updrafts, dive, and the kite sets you down on the next deck ---------- */
+function c10Launch(v, o) {
+  o = o || {}; const f = S.flags;
+  airReset(); P.vx = P.vz = 0; P.dodge = 0; P.lunge = 0; P.knock = [0, 0];
+  let hx, hz; const B = BOSS;
+  if (v.boss && B) { hx = B.x; hz = B.z; } else if (v.lx != null) { hx = v.lx; hz = v.lz; } else { hx = P.x + Math.sin(P.yaw); hz = P.z + Math.cos(P.yaw); }
+  const a = Math.atan2(hx - P.x, hz - P.z), sp = v.boss ? 8.5 : 6.7;
+  Object.assign(STM, { on: true, kite: true, t: 0, rise: v.boss ? 0.45 : 0.5, y0: P.y, yTo: v.boss ? Math.max(3.4, (B ? B.y : 2.6) + 1.3) : 3.3, vy: 0, sp, gvx: Math.sin(a) * sp, gvz: Math.cos(a) * sp,
+    boost: 0, lift: 0, diveT: 0, crossed: false, lx: v.boss ? null : (v.lx != null ? v.lx : null), lz: v.lz, boss: !!v.boss, race: !!o.race, course: !!(o.race || o.course), fin: false, px: v.x, pz: v.z, got: new Set(), leg: 0 });
+  P.yaw = a; P.inv = Math.max(P.inv, 0.6);
+  if (!STM.km) STM.km = MD.makeWingKite();
+  const km = STM.km; P.model.add(km); km.scale.setScalar(0.01); ANIMS.push({ t: 0, d: 0.3, f: k => { if (STM.km === km && km.parent) km.scale.setScalar(Math.max(0.01, k)); } });
+  try { SND('wing'); SND('lunge', { rate: 0.8, v: 0.6 }); } catch (e) {}
+  for (let i = 0; i < (PHONE ? 10 : 18); i++) { const q = Math.random() * 6.283; FX.emit(P.x + Math.cos(q) * 0.6, 0.2, P.z + Math.sin(q) * 0.6, Math.cos(q) * 2, 2 + Math.random() * 2, Math.sin(q) * 2, 0.7, 0.3, i % 2 ? '#ffe6a0' : '#ffffff', 0.7); }
+  rumble('perfect'); punch(2, 0.004, 0.15); excite(0.7, 1);
+  try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.flights = (d.c10.flights || 0) + 1; }); } catch (e) {}
+  if (!v.boss) tipOnce('c10wing', 'Kite Wing! Steer with ' + (INPUT.mode === 'touch' ? 'the stick' : 'the stick or keys') + '. Warm updrafts lift you, and ' + actText('j') + ' or ' + actText('e') + ' dives. The kite sets you down on the next deck.');
+}
+function c10KiteOff() {
+  const km = STM.km; if (km && km.parent) { const par = km.parent, s = km.scale.x; ANIMS.push({ t: 0, d: 0.2, f: k => { km.scale.setScalar(Math.max(0.01, s * (1 - k))); if (k >= 1 && km.parent === par && !(STM.on && STM.kite)) par.remove(km); } }); }
+}
+function kglInput() {
+  if (PRESS.has('b') || PRESS.has('e') || PRESS.has('j')) { if (!STM.boss) { STM.diveT = 0.55; try { SND('wing', { rate: 1.4, v: 0.5 }); } catch (e) {} } PRESS.delete('b'); PRESS.delete('e'); }
+  if (PRESS.has('d')) throwStar();
+  if (PRESS.has('r')) eatRamen();
+}
+function c10NextNode() { const L = (Z.c10course || []); for (let i = 1; i < L.length; i++) if (L[i].z > P.z + 0.6) return L[i]; return L[L.length - 1] || null; }
+function kglTick(dt, mx, mz, m) {
+  if (!STM.kite) return stmTick(dt);
+  STM.t += dt; const f = S.flags, B = BOSS;
+  P.air = false; P.vy = 0; P.dodge = 0; P.lunge = 0; P.adash = 0; P.vx = P.vz = 0; P.knock = [0, 0]; P.inv = Math.max(P.inv, 0.2);
+  STM.boost = Math.max(0, STM.boost - dt * 2.3); STM.diveT = Math.max(0, STM.diveT - dt);
+  const sp = STM.sp + STM.boost, auto = C10 && (C10.auto || f.assist || (f.c10tries | 0) >= 2);
+  let tx, tz;
+  if (STM.boss) {
+    if (!(B && B.kind === 'gkite' && B.alive && (B.state === 'dizzy' || B.state === 'down'))) return c10HopOff();
+    const dx = B.x - P.x, dz = B.z - P.z, d = Math.hypot(dx, dz) || 1; tx = dx / d * sp; tz = dz / d * sp;
+  } else if (m > 0.2) { tx = mx / m * sp; tz = mz / m * sp; }
+  else {
+    let gx = null, gz = 0;
+    if (STM.course && auto) { const q = c10NextNode(); if (q) { gx = q.x; gz = q.z; } }
+    else if (STM.lx != null) { gx = STM.lx; gz = STM.lz; }
+    if (gx != null && Math.hypot(gx - P.x, gz - P.z) > 0.5) { const dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz); tx = dx / d * sp; tz = dz / d * sp; }
+    else { const h = Math.hypot(STM.gvx, STM.gvz) || 1; tx = STM.gvx / h * sp; tz = STM.gvz / h * sp; }
+  }
+  const turn = STM.boss ? 6 : 2.6;
+  STM.gvx += (tx - STM.gvx) * Math.min(1, dt * turn); STM.gvz += (tz - STM.gvz) * Math.min(1, dt * turn);
+  let nx = P.x + STM.gvx * dt, nz = P.z + STM.gvz * dt;
+  if (P.y < 2.4 && blocked(nx, nz, P.r, solidsNow())) { nx = P.x; nz = P.z; STM.gvx *= 0.5; STM.gvz *= 0.5; }
+  P.yaw = turnTo(P.yaw, Math.atan2(STM.gvx, STM.gvz), dt * 6);
+  const over = c10Real(nx, nz); if (!over) STM.crossed = true;
+  if (STM.t < STM.rise) P.y = lerp(STM.y0, STM.yTo, ease(STM.t / STM.rise));
+  else if (STM.boss) {
+    P.y = lerp(P.y, B.y + 0.7, Math.min(1, dt * 4));
+    if (Math.hypot(B.x - nx, B.z - nz) < 1.2) { gkiteStomp(); return c10HopOff(nx, nz); }
+    if (STM.t > 2.6) return c10HopOff(nx, nz);
+  } else {
+    let vyT = -0.95;
+    for (const u of (C10 ? C10.ups : [])) if (Math.hypot(nx - u.x, nz - u.z) < u.r) { if (STM.lift <= 0.05) { try { SND('wing', { rate: 0.7, v: 0.4 }); } catch (e) {} } STM.lift = 0.35; u.hot = 1; }
+    if (STM.lift > 0) { STM.lift -= dt; vyT = 3.0; }
+    if (STM.diveT > 0) vyT = -6;
+    const land = over && (STM.crossed || STM.t > 2.4);
+    if (land) vyT = Math.min(vyT, -4.2);
+    STM.vy += (vyT - STM.vy) * Math.min(1, dt * 5);
+    P.y = Math.min(6.5, P.y + STM.vy * dt);
+  }
+  // the race rings: fly through one for a burst of speed
+  if (STM.course && C10) for (const r of C10.rings) if (!STM.got.has(r) && Math.hypot(nx - r.x, nz - r.z) < 1.7 && Math.abs(P.y + 0.6 - r.y) < 1.5) {
+    STM.got.add(r); STM.boost = 3.2; r.flash = 1; try { SND('chime', { rate: 1.2 + STM.got.size * 0.1 }); } catch (e) {} sparks(r.x, r.y, r.z, PHONE ? 12 : 22, '#ffe6a0', 6); excite(0.6, 0.8); rumble('perfect');
+    if (STM.race && C10.race) C10.race.rings++; }
+  if (STM.course && !STM.fin && Math.hypot(nx + 2, nz - 44) < 6.2) { STM.fin = true; c10RaceFinish(); }
+  const km = STM.km; if (km) { km.rotation.z = clamp(-angDiff(Math.atan2(STM.gvx, STM.gvz), Math.atan2(tx, tz)) * 0.5, -0.5, 0.5); km.rotation.x = Math.sin(T * 3) * 0.04 + (STM.diveT > 0 ? 0.45 : STM.lift > 0 ? -0.2 : 0); km.position.y = Math.sin(T * 2.4) * 0.04;
+    const tl = km.userData.tail; if (tl) for (let i = 0; i < tl.length; i++) { tl[i].rotation.x = Math.sin(T * 7 - i * 0.8) * 0.3; tl[i].rotation.y = Math.sin(T * 4 - i * 0.6) * 0.2; } }
+  if (Math.random() < dt * (PHONE ? 10 : 18)) FX.emit(P.x + (Math.random() - 0.5) * 1.4, P.y + 1.5, P.z + (Math.random() - 0.5) * 1.4, -STM.gvx * 0.15, -0.1, -STM.gvz * 0.15, 0.5, 0.07, '#ffffff', 0.6);
+  if (STM.boost > 0.5 && Math.random() < 0.6) FX.emit(P.x, P.y + 0.6, P.z, -STM.gvx * 0.3, 0, -STM.gvz * 0.3, 0.3, 0.3, '#ffe08a', 0.7);
+  if (P.y <= 0 && STM.t >= STM.rise) { P.y = 0; return c10KiteEnd(nx, nz, over); }
+  return [nx, nz];
+}
+function c10PitchBack() { if (STM.pitch0 != null) { camPitch = STM.pitch0; STM.pitch0 = null; } }
+function c10KiteEnd(x, z, over) {
+  c10PitchBack(); c10KiteOff(); STM.on = false; STM.kite = false; P.y = 0;
+  if (!over) { P.coyOK = false; P.offT = 1; return [x, z]; }
+  P.landK = 1; P.inv = Math.max(P.inv, 0.4); rumble('landKite'); if (C10) C10.padCd = T + 0.8;
+  dustRing(x, z, 0.8); burst(x, 0.3, z, PHONE ? 8 : 14, '#ffffff', 3, 0.4, 0.5, 1, false); try { SND('step'); SND('push'); } catch (e) {} excite(0.6, 1);
+  setTimeout(() => { try { unstick(); } catch (e) {} }, 0);
+  if (C10 && C10.race && C10.race.st === 'fly' && !STM.fin) setTimeout(() => { if (C10 && C10.race && C10.race.st === 'fly') c10RaceLose('land'); }, 300);
+  return [x, z];
+}
+// after a stomp, or when the dizzy kite gets away, Popo lets go of the kite and drops to the summit floor
+function c10HopOff(x, z) {
+  x = x == null ? P.x : x; z = z == null ? P.z : z; const B = BOSS;
+  let dx = STM.px - (B ? B.x : x), dz = STM.pz - (B ? B.z : z); const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+  let tx = (B ? B.x : x) + dx * 3.2, tz = (B ? B.z : z) + dz * 3.2; const r = Math.hypot(tx, tz); if (r > 8.6) { tx *= 8.6 / r; tz *= 8.6 / r; }
+  c10PitchBack(); c10KiteOff();
+  Object.assign(STM, { on: true, kite: false, t: 0, len: 0.55, ax: x, az: z, ay: P.y, bx: tx, bz: tz, by: 0, h: 1.4, boss: false, leg: 1 });
+  return [x, z];
+}
+// a fall costs no heart here: a Clan kite string always catches Popo and pulls back up
+function c10Fall() {
+  P.softFall = true; c10KiteOff(); STM.on = false; STM.kite = false;
+  if (C10 && C10.race && C10.race.st === 'fly') return c10RaceLose('fall');
+  toast(S.flags.c10kite ? 'Whoops! A Clan kite string catches Popo and pulls back up. The launch pads carry you across.' : 'Whoops! A Clan kite string catches Popo and pulls back up. The gorge is far too wide to jump.');
+}
+/* ---------- lanterns and the Clan's kites: grey and limp until the wind comes back ---------- */
+function c10Lamps() {
+  const f = S.flags, lit = [f.c10pA, f.c10pB, f.c10pC];
+  for (const [x, y, z, g] of (Z.c10lamps || [])) {
+    const m = new THREE.Mesh(C8LAMP_G, new THREE.MeshStandardMaterial({ color: '#b4b2b8', roughness: 0.8, emissive: '#000000' })); m.scale.set(1, 1.25, 1); m.position.set(x, y, z); ZG.add(m);
+    const h = MD.halo('#ffb060', 2.2, 0); h.position.set(x, y, z); ZG.add(h);
+    const L = { m, h, g, k: 0, on: !!lit[g], d: 0, ph: Math.random() * 6 }; C10.lamps.push(L); if (L.on) c8LampSet(L, 1);
+  }
+}
+function c10LampTick(dt) {
+  for (const L of C10.lamps) {
+    if (L.on && L.k < 1) { L.d -= dt; if (L.d <= 0) { const was = L.k; c8LampSet(L, Math.min(1, L.k + dt * 2.5)); if (was === 0) { const p = L.m.position; burst(p.x, p.y, p.z, PHONE ? 4 : 7, C8FEST[(L.g + 1) % 5], 2, 0.2, 0.5, 0.6); } } }
+    else if (L.k >= 1) L.h.material.opacity = 0.5 + Math.sin(T * 3 + L.ph) * 0.06;
+  }
+}
+function c10PoleKites() {
+  for (const q of C10.kites) if (q.m.parent) q.m.parent.remove(q.m);
+  C10.kites = []; const windy = !!S.flags.c10hush;
+  const poles = C10.id === 'kitecliffs' ? (Z.c10kpoles || []) : [[-8.2, 4.6], [8.2, 4.6]];
+  poles.forEach(([x, z], i) => {
+    const c = C10KC[i % C10KC.length], m = windy ? MD.makeKite(c[0], c[1], false) : MD.makeKite('#b4b2b8', '#8e8c96', false);
+    m.scale.setScalar(0.7); ZG.add(m); C10.kites.push({ m, x, z, ph: Math.random() * 6, windy, a: Math.random() * 6.283 });
+  });
+}
+function c10KiteTick(dt) {
+  for (const q of C10.kites) { const m = q.m, u = m.userData;
+    if (q.windy) { q.a += dt * 0.25; const r = 2.2; m.position.set(q.x + Math.cos(q.a) * r, 4.6 + Math.sin(T * 1.3 + q.ph) * 0.5, q.z + Math.sin(q.a) * r * 0.6); m.lookAt(q.x, m.position.y - 2.5, q.z); m.rotation.z += Math.sin(T * 2 + q.ph) * 0.2;
+      for (let i = 0; i < u.tail.length; i++) u.tail[i].rotation.z = Math.sin(T * 5 - i * 0.7 + q.ph) * 0.45; }
+    else { m.position.set(q.x + 0.15, 2.4, q.z); m.rotation.set(0.15, q.ph, Math.sin(T * 0.6 + q.ph) * 0.03); for (let i = 0; i < u.tail.length; i++) u.tail[i].rotation.z = 0; }
+  }
+}
+/* ---------- the three grey patches Nanashi left on the cliffs ---------- */
+function c10Patches() {
+  for (const p of (Z.c10patch || [])) {
+    const done = !!S.flags['c10p' + p.k], post = MD.makeQuietPost(); post.position.set(p.x, 0, p.z); ZG.add(post); Z.solids.push({ t: 'c', x: p.x, z: p.z, r: 0.4, h: 2.2 });
+    const Q = { k: p.k, x: p.x, z: p.z, post, done, col: null, disc: null };
+    if (done) c8PostLit(post, false);
+    else {
+      const col = new THREE.Mesh(C8COL_G, new THREE.MeshBasicMaterial({ color: '#c8c6d0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.set(p.x, 3.4, p.z); col.renderOrder = 5; ZG.add(col);
+      const disc = new THREE.Mesh(C8DISC_G, new THREE.MeshBasicMaterial({ color: '#6e6c78', transparent: true, opacity: 0.38, depthWrite: false, fog: false })); disc.rotation.x = -Math.PI / 2; disc.position.set(p.x, 0.06, p.z); disc.renderOrder = 2; ZG.add(disc);
+      Q.col = col; Q.disc = disc;
+    }
+    C10.patches.push(Q);
+  }
+}
+function c10PatchTick(dt) {
+  let inside = null;
+  for (const q of C10.patches) {
+    if (q.done || !q.col) continue;
+    q.col.material.opacity = 0.13 + Math.sin(T * 1.3 + q.x) * 0.04; q.col.rotation.y += dt * 0.1;
+    if (Math.random() < dt * (PHONE ? 6 : 12)) { const a = Math.random() * 6.283, r = Math.random() * 3; FX.emit(q.x + Math.sin(a) * r, 0.2, q.z + Math.cos(a) * r, 0, 0.35 + Math.random() * 0.3, 0, 2.6, 0.16, '#a8a6b0', 0.6); }
+    if (Math.hypot(P.x - q.x, P.z - q.z) < 3.2) inside = q;
+  }
+  if (inside && MODE === 'play') tipOnce('c10grey', 'A grey patch! Stand by the grey lantern post and Bark with ' + actText('w') + ' to bring back what the cliffs forgot.', 0, () => S.zone === 'kitecliffs' && C10 && C10.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 6));
+}
+function c10GreyTick(dt) {
+  const f = S.flags; let tgt = 0;
+  if (C10.id === 'kitecliffs' && !f.c10hush) {
+    const left = C10.patches.filter(q => !q.done); tgt = 0.22 * left.length / 3;
+    for (const q of left) tgt += clamp(1 - (Math.hypot(P.x - q.x, P.z - q.z) - 2.6) / 3.5, 0, 1) * 0.45;
+    if (CINE && CINE.kind === 'c10in') tgt = Math.max(tgt, CINE.t > 4.6 && CINE.t < 8.6 ? 0.5 : 0.25);
+  } else if (C10.id === 'galepeak' && !f.c10boss) tgt = 0.2;
+  C10.grey += (Math.min(0.7, tgt) - C10.grey) * Math.min(1, dt * 1.6);
+}
+function c10Bark() {
+  if (!c10On() || MODE !== 'play' || C10.id !== 'kitecliffs') return;
+  let best = null, bd = 3.6;
+  for (const q of C10.patches) if (!q.done) { const d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; best = q; } }
+  if (!best) { if (C10.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 7)) toast('Closer! Bark right next to the grey lantern post.'); return; }
+  if (best.k === 'B' || best.k === 'C') {
+    const kind = best.k === 'B' ? 'crow' : 'wisp', w = ENT.enemies.filter(e => !e.dead && e.kind === kind && Math.hypot(e.x - best.x, e.z - best.z) < 7);
+    if (w.length) { toast(kind === 'crow' ? 'The crows are pecking at the grey and swallowing your bark! Chase them off first.' : 'The wisps are swallowing your bark! Chase them off first.'); for (const e of w) e.alert = Math.max(e.alert || 0, 4); return; }
+  }
+  c10Restore(best);
+}
+function c10Restore(q) {
+  const f = S.flags; q.done = true; f['c10p' + q.k] = 1; save();
+  c8PostLit(q.post, true);
+  const x = q.x, z = q.z;
+  SND('reveal'); SND('windBell', { rate: q.k === 'A' ? 0.8 : q.k === 'B' ? 1 : 1.2 }); HIT('stun', 0.6, 1.4, 'blip'); rumble('perfect'); punch(3, 0.008, 0.25); excite(0.8, 1.6);
+  for (let i = 0; i < 5; i++) burst(x, 1.6, z, PHONE ? 8 : 14, C8FEST[i], 5, 0.4, 0.9, 1);
+  sparks(x, 1.5, z, PHONE ? 24 : 40, '#ffe6b0', 7); fxLight(x, 2, z, '#ffc890', 70, 1.1); flashScreen('rgba(255,214,160,0.25)');
+  const col = q.col, disc = q.disc; q.col = q.disc = null;
+  ANIMS.push({ t: 0, d: 1.4, f: k => { if (col) { col.material.opacity = 0.16 * (1 - k); col.scale.set(1 + k * 0.6, 1, 1 + k * 0.6); } if (disc) disc.material.opacity = 0.38 * (1 - k);
+    if (k >= 1) for (const o of [col, disc]) if (o && o.parent) { o.parent.remove(o); o.material.dispose(); } } });
+  const g = q.k === 'A' ? 0 : q.k === 'B' ? 1 : 2; let n = 0; for (const L of C10.lamps) if (L.g === g && !L.on) { L.on = true; L.d = 0.5 + n++ * 0.12; }
+  try { ptSet(d => { d.c10 = d.c10 || {}; d.c10['p' + q.k] = Math.round(T); }); } catch (e) {}
+  const left = C10.patches.filter(p => !p.done).length;
+  setTimeout(() => { if (C10 && C10.id === 'kitecliffs') toast(C10MEM[q.k]); }, 900);
+  if (q.k === 'A' && !f.c10kite) { C10.pend = 'tobi'; C10.pendT = 3.4; }
+  else if (!left) { C10.pend = 'all'; C10.pendT = 3.4; }
+  else if (f.c10kite) setTimeout(() => { if (C10 && MODE === 'play') hotSay(left === 1 ? 'Only one grey patch left, Popo!' : 'Two more! The drying racks to the east, and the wind shrine to the west.'); }, 3600);
+}
+function c10TobiWake() {
+  const f = S.flags; if (f.c10kite) return;
+  const n = ENT.npcs.find(q => q.id === 'tobi'); if (n) { sparks(n.x, 1.6, n.z, PHONE ? 14 : 24, '#ffe6b0', 5); n.m.rotation.y = Math.atan2(P.x - n.x, P.z - n.z); }
+  say([['Tobi', 'Whoa! My whiskers are tingling again. I remember! I am Tobi, kite maker of the Kite Clan, and these are my cliffs.'],
+    ['Tobi', 'Last night a grey quiet came drifting over the ridge. The wind just stopped, and every kite on the cliffs forgot how to fly. Even the Clan forgot why we fly them.'],
+    ['Tobi', 'There are two more grey patches: one on the drying racks to the east, one at the wind shrine to the west. The gorge is far too wide to jump. But you can fly it!'],
+    ['Tobi', 'Here, take my best kite. Kite Wing! Step onto a launch pad with a gold ring and off you go. Steer with your paws, ride the warm winds up, and dive when you need to come down.']],
+    () => { f.c10kite = 1; save(); banner('New move', 'KITE WING'); SND('reveal'); excite(0.9, 1.6); try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.kite = Math.round(T); }); } catch (e) {}
+      setTimeout(() => { if (MODE === 'play') toast('Kite Wing: walk onto a launch pad with a gold ring. Its gold arrow shows where it flies.'); }, 700); });
+}
+function c10AllLit() {
+  const f = S.flags; if (f.c10hush) return; f.c10hush = 1; save(); refreshGates();
+  for (const L of C10.lamps) if (!L.on) { L.on = true; L.d = Math.random() * 0.6; }
+  SND('windBell'); try { SND('wing', { rate: 0.6 }); } catch (e) {} excite(1, 2); flashScreen('rgba(255,230,180,0.3)');
+  c10PoleKites(); c10Course(); c10ToraSetup();
+  for (const q of C10.kites) sparks(q.x, 3, q.z, PHONE ? 8 : 14, '#ffe6b0', 4);
+  say([['Tobi', 'Feel that? The wind is back! Every kite on the cliffs is dancing again!'],
+    ['Tobi', 'And now I remember what today is. The Gale Race! Every year the fastest flyer races from the race deck all the way north to the Summit Deck. Through the gold rings, up on the warm winds.'],
+    ['Tobi', 'But this morning someone was already waiting on the race deck before the wind even came back. A pup in a striped mask, with a striped kite.'],
+    ['Tobi', 'The bridge to the race deck is open now. Go on, Popo-Jijo. Show the Kite Clan how a ninja flies!']],
+    () => { try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.hush = Math.round(T); }); } catch (e) {} setTimeout(() => { if (MODE === 'play') hotSay('Striped mask, striped kite... Popo, that sounds like the kite from the tea house! To the race deck!'); }, 600); });
+}
+function talk10(n) {
+  const f = S.flags; if (!f.ch10) return false;
+  if (n.id === 'tobi') {
+    if (!f.c10pA) return say([['Tobi', 'Hm? A visitor? Welcome to... um. I had a word for this place. It was right on the tip of my whiskers.'], ['Tobi', 'That grey patch by my workshop makes everything feel so still. If only something could stir it up.']],
+      () => setTimeout(() => { if (MODE === 'play') hotSay('Popo, try a Bark right next to the grey lantern post!'); }, 400)), true;
+    if (!f.c10kite) return c10TobiWake(), true;
+    if (f.c10end) return say([['Tobi', 'The great kite flies over the summit again, and the wind sings all day. Come back and race any time, Popo-Jijo. The race pad is always warm.']]), true;
+    if (f.c10race) return say([['Tobi', 'You beat the striped pup! But the Clan\'s great dragon kite tore loose from the summit, grey and wild. Please, bring it home. The summit gate is past the Summit Deck.'], ['Tobi', 'Fly the race course again from the race deck to get back up there.']]), true;
+    if (f.c10hush) return say([['Tobi', 'Fly through every gold ring for a burst of speed, and ride the warm updrafts high. If you lose, just try again. Each race, that striped pup gets a little more tired.']]), true;
+    const where = ['B', 'C'].filter(k => !f['c10p' + k]).map(k => k === 'B' ? 'the drying racks to the east' : 'the wind shrine to the west');
+    if (!where.length) return c10AllLit(), true;
+    return say([['Tobi', 'Step onto a launch pad with a gold ring, and the kite flies wherever the gold arrow points. Steer if you like!'], ['Tobi', 'Grey patches left: ' + where.join(' and ') + '.']]), true;
+  }
+  if (n.id === 'kaze') return say([f.c10hush ? ['Kaze', 'Wind in my whiskers again! I am racing next year. Probably. If my knees stop shaking.'] : ['Kaze', 'I used to know a song about the wind. Now I cannot remember one word of it.']]), true;
+  if (n.id === 'momiji') return say([f.c10hush ? ['Momiji', 'A ninja who flies! Tobi\'s kites never fly that well for the rest of us.'] : ['Momiji', 'My kite just hangs there. Grey, like an old dishcloth.']]), true;
+  if (n.id === 'nagi' && S.zone === 'sasanami' && !f.c10up) return say([['Nagi', 'The cliff path to Hayate Cliffs starts at the south end of the east bank, through the little gate. The Kite Clan lives up there. Good luck, Popo-Jijo!']]), true;
+  if (n.id === 'nagi' && S.zone === 'sasanami' && f.c10end) return say([['Nagi', 'Kites all over the sky this morning! The wind is back. You really do get around, Popo-Jijo.']]), true;
+  return false;
+}
+/* ---------- the opening: the stillest morning in Sasanami ---------- */
+function startCh10() {
+  $('end9').classList.remove('show'); const f = S.flags; f.ch10 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('sasanami', [12.6, -21.4, Math.PI], { quiet: true }); P.yaw = Math.PI; hotReset();
+  chCardSet('CHAPTER 10', 'THE KITE CLAN', '凧の一族');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch10intro', len: 20, pre: 4.6, prev: PREV.ch10 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C10CAM.ch10intro = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.n = MD.makeVillager('nagi'); C.n.position.set(10.6, 0, -22.8); ZG.add(C.n); P.x = 12.6; P.z = -21.4; P.yaw = Math.PI; P.model.position.set(P.x, 0, P.z); }
+  const N = C.n; N.rotation.y += angDiff(N.rotation.y, t > 9.6 && t < 15 ? Math.atan2(P.x - N.position.x, P.z - N.position.z) : Math.atan2(14.5 - N.position.x, -40 - N.position.z)) * Math.min(1, dt * 3);
+  P.yaw += angDiff(P.yaw, t > 10 && t < 15 ? Math.atan2(N.position.x - P.x, N.position.z - P.z) : Math.atan2(14.5 - P.x, -40 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(6, 8, k), lerp(4, 2.6, k), lerp(-8, -12, k)); camera.lookAt(lerp(14, 16, k), lerp(4, 10, k), -60); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 10) { k = ease((t - 5) / 5); camera.position.set(lerp(14.9, 14.6, k), lerp(1.9, 1.7, k), lerp(-21.4, -22.6, k)); camera.lookAt(lerp(16, 15.2, k), lerp(6, 9, k), -64); fovOvr = 46 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 15) { k = ease((t - 10) / 5); c6Shot([8.6, 1.5, -18.2], [9.1, 1.45, -18.9], [11.6, 0.95, -22.1], k); fovOvr = 42 + pt * 10; C.focus = N.position; C.ap = 0.006; }
+  else { k = ease((t - 15) / 5); camera.position.set(lerp(11.2, 11.6, k), lerp(1.6, 2.0, k), lerp(-19.2, -20.2, k)); camera.lookAt(14.5, lerp(1.4, 3, k), -27.4); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z + 0.5];
+  if (t > 14.6 && !C.card) { C.card = true; $('chCard').classList.add('show'); }
+  if (t > 19.2 && C.card) $('chCard').classList.remove('show');
+  capt(t < 0.4 ? '' : t < 5 ? 'The morning after the tea house landed, Sasanami woke up to the stillest air anyone could remember.' : t < 10 ? 'Far to the south, on the rock stacks of Hayate Cliffs, the kites hung grey and limp. Not one breath of wind.'
+    : t < 15 ? 'NAGI: The Kite Clan\'s Gale Race should be starting today! But with no wind, not one kite on the cliffs can fly.' : 'HOTARU: That striped kite flew off that way, Popo. And the air feels grey again. To the cliffs!');
+};
+C10END.ch10intro = C => { if (C.n && C.n.parent) C.n.parent.remove(C.n); $('chCard').classList.remove('show'); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); HOT.snap = false; hud(); S.flags.c10met = 1; save();
+  setTimeout(() => { if (MODE === 'play') hotSay('The cliff path starts at the south end of the east bank, through the little gate!'); }, 700); };
+/* ---------- arriving at Hayate Cliffs: grey kites and a Clan that has forgotten the wind ---------- */
+// when a film starts, a tip still on screen steps aside and waits for the next quiet moment
+function c10QuietTips() {
+  const e = $('toast'); if (!e.classList.contains('show')) return;
+  if (/^Tip: /.test(toastCur) && !HN.q.some(q => 'Tip: ' + q.t === toastCur)) HN.q.unshift({ t: toastCur.slice(5), at: 0, again: true, still: zoneTipStill() });
+  clearTimeout(toastT); e.classList.remove('show', 'hold'); toastCur = ''; toastEndAt = performance.now();
+}
+function c10Arrive() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'c10in', len: 12.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C10CAM.c10in = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; SND('windBell', { rate: 0.6 }); }
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); c6Shot([-16, 8 + pt * 2, -36], [-11, 6 + pt * 2, -31], [2, -2, -14], k); fovOvr = 54 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 8.6) { k = ease((t - 4.6) / 4); c6Shot([0.4, 1.6, -14.4], [0.1, 1.5, -15.1], [0.4, 1.0, -21], k); fovOvr = 44 + pt * 10; C.focus = new THREE.Vector3(1.0, 1.0, -19.2); C.ap = 0.006; }
+  else { k = ease((t - 8.6) / 4); c6Shot([P.x + 2.6, 2.4, P.z + 3.4], [P.x + 2.2, 2.2, P.z + 3.0], [P.x - 0.5, 0.8, P.z - 2], k); fovOvr = 46 + pt * 10; C.focus = P.model.position; C.ap = 0.004; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.5];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'At the top of the cliff path: Hayate Cliffs, a village on rock stacks over a gorge so deep the river is a silver thread.' : t < 8.6 ? 'But the kites hang grey and limp, and the Kite Clan just stand there, staring at the still sky.' : 'HOTARU: No wind and no memory. That\'s Nanashi again. There\'s a grey patch by the workshop!');
+};
+C10END.c10in = C => { S.flags.c10up = 1; save(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') hotSay('The grey patch is right by Tobi\'s workshop. Let\'s take a look!'); }, 600); };
+/* ---------- the Gale Race course: gold rings and warm updrafts over the gorge ---------- */
+function c10Course() {
+  for (const r of C10.rings) if (r.m.parent) r.m.parent.remove(r.m); for (const u of C10.ups) if (u.m.parent) u.m.parent.remove(u.m);
+  C10.rings = []; C10.ups = []; const L = Z.c10course || [];
+  for (let i = 0; i < L.length; i++) { const q = L[i];
+    if (q.ring) { const a = L[i - 1], b = L[i + 1] || q, m = MD.makeRaceRing(); m.position.set(q.x, q.y, q.z); m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); ZG.add(m); C10.rings.push({ m, x: q.x, y: q.y, z: q.z, flash: 0, ph: Math.random() * 6 }); }
+    if (q.up) { const m = new THREE.Mesh(C10UP_G, new THREE.MeshBasicMaterial({ color: '#fff2d8', transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+      m.scale.set(q.up, 9, q.up); m.position.set(q.x, 1.5, q.z); m.renderOrder = 4; ZG.add(m); C10.ups.push({ m, x: q.x, z: q.z, r: q.up, hot: 0, pt: 0 }); }
+  }
+}
+function c10CourseTick(dt) {
+  for (const r of C10.rings) { r.flash = Math.max(0, r.flash - dt * 1.5); const u = r.m.userData; u.m.opacity = 0.7 + 0.2 * Math.sin(T * 3 + r.ph) + r.flash * 0.3; r.m.scale.setScalar(1 + r.flash * 0.3 + 0.03 * Math.sin(T * 4 + r.ph)); u.inner.rotation.z += dt * 0.6; }
+  for (const u of C10.ups) { u.hot = Math.max(0, u.hot - dt * 2); u.m.material.opacity = 0.07 + 0.03 * Math.sin(T * 2 + u.x) + u.hot * 0.06; u.m.rotation.y += dt * 0.4;
+    u.pt -= dt; if (u.pt <= 0) { u.pt = PHONE ? 0.08 : 0.04; const a = Math.random() * 6.283, r = Math.random() * u.r; FX.emit(u.x + Math.cos(a) * r, -2 + Math.random() * 2, u.z + Math.sin(a) * r, 0, 4 + Math.random() * 3, 0, 1.6, 0.18, Math.random() < 0.3 ? '#ffe6a0' : '#ffffff', 0.55); } }
+}
+/* ---------- Tora-Sen: waiting on the race deck with a striped kite ---------- */
+function c10ToraSetup() {
+  const f = S.flags; if (C10.tora || f.c10race) return;
+  const m = MD.makeTora(), k = MD.makeKite('#f2e8d8', '#3a2a22', true); k.scale.setScalar(0.75); k.position.set(0, 1.95, -0.25); k.rotation.x = -1.25; k.visible = false; m.add(k);
+  m.position.set(1.8, 0, -4.6); ZG.add(m); Z.solids.push({ t: 'c', x: 1.8, z: -4.6, r: 0.35, h: 1.4, tora: 1 });
+  C10.tora = { m, k, x: 1.8, z: -4.6, y: 0, yaw: Math.PI, fly: false, ph: 0 };
+}
+function c10ToraPlace(dt) {
+  const R = C10.tora; if (!R) return;
+  if (!R.fly) { R.y = lerp(R.y, 0, Math.min(1, dt * 8)); const want = Math.hypot(P.x - R.x, P.z - R.z) < 9 ? Math.atan2(P.x - R.x, P.z - R.z) : R.yaw; R.yaw += angDiff(R.yaw, want) * Math.min(1, dt * 3); }
+  R.m.position.set(R.x, R.y, R.z); R.m.rotation.y = R.yaw;
+  const u = R.k.userData; if (R.k.visible && u.tail) for (let i = 0; i < u.tail.length; i++) u.tail[i].rotation.z = Math.sin(T * 6 - i * 0.7) * 0.45;
+  if (!C10.race && !R.fly && Math.hypot(P.x - R.x, P.z - R.z) < 3.4 && Math.random() < dt * 6) { sparks(R.x, 0.85, R.z + 0.2, 1, '#ffe08a', 1.5); sparks(P.x, 0.95, P.z + 0.25, 1, '#ffe08a', 1.5); }
+}
+/* ---------- the Gale Race ---------- */
+function c10RaceStart(v) {
+  const f = S.flags;
+  if (f.c10race) return c10Launch(v, { course: true });
+  if (!C10.tora) c10ToraSetup();
+  if (!f.c10raceSeen) { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'gale10', len: 20.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); return; }
+  c10Countdown();
+}
+function c10RaceEl() { let e = $('raceT'); if (!e) { e = document.createElement('div'); e.id = 'raceT'; e.innerHTML = '<b></b><i></i>'; document.body.appendChild(e); } return e; }
+function c10Countdown() {
+  const f = S.flags, tries = Math.min(5, f.c10tries | 0), L = Z.c10course || [], pts = [[C10.tora.x, C10.tora.z, 0.5]].concat(L.slice(1).map(q => [q.x, q.z, q.y]));
+  let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); len += d; }
+  C10.race = { st: 'count', t: 0, D: 6.8 + tries * 0.5, pts, seg, len, rings: 0, toraIn: false, n: -1, win: false };
+  P.x = 0; P.z = -4.4; P.vx = P.vz = 0; P.yaw = 0; snapCam = true;
+  const e = c10RaceEl(); e.classList.add('show'); e.classList.remove('go'); e.querySelector('b').textContent = '3'; e.querySelector('i').textContent = 'Gale Race';
+  try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.races = (d.c10.races || 0) + 1; }); } catch (e2) {}
+}
+function c10RaceTick(dt) {
+  const R = C10.race; if (!R || MODE !== 'play') return;
+  R.t += dt; const e = $('raceT');
+  if (R.st === 'count') {
+    P.x = 0; P.z = -4.4; P.vx = P.vz = 0; P.yaw = 0; const T0 = C10.tora; if (T0) { T0.yaw = 0; }
+    const n = Math.min(3, Math.floor(R.t)); if (n !== R.n) { R.n = n; try { SND(n < 3 ? 'chime' : 'reveal', { rate: n < 3 ? 0.8 : 1.2 }); } catch (e2) {} if (e) { e.querySelector('b').textContent = n < 3 ? String(3 - n) : 'GO!'; e.classList.toggle('go', n >= 3); } }
+    if (R.t >= 3) { R.st = 'fly'; R.t = 0; const pad = C10.pads.find(p => p.race); c10Launch(pad || { x: 0, z: -4.4, lx: 1.5, lz: 4.0 }, { race: true }); const T0 = C10.tora; if (T0) { T0.fly = true; T0.k.visible = true; } excite(1, 2); }
+    return;
+  }
+  if (e && R.st === 'fly') { e.querySelector('b').textContent = R.t.toFixed(1); e.querySelector('i').textContent = R.toraIn ? 'Tora-Sen has landed!' : 'Rings: ' + R.rings + ' of 4'; e.classList.remove('go'); }
+  // Tora-Sen flies the course line, a little slower each time Popo loses
+  const T0 = C10.tora; if (T0 && T0.fly) {
+    let s = clamp(R.t / R.D, 0, 1) * R.len, i = 0; while (i < R.seg.length - 1 && s > R.seg[i]) { s -= R.seg[i]; i++; }
+    const a = R.pts[i], b = R.pts[i + 1], k = R.seg[i] ? clamp(s / R.seg[i], 0, 1) : 1, x = lerp(a[0], b[0], k), z = lerp(a[1], b[1], k), y = lerp(a[2], b[2], k);
+    T0.yaw += angDiff(T0.yaw, Math.atan2(b[0] - a[0], b[1] - a[1])) * Math.min(1, dt * 5); T0.x = x; T0.z = z; T0.y = R.t >= R.D ? 0 : Math.max(0, y - 0.6 + Math.sin(T * 2.4) * 0.12);
+    if (Math.random() < 0.5) FX.emit(x, T0.y + 1.5, z, 0, -0.1, 0, 0.4, 0.07, '#ffffff', 0.5);
+    if (R.t >= R.D && !R.toraIn) { R.toraIn = true; T0.fly = false; T0.k.visible = false; T0.x = 0.4; T0.z = 42.4; T0.yaw = Math.PI; dustRing(T0.x, T0.z, 0.7); try { SND('step'); } catch (e2) {}
+      if (R.st === 'fly') toast('Tora-Sen touches down on the Summit Deck first!'); }
+  }
+  if (R.st === 'fin' && !STM.on && P.falling <= 0) { R.st = 'done'; if (R.win) c10RaceWin(); else c10RaceLose('late'); }
+}
+function c10RaceFinish() {
+  const R = C10 && C10.race; if (!R || R.st !== 'fly') return;
+  R.st = 'fin'; R.win = !R.toraIn; R.time = R.t; const e = $('raceT');
+  if (e) { e.querySelector('b').textContent = R.t.toFixed(1); e.querySelector('i').textContent = R.win ? 'First to the Summit Deck!' : 'Tora-Sen was faster'; e.classList.toggle('go', R.win); }
+  try { SND(R.win ? 'reveal' : 'chime', { rate: R.win ? 1 : 0.6 }); } catch (e2) {}
+  if (R.win) { excite(1, 2.4); sparks(P.x, P.y + 1, P.z, PHONE ? 20 : 36, '#ffe08a', 7); }
+  try { ptSet(d => { d.c10 = d.c10 || {}; (d.c10.times = d.c10.times || []).push(+R.t.toFixed(1)); }); } catch (e2) {}
+}
+function c10RaceEnd() {
+  const R = C10.race; C10.race = null; const e = $('raceT'); if (e) setTimeout(() => { if (!C10 || !C10.race) e.classList.remove('show'); }, 1600);
+  const T0 = C10.tora; if (T0 && !R.toraIn) { T0.fly = false; T0.k.visible = false; T0.x = 0.4; T0.z = 42.4; T0.y = 0; }
+  return R;
+}
+function c10ToraHome() { const T0 = C10 && C10.tora; if (!T0) return; T0.fly = false; T0.k.visible = false; T0.x = 1.8; T0.z = -4.6; T0.y = 0; T0.yaw = Math.PI; }
+function c10RaceLose(why) {
+  if (!C10 || !C10.race) return; const f = S.flags; c10RaceEnd(); f.c10tries = (f.c10tries | 0) + 1; save();
+  const n = f.c10tries;
+  say([['Tora-Sen', why === 'fall' ? 'The gorge got you! Too bad. Want to go again?' : why === 'land' ? 'You landed before the finish? Ha! Try again.' : 'Too slow, village pup. Want to go again?'],
+    ['Tobi', n >= 2 ? 'So close! Here, take my wind charm. If you let go of the stick, your kite will follow the gold ribbon of the course by itself.' : 'Shake it off! Fly through every gold ring for a burst of speed, and ride the warm winds high. Step on the race pad when you are ready.']],
+    () => { if (S.zone === 'kitecliffs' && P.z > 30) transition('kitecliffs', [0, -6.4, 0]); else c10ToraHome(); });
+}
+function c10RaceWin() {
+  const f = S.flags; c10RaceEnd(); f.c10race = 1; save(); refreshGates();
+  try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.won = Math.round(T); }); } catch (e) {}
+  c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'won10', len: 21 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show');
+}
+/* the first time on the race pad: meeting Tora-Sen */
+C10CAM.gale10 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, R = C10.tora;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -4.4; P.y = 0; P.yaw = Math.atan2(R.x - P.x, R.z - P.z); P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw; R.yaw = Math.atan2(P.x - R.x, P.z - R.z); C.ty = R.yaw; }
+  R.yaw = t > 11 ? R.yaw + angDiff(R.yaw, 0) * Math.min(1, dt * 3) : C.ty; R.k.visible = t > 10.6;
+  P.yaw += angDiff(P.yaw, t > 11 ? 0 : Math.atan2(R.x - P.x, R.z - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  if (t > 4.4 && t < 10.6 && Math.random() < 0.6) { sparks(R.x, 0.85, R.z, 1, '#ffe08a', 1.6); sparks(P.x, 0.95, P.z, 1, '#ffe08a', 1.6); }
+  if (t > 4.4 && !C.hum) { C.hum = true; try { SND('chime', { rate: 1.6, v: 0.5 }); } catch (e) {} }
+  let k;
+  if (t < 4.4) { k = ease(t / 4.4); c6Shot([R.x + 2.4, 1.2, R.z + 3.6], [R.x + 1.8, 1.1, R.z + 2.8], [R.x, 0.9, R.z], k); fovOvr = 40 + pt * 10; C.focus = R.m.position; C.ap = 0.006; }
+  else if (t < 10.6) { k = ease((t - 4.4) / 6.2); c6Shot([0.9, 1.0, -7.6], [0.9, 1.1, -7.0], [0.9, 0.85, -4.5], k); fovOvr = 44 + pt * 10; C.focus = null; C.ap = 0.004; }
+  else { k = ease(clamp((t - 10.6) / 4.8, 0, 1)); camera.position.set(lerp(-1.4, -0.8, k), lerp(2.2, 3.0, k), lerp(-9.6, -10.6, k)); camera.lookAt(lerp(0.9, 2, k), lerp(1.4, 3.6, k), lerp(-3, 14, k)); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.4 ? 'On the race deck, a pup in a striped tiger mask is waiting, arms folded, as if this were all taking far too long.' : t < 7.6 ? 'TORA-SEN: So you\'re the one with the other half. I heard you can bark the colour back into things.'
+    : t < 10.6 ? 'Both halves of the medallion hum, low and warm, as the two pups face each other.' : t < 13.2 ? 'TORA-SEN: Race me to the Summit Deck. Winner goes first, wherever this thing is pulling us.' : 'TOBI: Through the gold rings for speed, up on the warm winds! Ready...');
+};
+C10END.gale10 = C => { S.flags.c10raceSeen = 1; save(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); cinema(false); hud(); c10Countdown(); };
+/* winning the race: then the great kite tears loose over the summit */
+C10CAM.won10 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, R = C10.tora;
+  if (!C.setup) { C.setup = true; STM.on = false; P.x = -2.4; P.z = 44.6; P.y = 0; P.yaw = Math.PI * 0.85; P.model.position.set(P.x, 0, P.z);
+    if (R) { R.fly = false; R.k.visible = true; R.x = 1.6; R.z = 36; R.y = 2.2; }
+    C.g = MD.makeGreyKite(); C.g.scale.setScalar(0.9); C.g.position.set(-30, 22, 70); ZG.add(C.g); }
+  // Tora-Sen glides in a moment later and lands beside Popo
+  if (R) { if (t < 3) { const e = ease(t / 3); R.x = lerp(1.6, 0.4, e); R.z = lerp(36, 43.4, e); R.y = lerp(2.2, 0, e); R.yaw = 0; if (t > 2.9 && !C.td) { C.td = true; dustRing(R.x, R.z, 0.7); } }
+    else if (t < 11) { R.y = 0; R.yaw += angDiff(R.yaw, Math.atan2(P.x - R.x, P.z - R.z)) * Math.min(1, dt * 3); }
+    else R.yaw += angDiff(R.yaw, Math.atan2(-2 - R.x, 70 - R.z)) * Math.min(1, dt * 3);
+    if (t > 12.2 && R.k.parent === R.m) { R.m.remove(R.k); R.k.position.set(R.x, R.y + 2, R.z); ZG.add(R.k); C.kf = { vx: 6, vy: 5, vz: -3 }; try { SND('wing', { rate: 0.8 }); } catch (e) {} }
+    if (C.kf) { R.k.position.x += C.kf.vx * dt; R.k.position.y += C.kf.vy * dt; R.k.position.z += C.kf.vz * dt; R.k.rotation.x += dt * 4; R.k.rotation.z += dt * 3; }
+    c10ToraPlace(0); }
+  P.yaw += angDiff(P.yaw, t < 6 && R ? Math.atan2(R.x - P.x, R.z - P.z) : Math.atan2(-2 - P.x, 70 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  // the Grey Kite: tears loose from the summit, sweeps low over the deck, and its gust snatches the striped kite
+  const G = C.g, gu = G.userData; if (t > 6.2) { const e = clamp((t - 6.2) / 7, 0, 1); G.position.set(lerp(-30, 40, e), 12 - Math.sin(e * Math.PI) * 6.5, lerp(70, 30, e) + Math.sin(e * Math.PI) * 16); G.rotation.y = Math.atan2(70, -40) + Math.PI * 0.1; gu.body.rotation.z = Math.sin(T * 2) * 0.2;
+    for (let i = 0; i < gu.tail.length; i++) { gu.tail[i].rotation.x = Math.sin(T * 5 - i * 0.6) * 0.25; gu.tail[i].rotation.y = Math.sin(T * 3 - i * 0.5) * 0.15; }
+    if (e > 0.4 && !C.whoosh) { C.whoosh = true; try { SND('wing', { rate: 0.5 }); SND('windBell', { rate: 0.5 }); } catch (e2) {} shake(0.4, 0.6); rumble('heavy'); for (let i = 0; i < (PHONE ? 20 : 40); i++) FX.emit(P.x + (Math.random() - 0.5) * 8, 0.4 + Math.random() * 2, P.z + (Math.random() - 0.5) * 8, 7, 1, -3, 0.9, 0.2, '#c8c6d0', 0.6); } }
+  if (t > 6 && !C.snap) { C.snap = true; try { SND('shatter', { v: 0.5 }); } catch (e) {} }
+  let k;
+  if (t < 6.2) { k = ease(t / 6.2); c6Shot([-4.6, 1.5, 41.4], [-4.2, 1.4, 42.0], [-0.8, 0.9, 44], k); fovOvr = 42 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  else if (t < 13.2) { k = ease((t - 6.2) / 7); camera.position.set(-3.4, 1.2, 41.2); camera.lookAt(lerp(G.position.x, 0, 0.2), Math.max(2, G.position.y * 0.8), G.position.z * 0.8 + 41.2 * 0.2); fovOvr = 54 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 13.2) / 7.8); c6Shot([-0.4, 1.5, 40.6], [-0.6, 1.5, 41.2], [-1.2, 1.0, 44], k); fovOvr = 44 + pt * 10; C.focus = R ? R.m.position : null; C.ap = 0.005; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 3.2 ? 'Popo-Jijo touches down on the Summit Deck first! A moment later, Tora-Sen glides in.' : t < 6.2 ? 'TORA-SEN: ...Not bad. You fly like you were born with a kite on your back.'
+    : t < 9.6 ? 'Then a howl of wind from the summit. Something huge and grey tears loose up there, its string snapping like a whip.' : t < 13.2 ? 'The Clan\'s great dragon kite, grey with Nanashi\'s quiet, flying wild. Its gust snatches the striped kite clean away.'
+      : t < 17.2 ? 'TORA-SEN: My kite! ...Fine. I don\'t need it. You go chase that thing, if you think you can.' : 'HOTARU: The summit gate is open, Popo! Up the steps, after the Grey Kite!');
+};
+C10END.won10 = C => {
+  if (C.g && C.g.parent) C.g.parent.remove(C.g); const R = C10 && C10.tora; if (R) { if (R.k.parent) R.k.parent.remove(R.k); if (R.m.parent) R.m.parent.remove(R.m); Z.solids = Z.solids.filter(s => !s.tora); C10.tora = null; }
+  MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); cinema(false); hud();
+  setTimeout(() => { if (MODE === 'play') hotSay('The summit stair is just north of the deck, through the gate!'); }, 700);
+};
+/* ---------- telegraphs for the kite: a gold line for a swoop, pale rings for a gust ---------- */
+function tele10Ring(x, z, r, t, col, onEnd) {
+  const rm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, fog: false }), fm = new THREE.MeshBasicMaterial({ color: '#2a2838', transparent: true, opacity: 0.16, depthWrite: false, fog: false });
+  const ring = new THREE.Mesh(TRING_G, rm), fill = new THREE.Mesh(TFILL_G, fm); ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.position.set(x, 0.06, z); fill.position.set(x, 0.05, z); ring.scale.setScalar(r); fill.scale.setScalar(0.01); ring.renderOrder = fill.renderOrder = 3; ZG.add(ring, fill);
+  const q = { x, z, r, T: t, t: 0, ring, fill, onEnd }; C10.tele.push(q); return q;
+}
+function tele10Line(ax, az, bx, bz, w, t, onEnd) {
+  const m = new THREE.Mesh(TLINE8_G, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.w = w; m.frustumCulled = false; m.renderOrder = 3; ZG.add(m); LA.set(ax, 0.07, az); LB.set(bx, 0.07, bz); tele8LineSet(m, LA, LB);
+  const q = { ax, az, bx, bz, w, T: t, t: 0, m, onEnd }; C10.tele.push(q); return q;
+}
+function tele10Kill(q) { if (!q || q.dead) return; q.dead = true; if (q.ring) { ZG.remove(q.ring); ZG.remove(q.fill); q.ring.material.dispose(); q.fill.material.dispose(); } if (q.m) lineKill(q.m); }
+function tele10Clear() { if (!C10) return; C10.tele.forEach(tele10Kill); C10.tele = []; }
+function tele10Tick(dt) {
+  if (!C10.tele.length) return; const w = MODE === 'play' ? dt : 0;
+  for (const q of C10.tele) { if (q.dead) continue; q.t += w; const k = Math.min(1, q.t / q.T);
+    if (q.ring) { q.ring.position.set(q.x, 0.06, q.z); q.fill.position.set(q.x, 0.05, q.z); q.fill.scale.setScalar(Math.max(0.01, q.r * k)); q.fill.material.opacity = 0.16 + k * 0.3; q.ring.material.opacity = 0.45 + 0.45 * Math.abs(Math.sin(q.t * (6 + k * 14))); }
+    if (q.m) q.m.material.opacity = 0.25 + k * 0.45 + 0.2 * Math.abs(Math.sin(q.t * 16));
+    if (q.t >= q.T) { tele10Kill(q); if (q.onEnd) q.onEnd(q); } }
+  C10.tele = C10.tele.filter(q => !q.dead);
+}
+/* ---------- the Grey Kite ---------- */
+function setupGKite() {
+  const m = MD.makeGreyKite(); m.position.set(0, 6, 4); ZG.add(m);
+  BOSS = { kind: 'gkite', m, x: 0, z: 4, y: 6, yaw: Math.PI, hp: GKITE_HP[0], max: GKITE_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 2, hintT: 0, flash: 0, n: 0, pick: null, aim: null, ring: null,
+    ang: Math.PI / 2, left: 0, castLen: 1, from: null, to: null, hitOnce: false, glow: 0, bank: 0, swoops: 0, knots: 0, stomps: 0, gusts: 0, dives: 0 };
+  try { BGM.cfg = 'heron'; bgmLoad(['heron1', 'heron2', 'heron3', 'heronst']); } catch (e) {}
+  bossNames('THE GREY KITE', 'THE WILD WIND · 灰の大凧', 'gkite');
+}
+function gkiteIntro() {
+  c10QuietTips(); $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.gkiteSeen; S.flags.gkiteSeen = 1; save();
+  CINE = { t: seen ? 8.4 : 0, kind: 'boss10', len: 12.4 }; cinema(true);
+}
+C10CAM.boss10 = (C, dt) => {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -7.6; P.yaw = 0; P.y = 0; STM.on = false; P.model.position.set(0, 0, -7.6); P.model.rotation.y = 0; }
+  B.ang += dt * 0.5; B.x = Math.cos(B.ang) * 4.4; B.z = 2 + Math.sin(B.ang) * 3; B.y = 6 + Math.sin(t * 1.3) * 0.4; B.yaw = B.ang + Math.PI; B.eyeK = t < 4.6 ? 0.1 : Math.min(1, (t - 4.6) * 2);
+  gkitePlace(B, dt);
+  let k;
+  if (t < 4.4) { k = ease(t / 4.4); camera.position.set(lerp(-6, -4.4, k), lerp(1.4, 1.2, k), lerp(-9, -8, k)); camera.lookAt(lerp(0, B.x * 0.5, k), lerp(2.6, 5, k), lerp(8.6, 3, k)); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 8.4) { const h = headPos(); camera.position.set(h.x + Math.sin(B.yaw) * 3.6 + 1, h.y + 0.6, h.z + Math.cos(B.yaw) * 3.6); camera.lookAt(h.x, h.y, h.z); fovOvr = 42 + pt * 10; C.focus = h; C.ap = 0.006; }
+  else { k = ease((t - 8.4) / 4); camera.position.set(lerp(-3.0, -2.4, k), lerp(1.8, 2.4, k), lerp(-9.2, -9.8, k)); camera.lookAt(B.x * 0.5, 3.4, 1.5); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.003; }
+  if (t > 4.6 && !C.open) { C.open = true; try { SND('wing', { rate: 0.5 }); } catch (e) {} shake(0.25, 0.4); }
+  if (t > 8.6 && !C.card) { C.card = true; $('bossCard').classList.add('show'); SND('reveal'); }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.4 ? 'On the Gale Summit, the Clan\'s great spool sits empty, its string snapped. Above it, a dragon kite as big as a house flies wild.' : t < 8.4 ? 'Its painted eyes open. The Grey Kite has been riding Nanashi\'s quiet all night long.'
+    : 'HOTARU: Roll away when it swoops! When it climbs back up, its knot glows: hit it with a Shuriken!');
+};
+C10END.boss10 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.eyeK = 1; B.t = 0; B.cd = 1.2; B.state = 'hover'; } MODE = 'play'; hud();
+  setTimeout(() => toast('When the gold line appears, the kite is about to swoop along it. Roll out of the way with ' + actText('e') + '!'), 900); };
+// the kite's look each frame: bank and pitch, a waving tail, eyes awake or spinning, and the knot glowing while it climbs
+function gkitePlace(B, dt) {
+  const u = B.m.userData, k = Math.min(1, dt * 8);
+  B.m.position.set(B.x, B.y, B.z); B.m.rotation.y = B.yaw;
+  if (u.shadow) { u.shadow.position.y = -B.y + 0.03; u.shadow.scale.setScalar(Math.max(0.4, 1.1 - B.y * 0.08)); }
+  const st = B.state, pitch = st === 'dive' ? 0.45 : st === 'climb' ? -0.35 : st === 'cast' ? -0.2 : st === 'down' ? 0 : 0;
+  u.body.rotation.x = lerp(u.body.rotation.x, pitch, k);
+  u.body.rotation.z = lerp(u.body.rotation.z, st === 'dizzy' ? Math.sin(T * 5) * 0.35 : st === 'down' ? Math.sin(T * 3) * 0.04 : clamp(B.bank, -0.6, 0.6), k);
+  const wild = st === 'dizzy' ? 1.6 : st === 'down' ? 0.2 : 1;
+  for (let i = 0; i < u.tail.length; i++) { u.tail[i].rotation.x = (st === 'down' ? 0.02 : Math.sin(T * 5 - i * 0.6) * 0.25) * wild; u.tail[i].rotation.y = Math.sin(T * 3 - i * 0.5) * 0.15 * wild; }
+  for (let i = 0; i < u.rib.length; i++) u.rib[i].rotation.x = Math.sin(T * 7 - i * 0.9) * 0.3 * wild;
+  const ek = B.eyeK == null ? 1 : B.eyeK;
+  for (const e of u.eyes) { e.scale.y = lerp(e.scale.y, st === 'down' ? 0.3 : ek, k); e.rotation.z = st === 'dizzy' ? T * 9 : lerp(e.rotation.z, 0, k); }
+  if (u.eyeHalo) u.eyeHalo.material.opacity = 0.2 * ek;
+  B.glow = lerp(B.glow || 0, st === 'climb' ? 1 : 0, Math.min(1, dt * 6));
+  u.knotM.emissive.setRGB(1 * B.glow, 0.78 * B.glow, 0.35 * B.glow); u.knotHalo.material.opacity = B.glow * (0.55 + 0.25 * Math.sin(T * 10));
+  const fl = B.flash > 0; if (fl !== !!B.wasFlash) { u.mats.forEach(m => { if (m.emissive) m.emissive.set(fl ? '#ffe0a0' : '#000000'); }); B.wasFlash = fl; }
+  if (MODE === 'play') for (const r of ENT.decor) if (r.ramen && !r.got && Math.hypot(r.x - P.x, r.z - P.z) < 1) { r.got = true; ZG.remove(r.ramen); S.ramen++; try { sfx('ramenGet'); } catch (e) {} hud(); toast('Ramen +1'); }
+}
+function gkiteCast() {
+  const B = BOSS, as = S.flags.assist ? 0.35 : 0, fast = B.phase === 3 ? 0.85 : 1;
+  const seq = B.phase === 1 ? ['swoop'] : B.phase === 2 ? ['swoop', 'gust', 'swoop'] : ['swoop', 'gust'];
+  const pick = seq[B.n % seq.length]; B.n++;
+  B.pick = pick; B.state = 'cast'; B.t = 0;
+  if (pick === 'swoop') {
+    B.left = B.phase === 3 ? 2 : 1; B.castLen = 1.1 * fast + as; gkiteAim();
+    try { SND('wing', { rate: 0.6 }); } catch (e) {}
+  } else { B.castLen = 1.25 * fast + as; B.gusts++; B.ring = tele10Ring(P.x, P.z, 2.4, B.castLen, '#e8e4ff', () => { B.ring = null; gkiteGust(); }); try { SND('wing', { rate: 0.45 }); } catch (e) {} }
+}
+// the swoop line runs from where the kite is, through Popo, and on past
+function gkiteAim() {
+  const B = BOSS; let dx = P.x - B.x, dz = P.z - B.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+  let tx = P.x + dx * 5, tz = P.z + dz * 5; const r = Math.hypot(tx, tz); if (r > 9.4) { tx *= 9.4 / r; tz *= 9.4 / r; }
+  B.from = [B.x, B.z]; B.to = [tx, tz]; tele10Kill(B.aim); B.aim = tele10Line(B.x, B.z, tx, tz, 2.4, 99);
+}
+function gkiteGust() {
+  const B = BOSS; if (!B || !B.alive || B.state !== 'cast') return;
+  const g = B.ringAt || [P.x, P.z];
+  try { SND('wing', { rate: 0.4 }); SND('splash', { rate: 0.5, v: 0.4 }); } catch (e) {} HIT('heavy', 0.7, 0.9, 'slam'); shake(0.35, 0.4);
+  for (let i = 0; i < (PHONE ? 16 : 28); i++) { const a = i / (PHONE ? 16 : 28) * 6.283; FX.emit(g[0] + Math.sin(a) * 0.6, 0.5, g[1] + Math.cos(a) * 0.6, Math.sin(a) * 7, 0.6, Math.cos(a) * 7, 0.55, 0.4, '#d8d6e0', 0.8); }
+  B.state = 'hover'; B.t = 0; B.cd = B.phase === 3 ? 0.8 : 1.1;
+}
+function gkiteGem() {
+  const B = BOSS;
+  if (B.state === 'climb') return gkiteDizzy();
+  if (B.stun > 0) return hitBoss(1, 'star');
+  HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; gkiteHint(); }
+}
+function gkiteDizzy() {
+  const B = BOSS; if (!B || !B.alive || B.state === 'roar' || B.state === 'die') return;
+  B.knots++; tele10Clear(); B.aim = B.ring = null;
+  B.state = 'dizzy'; B.t = 0; B.stun = 5 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0);
+  try { SND('parry', { rate: 0.7 }); SND('shatter', { v: 0.5 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.4, 0.4); hitstop(0.12); artGain(12); punch(6, 0.012, 0.35); rumble('perfect');
+  const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, PHONE ? 24 : 40, '#fff2b0', 11); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
+  hitBoss(2, 'knot');
+  if (BOSS && BOSS.state === 'dizzy') toast(B.knots === 1 ? 'Got the knot! The Grey Kite spins dizzy and sinks low, and the rim pads have caught the wind. Kite Wing onto its back!' : 'Dizzy! Kite Wing from a rim pad onto its back!');
+}
+// landing on its back knocks the great kite flat onto the summit: now it is wide open
+function gkiteStomp() {
+  const B = BOSS; if (!B || !B.alive || B.kind !== 'gkite') return;
+  B.stomps++; try { SND('heavyThud', { v: 1 }); SND('shatter'); } catch (e) {} HIT('heavy', 1, 0.8, 'slam'); shake(0.6, 0.5); hitstop(0.14); punch(7, 0.014, 0.35); rumble('heavy'); impactFrame(0.06);
+  const g = bossGemPos(); burst(B.x, B.y + 0.3, B.z, PHONE ? 20 : 36, '#ffe6b0', 7, 0.6, 0.8, 1); sparks(B.x, B.y + 0.5, B.z, PHONE ? 20 : 34, '#fff2b0', 10); fxLight(g.x, g.y + 1, g.z, '#ffd27a', 90, 0.7);
+  const ok = B.state === 'dizzy' || B.state === 'down';
+  if (ok) B.stun = Math.max(B.stun, 0.5);
+  hitBoss(ok ? 3 : 0, 'stomp');
+  if (BOSS && BOSS.alive && ok && BOSS.state !== 'roar') { B.state = 'down'; B.t = 0; B.stun = 4.5 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0); if (B.stomps === 1) toast('It crashes onto the summit! Strike now, or charge a full Moon Cleave for a huge hit!'); }
+}
+function gkiteHint() {
+  const B = BOSS;
+  if (B.state === 'down') return toast('It is down on the ground! Strike now, or charge a full Moon Cleave for a huge hit.');
+  if (B.state === 'dizzy') return toast('It is dizzy! Walk onto a glowing rim pad and Kite Wing onto its back!');
+  if (B.state === 'climb') return toast('Its knot is glowing! Throw a Shuriken with ' + actText('d') + ' right now!');
+  toast('When the gold line appears, roll out of it with ' + actText('e') + '. When the kite climbs back up, its knot glows: Shuriken it with ' + actText('d') + '!');
+}
+function updateGKite(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt);
+  if (B.state === 'die') return;
+  const dx = P.x - B.x, dz = P.z - B.z, fast = B.phase === 3 ? 1.3 : 1, was = B.yaw;
+  if (B.state === 'wait') { B.ang += dt * 0.3; B.x = Math.cos(B.ang) * 4.4; B.z = 2 + Math.sin(B.ang) * 3; B.y = 6 + Math.sin(T * 1.3) * 0.4; B.yaw = B.ang + Math.PI; B.eyeK = 0.1; }
+  else if (B.state === 'intro') {}
+  else if (B.state === 'roar') { B.y = lerp(B.y, 5, Math.min(1, dt * 3)); if (MODE === 'play') { B.state = 'hover'; B.t = 0; B.cd = 0.8; } }
+  else if (MODE !== 'play') {}
+  else if (B.state === 'hover') {
+    B.ang += dt * 0.5 * fast; const tx = Math.cos(B.ang) * 5.2, tz = Math.sin(B.ang) * 5.2;
+    B.x = lerp(B.x, tx, Math.min(1, dt * 1.5)); B.z = lerp(B.z, tz, Math.min(1, dt * 1.5)); B.y = lerp(B.y, 5 + Math.sin(T * 1.4) * 0.35, Math.min(1, dt * 2));
+    B.yaw += angDiff(B.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 3);
+    B.cd -= dt; if (B.cd <= 0) gkiteCast();
+    if (T - B.hintT > 16) { B.hintT = T; gkiteHint(); } }
+  else if (B.state === 'cast') {
+    if (B.pick === 'swoop') {
+      B.y = lerp(B.y, 6.2, Math.min(1, dt * 3)); const a = B.aim;
+      if (B.t < B.castLen - 0.3) { gkiteAimFollow(); }
+      B.yaw += angDiff(B.yaw, Math.atan2(B.to[0] - B.x, B.to[1] - B.z)) * Math.min(1, dt * 6);
+      if (a && !a.dead) { a.t = B.t; a.T = B.castLen; }
+      if (B.t >= B.castLen) { tele10Kill(B.aim); B.aim = null; B.state = 'dive'; B.t = 0; B.from = [B.x, B.z]; B.y0 = B.y; B.hitOnce = false; B.swoops++; B.dlen = Math.max(0.6, Math.hypot(B.to[0] - B.x, B.to[1] - B.z) / (B.phase === 3 ? 15 : 13));
+        try { SND('wing', { rate: 0.9 }); SND('lunge', { rate: 0.6, v: 0.7 }); } catch (e) {} } }
+    else { B.y = lerp(B.y, 5.6, Math.min(1, dt * 3)); B.yaw += angDiff(B.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 4); if (B.ring && !B.ring.dead) B.ringAt = [B.ring.x, B.ring.z]; } }
+  else if (B.state === 'dive') {
+    const e = clamp(B.t / B.dlen, 0, 1); B.x = lerp(B.from[0], B.to[0], e); B.z = lerp(B.from[1], B.to[1], e); B.y = 1.0 + (B.y0 - 1.0) * Math.pow(1 - Math.min(1, e / 0.55), 2);
+    if (Math.random() < 0.7) FX.emit(B.x + (Math.random() - 0.5) * 3, B.y, B.z + (Math.random() - 0.5) * 3, 0, 0.3, 0, 0.5, 0.25, '#c8c6d0', 0.6);
+    if (!B.hitOnce && B.y < 2 && MODE === 'play' && Math.hypot(P.x - B.x, P.z - B.z) < 1.9 && P.y < 1.4) { B.hitOnce = true; hurtPlayer(1, B.x, B.z); }
+    if (e >= 1) { B.left--; if (B.left > 0) { B.state = 'cast'; B.pick = 'swoop'; B.t = 0; B.castLen = 0.75 + (S.flags.assist ? 0.3 : 0); gkiteAim(); }
+      else { B.state = 'climb'; B.t = 0; B.climbLen = 1.9 + (S.flags.assist ? 0.6 : 0); B.cy = B.y; tipOnce('gkknot', 'Look! Its knot glows gold as it climbs. Shuriken it with ' + actText('d') + '!', 0.2); } } }
+  else if (B.state === 'climb') {
+    const e = clamp(B.t / B.climbLen, 0, 1); B.y = lerp(B.cy, 5, ease(e)); B.yaw += angDiff(B.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 2);
+    if (e >= 1) { B.state = 'hover'; B.t = 0; B.cd = (B.phase === 3 ? 1.0 : 1.4) + (S.flags.assist ? 0.4 : 0); B.ang = Math.atan2(B.z, B.x); } }
+  else if (B.state === 'dizzy' || B.state === 'down') {
+    if (!(STM.on && STM.kite && STM.boss)) B.stun -= dt;
+    B.y = lerp(B.y, B.state === 'down' ? 0.5 : 2.6, Math.min(1, dt * (B.state === 'down' ? 8 : 3)));
+    if (B.state === 'dizzy') { B.yaw += dt * 1.6; const r = Math.hypot(B.x, B.z); if (r > 4) { B.x = lerp(B.x, B.x * 4 / r, Math.min(1, dt * 2)); B.z = lerp(B.z, B.z * 4 / r, Math.min(1, dt * 2)); } }
+    if (Math.random() < 0.3) { const h = headPos(), a = T * 4 + Math.random(); sparks(h.x + Math.sin(a) * 0.6, h.y + 0.8, h.z + Math.cos(a) * 0.6, 1, '#ffe6a0', 2); }
+    if (B.stun <= 0) { B.stun = 0; B.t = 0; B.state = 'hover'; B.cd = B.phase === 3 ? 1.0 : 1.4; B.ang = Math.atan2(B.z, B.x); try { SND('wing', { rate: 0.7 }); } catch (e) {} } }
+  B.bank = clamp(angDiff(was, B.yaw) / Math.max(dt, 1e-3) * -0.12, -0.6, 0.6);
+  const rr = Math.hypot(B.x, B.z); if (rr > 9.4) { B.x *= 9.4 / rr; B.z *= 9.4 / rr; }
+  gkitePlace(B, dt);
+}
+function gkiteAimFollow() { const B = BOSS, a = B.aim; if (!a || a.dead) return gkiteAim(); let dx = P.x - B.x, dz = P.z - B.z; const d = Math.hypot(dx, dz) || 1; let tx = P.x + dx / d * 5, tz = P.z + dz / d * 5; const r = Math.hypot(tx, tz); if (r > 9.4) { tx *= 9.4 / r; tz *= 9.4 / r; } B.to = [tx, tz]; LA.set(B.x, 0.07, B.z); LB.set(tx, 0.07, tz); tele8LineSet(a.m, LA, LB); }
+function hitBoss10(dmg, kind) {
+  const B = BOSS;
+  if (B.state === 'wait' || B.state === 'intro' || B.state === 'die' || B.state === 'roar') return;
+  if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && B.y < 1.2 && !(B.stun > 0) && fangStrike(B)) return;
+  if (kind === 'fang') dmg = B.y < 1.2 ? Math.max(dmg, 2) : 0;
+  else if (!(B.stun > 0) && kind !== 'art') dmg = 0;
+  if (B.y > 1.2 && kind !== 'art' && kind !== 'stomp' && kind !== 'knot' && kind !== 'star') dmg = 0;
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); rumble('clink'); burst(B.x, B.y + 0.4, B.z, 6, '#fff2c0', 3, 0.3, 0.25); if (T - B.hintT > 7) { B.hintT = T; gkiteHint(); } return; }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.15; const hp = headPos(); sparks(hp.x, hp.y, hp.z, PHONE ? 12 : 22, '#ffe6a0', 8); burst(B.x, B.y + 0.4, B.z, 12, '#c8c6d0', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= GKITE_HP[3] ? 3 : B.hp <= GKITE_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.n = 0; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; rumble('roar'); tele10Clear(); B.aim = null; B.ring = null; try { SND('reveal'); } catch (e) {} shake(0.5, 1);
+    if (STM.on && STM.kite) { STM.on = false; STM.kite = false; c10KiteOff(); }
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_gkite' + ph, ph === 2 ? 'The Grey Kite whips up a gale! When a pale ring spreads under you, roll out of it with ' + actText('e') + '.' : 'Two swoops in a row now! Roll twice, then hit the glowing knot.', 3.4);
+    const rb = MD.makeRamenBowl(); rb.position.set((Math.random() - 0.5) * 6, 0, -5); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: -5 });
+  }
+}
+function gkiteCleave(full, gold, dmg) {
+  const B = BOSS; if (B.y > 1.2) return hitBoss(0, 'cleave');
+  return hitBoss(B.stun > 0 ? dmg + (full ? (B.state === 'down' ? 3 : 1) : 0) : 0, 'cleave');
+}
+function gkiteDie() {
+  const B = BOSS; S.flags.c10boss = 1; tele10Clear(); S.flags.fighting = 0; if (STM.on && STM.kite) { STM.on = false; STM.kite = false; c10KiteOff(); }
+  try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.gkite = { swoops: B.swoops, knots: B.knots, stomps: B.stomps, gusts: B.gusts }; }); } catch (e) {}
+  c10PitchBack(); refreshGates(); c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win10', len: 31 }; save();
+}
+/* ---------- the win: colour floods back into the great kite, the Clan ties a new string, and the wind returns ---------- */
+function gkiteTint(m, k) {
+  const u = m.userData; u.paper.color.set('#c4c2ca').lerp(new THREE.Color('#d8483a'), k); u.paper2.color.set('#9e9ca6').lerp(new THREE.Color('#f0c048'), k);
+  u.knotM.color.set('#8a8690').lerp(new THREE.Color('#f0c048'), k);
+}
+function c10SummitKite() {
+  const m = MD.makeGreyKite(); gkiteTint(m, 1); m.position.set(0, 9, 13); m.rotation.y = 0; m.userData.shadow.visible = false; ZG.add(m);
+  const line = new THREE.Mesh(C10STR_G, new THREE.MeshBasicMaterial({ color: '#f2e8d8', transparent: true, opacity: 0.8, depthWrite: false })); line.frustumCulled = false; ZG.add(line);
+  C10.deco.push({ m, line, ph: 0 });
+}
+function c10DecoTick(dt) {
+  for (const d of C10.deco) { const m = d.m, u = m.userData; m.position.set(Math.sin(T * 0.4) * 2, 9 + Math.sin(T * 0.9) * 0.6, 13); u.body.rotation.z = Math.sin(T * 0.7) * 0.15; u.body.rotation.x = -0.3;
+    for (let i = 0; i < u.tail.length; i++) { u.tail[i].rotation.x = Math.sin(T * 4 - i * 0.6) * 0.25; u.tail[i].rotation.y = Math.sin(T * 2.5 - i * 0.5) * 0.15; }
+    m.userData.knot.getWorldPosition(LB); LA.set(0, 2.5, 8.6); c10Str(d.line, LA, LB); }
+}
+function c10Finale() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win10', len: 31, replay: true }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C10CAM.win10 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; tele10Clear(); STM.on = false; STM.kite = false; c10KiteOff();
+    if (BOSS && BOSS.kind === 'gkite') C.g = BOSS.m; else { C.g = MD.makeGreyKite(); ZG.add(C.g); }
+    C.g.position.set(0, 0.5, 2.6); C.g.rotation.set(0, Math.PI, 0); const u = C.g.userData; u.body.rotation.set(0, 0, 0); u.mats.forEach(m => { if (m.emissive) m.emissive.set('#000000'); });
+    P.x = 0; P.z = -3.2; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -3.2); P.model.rotation.y = 0;
+    C.clan = [['tobi', -1.2], ['clanA', 0.2], ['clanB', 1.4]].map(([k, x]) => { const m = MD.makeVillager(k); m.position.set(x, 0, -15); m.visible = false; ZG.add(m); return { m, x }; });
+    C.tora = MD.makeTora(); C.tora.position.set(1.2, 0, -16); C.tora.visible = false; ZG.add(C.tora);
+    C.tk = MD.makeKite('#f2e8d8', '#3a2a22', true); C.tk.scale.setScalar(0.75); C.tk.position.set(0, 1.95, -0.25); C.tk.rotation.x = -1.25; C.tk.visible = false; C.tora.add(C.tk);
+    C.line = new THREE.Mesh(C10STR_G, new THREE.MeshBasicMaterial({ color: '#f2e8d8', transparent: true, opacity: 0, depthWrite: false })); C.line.frustumCulled = false; ZG.add(C.line);
+    C.kites = []; for (let i = 0; i < (PHONE ? 8 : 14); i++) { const c = C10KC[i % C10KC.length], m = MD.makeKite(c[0], c[1], false), a = i / (PHONE ? 8 : 14) * 6.283 + Math.random() * 0.3, r = 14 + Math.random() * 22;
+      m.position.set(Math.cos(a) * r, -30, Math.sin(a) * r); m.visible = false; m.scale.setScalar(1.3 + Math.random()); ZG.add(m); C.kites.push({ m, a, r, y: 3 + Math.random() * 14, d: Math.random() * 2.4, ph: Math.random() * 6 }); }
+    if (C10) C10.grey = 0.25; }
+  const G = C.g, gu = G.userData;
+  // the grey drains out of the great kite
+  const ck = clamp((t - 0.8) / 4.2, 0, 1); gkiteTint(G, ease(ck)); if (C10) C10.grey = Math.max(0, 0.25 * (1 - ck));
+  if (t < 5 && Math.random() < (PHONE ? 0.5 : 0.9)) FX.emit(G.position.x + (Math.random() - 0.5) * 5, 0.6, G.position.z + (Math.random() - 0.5) * 4, (Math.random() - 0.5), 1.5 + Math.random() * 2, 0.5, 2, 0.7, '#a8a6b0', 0.6);
+  if (t > 4.6 && !C.glow) { C.glow = true; try { SND('windBell'); SND('reveal'); } catch (e) {} sparks(0, 1.4, 2.6, PHONE ? 24 : 44, '#ffe6b0', 7); fxLight(0, 2, 2.6, '#ffd27a', 70, 1); }
+  for (const e of gu.eyes) { e.scale.y = t < 2 ? 0.3 : Math.min(1, 0.3 + (t - 2) * 0.5); e.rotation.z = 0; }
+  // the Clan hurries up the stair and ties on a new string
+  for (const q of C.clan) { if (t < 5) continue; q.m.visible = true; const e = ease(clamp((t - 5) / 4, 0, 1)); q.m.position.set(q.x * (1 + e * 0.4), 0, lerp(-15, 6.6, e)); q.m.rotation.y = t < 9 ? 0 : Math.atan2(-q.m.position.x, 2.6 - q.m.position.z); }
+  const up = ease(clamp((t - 10) / 5, 0, 1)); G.position.set(Math.sin(t * 0.5) * up * 1.4, lerp(0.5, 9, up), lerp(2.6, 13, up)); G.rotation.y = lerp(Math.PI, Math.PI * 2, up); gu.body.rotation.x = -0.3 * up; gu.body.rotation.z = Math.sin(t * 0.8) * 0.15 * up;
+  gu.shadow.visible = up < 0.5;
+  for (let i = 0; i < gu.tail.length; i++) { gu.tail[i].rotation.x = Math.sin(T * 4 - i * 0.6) * 0.25 * up; gu.tail[i].rotation.y = Math.sin(T * 2.5 - i * 0.5) * 0.15 * up; }
+  if (t > 9.6) { C.line.material.opacity = Math.min(0.85, (t - 9.6) * 2); gu.knot.getWorldPosition(LB); LA.set(0, 2.5, 8.6); c10Str(C.line, LA, LB); }
+  if (t > 10 && !C.lift) { C.lift = true; try { SND('wing', { rate: 0.6 }); SND('windBell', { rate: 1.2 }); } catch (e) {} excite(1, 2); }
+  for (const q of C.kites) { if (t < 12 + q.d) continue; q.m.visible = true; const k = clamp((t - 12 - q.d) / 3.5, 0, 1); q.a += dt * 0.05;
+    q.m.position.set(Math.cos(q.a) * q.r, lerp(-14, q.y, ease(k)) + Math.sin(T * 1.2 + q.ph) * 0.6, Math.sin(q.a) * q.r); q.m.lookAt(0, q.m.position.y - 2, 0); q.m.rotation.z += Math.sin(T * 2 + q.ph) * 0.15;
+    for (let i = 0; i < q.m.userData.tail.length; i++) q.m.userData.tail[i].rotation.z = Math.sin(T * 4 - i * 0.6 + q.ph) * 0.35; }
+  if (t > 12 && Math.random() < (PHONE ? 0.4 : 0.8)) FX.emit((Math.random() - 0.5) * 20, 0.5 + Math.random() * 3, (Math.random() - 0.5) * 20, 3, 0.3, 1, 1.2, 0.12, '#ffffff', 0.5);
+  // Tora-Sen climbs up to the summit, and both halves of the medallion point out to sea
+  const TO = C.tora; if (t > 15) { TO.visible = true; const e = ease(clamp((t - 15) / 3.4, 0, 1)); TO.position.set(lerp(1.2, 1.4, e), 0, lerp(-16, -3.0, e)); }
+  const sea = Math.atan2(30, 6);
+  if (t > 15 && t < 18.4) TO.rotation.y = 0; else if (t >= 18.4 && t < 22) TO.rotation.y += angDiff(TO.rotation.y, t < 19.6 ? Math.atan2(P.x - TO.position.x, P.z - TO.position.z) : sea) * Math.min(1, dt * 3);
+  if (t > 18.6 && t < 22.4) { if (!C.hum) { C.hum = true; try { SND('chime', { rate: 1.6, v: 0.6 }); } catch (e) {} } if (Math.random() < 0.8) { for (const [x, z, y] of [[P.x, P.z, 0.95], [TO.position.x, TO.position.z, 0.85]]) FX.emit(x, y, z + 0.2, Math.sin(sea) * 6, 0.2, Math.cos(sea) * 6, 0.9, 0.12, '#ffe08a', 0.9); } }
+  // "Don't follow me." Tora-Sen takes a Clan kite and leaps off the rim, out toward the sea
+  if (t > 22.4) { TO.rotation.y += angDiff(TO.rotation.y, sea) * Math.min(1, dt * 4); C.tk.visible = true; const e = clamp((t - 23.2) / 4, 0, 1);
+    if (e > 0) { if (!C.leap) { C.leap = true; C.tx = TO.position.x; C.tz = TO.position.z; try { SND('wing'); } catch (er) {} } TO.position.set(C.tx + Math.sin(sea) * e * 28, Math.sin(Math.min(1, e * 3) * Math.PI / 2) * 1.8 - e * e * 5, C.tz + Math.cos(sea) * e * 28);
+      for (let i = 0; i < C.tk.userData.tail.length; i++) C.tk.userData.tail[i].rotation.z = Math.sin(T * 6 - i * 0.7) * 0.45; } }
+  P.yaw += angDiff(P.yaw, t > 15 && t < 27 ? (t < 22.4 ? Math.atan2(TO.position.x - P.x, TO.position.z - P.z) : sea) : Math.atan2(G.position.x - P.x, G.position.z - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 5) { k = ease(t / 5); c6Shot([4.2, 1.8, -2.4], [3.4, 1.6, -1.6], [0, 0.6, 2.6], k); fovOvr = 46 + pt * 10; C.focus = G.position; C.ap = 0.004; }
+  else if (t < 10) { k = ease((t - 5) / 5); c6Shot([-3.8, 1.4, -5.6], [-3.2, 1.5, -5.0], [0, 1, 4], k); fovOvr = 48 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 15) { k = ease((t - 10) / 5); camera.position.set(lerp(-2.6, -3.4, k), lerp(1.2, 0.9, k), lerp(-6.4, -7.4, k)); camera.lookAt(G.position.x * 0.8, Math.max(1.5, G.position.y * 0.85), G.position.z * 0.85); fovOvr = 56 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 22.4) { k = ease((t - 15) / 7.4); c6Shot([-1.6, 1.4, -6.6 - pt * 1.2], [-1.4, 1.3, -6.0 - pt * 1.2], [0.7, 0.9, -3.1], k); fovOvr = 42 + pt * 10; C.focus = TO.position; C.ap = 0.005; }
+  else if (t < 27) { k = ease((t - 22.4) / 4.6); camera.position.set(-2.4, 1.6, -5.4); camera.lookAt(lerp(1.4, TO.position.x, k * 0.8), lerp(1, Math.max(0, TO.position.y) + 0.8, k), lerp(-3, TO.position.z, k * 0.8)); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 27) / 4); c6Shot([P.x + 1.6, 1.3, P.z + 2.2], [P.x + 1.2, 1.15, P.z + 1.7], [P.x, 0.9, P.z], k); fovOvr = 40 + pt * 10; C.focus = P.model.position; C.ap = 0.006; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  if (t > 27 && Math.random() < 0.4) sparks(P.x, 0.95, P.z + 0.25, 1, '#ffe08a', 2);
+  capt(t < 0.3 ? '' : t < 5 ? 'The last grey quiet blows out of the great kite like dust in the wind, and its paint comes back: red as a festival lantern, gold as the sun.' : t < 10 ? 'TOBI: Our dragon kite! Quick, everyone, a new string!'
+    : t < 15 ? 'The Clan ties a brand new string to the great spool, and the dragon kite climbs into the sky. The wind is back on Hayate Cliffs.' : t < 18.6 ? 'Then Tora-Sen climbs up onto the summit, a little out of breath.'
+      : t < 22.4 ? 'And both halves of the medallion begin to glow, and both point the same way: far out over the sea.' : t < 27 ? 'TORA-SEN: Don\'t follow me.' : 'HOTARU: Oh, we are SO following. Right, Popo?');
+};
+C10END.win10 = C => {
+  for (const o of [C.line, C.tora]) if (o && o.parent) o.parent.remove(o); if (C.clan) for (const q of C.clan) if (q.m.parent) q.m.parent.remove(q.m); if (C.kites) for (const q of C.kites) if (q.m.parent) q.m.parent.remove(q.m);
+  if (C.g && C.g.parent) C.g.parent.remove(C.g); if (BOSS && BOSS.kind === 'gkite') BOSS = null;
+  S.flags.c10end = 1; save(); try { ptSet(d => { d.c10 = d.c10 || {}; d.c10.end = Math.round(T); }); } catch (e) {}
+  if (C10) C10.grey = 0;
+  ending10();
+};
+function ending10() {
+  ptChapter(10); tutHide(); refreshGates();
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end10').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('cliffs'); } catch (e) {} }, 8500);
+}
+$('e10Title').onclick = () => { $('end10').classList.remove('show'); toTitle(); };
+$('e10Stay').onclick = () => { wake(); $('end10').classList.remove('show'); loadZone('galepeak', [0, -6, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
+$('eCh10').onclick = () => { wake(); startCh10(); };
+/* ---------- where to go next, and why ---------- */
+function ch10Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'kitecliffs' && z !== 'galepeak') return z === 'sasanami' ? { x: 14.5, z: -28.6, n: 'Cliff path' } : { x: 14.5, z: -28.6, n: 'Cliff path', zone: 'sasanami' };
+  if (!C10) return null;
+  if (z === 'galepeak') { if (BOSS && BOSS.kind === 'gkite' && BOSS.alive) return { x: BOSS.x, z: BOSS.z, n: 'Grey Kite' }; return null; }
+  if (!f.c10pA) return { x: -2.6, z: -16.6, n: 'Grey patch' };
+  if (!f.c10kite) return { x: 1.6, z: -18, n: 'Tobi' };
+  if (!f.c10hush) { const q = C10.patches.filter(p => !p.done).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; return q ? { x: q.x, z: q.z, n: 'Grey patch' } : { x: 1.6, z: -18, n: 'Tobi' }; }
+  if (!f.c10race) return { x: 0, z: -4.4, n: 'Race pad' };
+  if (P.z > 37) return { x: -2, z: 53.8, n: 'Summit stair' };
+  return { x: 0, z: -4.4, n: 'Race pad' };
+}
+WHY.unshift(
+  [/^Cliff path$/, () => 'take the cliff path up to Hayate Cliffs'],
+  [/^Tobi$/, () => 'talk to Tobi, the Kite Clan\'s kite maker'],
+  [/^Race pad$/, () => S.flags.c10race ? 'fly the race course back up to the Summit Deck' : 'step on the race pad and race Tora-Sen to the Summit Deck'],
+  [/^Summit stair$/, () => 'climb the stair to the Gale Summit'],
+  [/^Grey Kite$/, () => 'shuriken its glowing knot, then Kite Wing onto its back']
+);
+{ const gp = WHY.find(w => String(w[0]) === String(/^Grey patch$/)); if (gp) { const old = gp[1]; gp[1] = f => S.flags.ch10 && S.zone === 'kitecliffs' ? (f.c10kite ? 'Kite Wing across the gorge, then bark by the grey post' : 'bark by the grey lantern post by Tobi\'s workshop') : old(f); } }
+PREV.ch10 = 'High above Sasanami, Popo-Jijo barked the grey from a floating tea house, learned to Steam Leap from Kiri the tanuki, and calmed the Grey Kettle on the Chime Roof. When the chimes rang, the tea house landed, and a striped kite swooped low over Popo\'s head.';
+STORY.push({ n: 10, t: 'The Kite Clan', done: 'c10end', now: 'Popo-Jijo has followed the striped kite to Hayate Cliffs, where the Kite Clan\'s wind has gone still.',
+  tell: 'The morning after the tea house landed, the wind stopped. On Hayate Cliffs, the Kite Clan\'s kites hung grey. Popo-Jijo woke Tobi the flying squirrel, learned Kite Wing, and barked the wind back into the cliffs. Then came the Gale Race against Tora-Sen, the pup in the striped mask, and Popo won. On the Gale Summit, Popo calmed the Clan\'s great dragon kite, gone grey and wild, and the Clan tied it to a new string. Then both halves of the medallion pointed out to sea. Tora-Sen said, "Don\'t follow me." Hotaru said they were following.' });
+Object.assign(LOOKS, {
+  kitecliffs: { exp: 1.04, cloud: 0.45, cloudCol: '#ffffff', sunCol: '#fff2d8', sunGlow: 1.0, sunSize: 0.0009, fog: 0.0035, sunI: 2.5, hemi: 0.75, env: 0.9, rays: [1.15, 0.5, '#fff2d8', 0.3], rim: ['#ffe0b0', 0.5], bloom: 0.42, lanterns: false, dir: [0.5, 0.6, -0.45], grade: { sat: 1.05, warm: 0.02 } },
+  galepeak: { exp: 1.05, cloud: 0.5, cloudCol: '#ffffff', sunCol: '#ffecd0', sunGlow: 1.05, sunSize: 0.0009, fog: 0.0035, sunI: 2.55, hemi: 0.72, env: 0.9, rays: [1.25, 0.55, '#ffecd0', 0.32], rim: ['#ffd8b0', 0.5], bloom: 0.48, lanterns: false, dir: [-0.4, 0.55, 0.6], grade: { sat: 1.04, warm: 0.02 } }
+});
+MOODS[10] = { w: [1.03, 1.0, 0.98], c: [0.98, 1.0, 1.03], s: 1.03 };
+function ch10Tick(dt) {
+  if (!C10) return; C10.t += dt;
+  c10PadTick(dt); c10LampTick(dt); c10PatchTick(dt); c10KiteTick(dt); tele10Tick(dt); c10GreyTick(dt); c10CourseTick(dt); c10ToraPlace(dt); c10DecoTick(dt); c10RaceTick(dt);
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C10.id === 'kitecliffs') {
+    if (!f.c10up && C10.t > 0.4) return c10Arrive();
+    if (C10.pend) { C10.pendT -= dt; if (C10.pendT <= 0) { const p = C10.pend; C10.pend = null; if (p === 'tobi') c10TobiWake(); else if (p === 'all') c10AllLit(); return; } }
+    if (!f.c10hush && T - C10.hintT > 45) { C10.hintT = T;
+      toast(!f.c10pA ? 'Stand next to the grey lantern post by Tobi\'s workshop and Bark with ' + actText('w') + '.' : !f.c10kite ? 'Tobi the kite maker is waking up. Go and talk!' : 'Walk onto a launch pad with a gold ring and Kite Wing where its gold arrow points.'); }
+    if (f.c10hush && !f.c10race && !C10.race && T - C10.hintT > 60) { C10.hintT = T; toast('Cross the bridge to the race deck and step on the race pad to race Tora-Sen.'); }
+  } else {
+    if (f.fighting && BOSS && BOSS.alive && P.z < -10.6 && !STM.on) { P.z = -10.6; P.vz = Math.max(0, P.vz); if (!C10.saidBack) { C10.saidBack = true; toast('A gale blows down the stair. Calm the Grey Kite first!'); } }
+    if (BOSS && BOSS.kind === 'gkite' && BOSS.state === 'wait' && P.z > -9) return gkiteIntro();
+    if (f.c10boss && !f.c10end && C10.t > 0.6 && !CINE) return c10Finale();
+  }
+}
+window.__gC10 = { get C10() { return C10; }, STM, throwStar, c10Fall, gemHit, ch10Goal, startCh10, c10Launch, c10RaceStart, c10Countdown, c10AllLit, gkiteDizzy, gkiteStomp, get BOSS() { return BOSS; } };
+
 /* ================= Version 41.1: a Chapter 2 teaser after the Emberfang win =================
    Players were stopping at the Chapter 1 card. Before it, a short "next time": the storm swallows Mount Kumogami,
    Kurogumo shows in the lightning, and Popo-Jijo looks south as the Chapter 2 card comes up. Skip goes straight to the card. */
@@ -11226,7 +12067,7 @@ window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { ret
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
 
 window.__gC9 = { get C9() { return C9; }, STM, ch9Goal, startCh9, c9Bark, c9Restore, c9KiriWake, c9AllLit, c9Launch, kettleClonk, kettleStomp, kettleThrow, hitBoss9, kettleGem, talk9, c9ChimeBark, c9Ring, setupKettle, kettleIntro, get BOSS() { return BOSS; } };
-window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
+window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
 /* ---- Version 40.4: teaching the shuriken for Emberfang. A coworker of Sean's found the dragon hard: players did not
@@ -11277,6 +12118,7 @@ function gemCueSrc() {
   if (MODE !== 'play' || !S.flags.shuriken) return null;
   if (pgLit()) return 'seal';
   { const B = BOSS; if (B && B.kind === 'heron' && B.alive && B.glow > 0 && B.y > 1.5 && B.state === 'fly') return 'heron'; }
+  { const B = BOSS; if (B && B.kind === 'gkite' && B.alive && B.state === 'climb') return 'gkite'; }
   const B = BOSS; if (B && B.kind === 'dragon' && B.alive && B.stun <= 0 && B.state !== 'sleep' && B.state !== 'intro' && B.state !== 'die' && B.state !== 'stunned' && (B.glow > 0.5 || B.openT > 0)) return 'dragon';
   return null;
 }
