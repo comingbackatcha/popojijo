@@ -303,6 +303,7 @@ SONGS.frost = SONGS.forest; SONGS.cliffs = SONGS.hero; // synth stand-ins while 
 SONGS.moonless = SONGS.forest; SONGS.falls = SONGS.dungeon; // and for Chapter 3
 SONGS.starfall = SONGS.dungeon; // a stand-in for Chapter 4 until its recording loads
 SONGS.peak = SONGS.dungeon; // and for Ember Peak
+SONGS.ch9 = SONGS.village; SONGS.ch10 = SONGS.hero; SONGS.ch11 = SONGS.forest; SONGS.ch12 = SONGS.village; // stand-ins while Chapters 9 to 12 load
 SONGS.inkvale = SONGS.forest; SONGS.festival = SONGS.village; SONGS.echo = SONGS.dungeon; SONGS.finale = SONGS.hero; // and for Chapter 5
 for (const k in SONGS) {
   const s = SONGS[k]; const m = parseMel(s.mel); s.ev = m.ev; s.len = s.chords.length * 16;
@@ -402,7 +403,9 @@ function musicTick() {
    taiko and shime drums when foes sense Popo-Jijo, a shakuhachi-like flute over a glide, and a parry that rings
    as a bell chord in the song's own key. [tempo, key root (0 = C), mode] */
 const SONGK = { village: [84, 2, 1], forest: [70, 4, 0], hero: [126, 9, 0], peak: [92, 2, 0], frost: [72, 11, 0], cliffs: [112, 2, 1], starfall: [76, 2, 1], moonless: [66, 4, 0], falls: [144, 4, 0],
-  inkvale: [68, 9, 0], festival: [100, 7, 1], echo: [120, 4, 0], finale: [80, 2, 1], winter: [76, 11, 0], steps: [80, 2, 1], sled: [146, 4, 0], sasanami: [88, 5, 1] };
+  inkvale: [68, 9, 0], festival: [100, 7, 1], echo: [120, 4, 0], finale: [80, 2, 1], winter: [76, 11, 0], steps: [80, 2, 1], sled: [146, 4, 0], sasanami: [88, 5, 1],
+  // [tempo, root, major, the song's own scale for the glide flute, beats in a bar]
+  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]] };
 const FIGHTK = { fight: 9, boss: 2, shogun: 4, oboro: 9, kage: 2, sora: 11, kaza: 7, jijo: 2, heron: 4 };
 const LIVE = { alert: 0, alertTo: 0, glide: 0, glideTo: 0, e: -1, D: null, src: null, ph: null, phAt: 0, last: 0 };
 function liveBus() {
@@ -433,9 +436,14 @@ function liveTick() {
   const eighth = 30 / s[0], D = liveBus();
   let e = Math.ceil((now + 0.02 - d.t0) / eighth); if (LIVE.e >= e) e = LIVE.e + 1;
   while (d.t0 + e * eighth < now + 0.16) {
-    const t = d.t0 + e * eighth, b = ((e % 16) + 16) % 16, a = LIVE.alert;
-    // drums: a heartbeat when foes stir, the full pattern once they have seen Popo-Jijo
-    if (a > 0.04) {
+    const w3 = s[4] === 3, cyc = w3 ? 12 : 16, t = d.t0 + e * eighth, b = ((e % cyc) + cyc) % cyc, a = LIVE.alert;
+    // drums: a heartbeat when foes stir, the full pattern once they have seen Popo-Jijo (a waltz gets its own)
+    if (a > 0.04 && w3) {
+      const v = 0.9 * a;
+      if (b === 0 || b === 6) taiko(t, v * 0.7, D, true);
+      if (a > 0.45 && (b === 4 || b === 10)) taiko(t, v * 0.35, D, false);
+      if (a > 0.7 && (b & 1) === 0 && b !== 0 && b !== 6) shime(t, v * 0.08, D);
+    } else if (a > 0.04) {
       const v = 0.9 * a;
       if (b === 0 || b === 8) taiko(t, v * 0.7, D, true);
       if (a > 0.45) { if (b === 3 || b === 11) taiko(t, v * 0.35, D, false); if (b === 6 || b === 14) taiko(t, v * 0.45, D, false); if (b === 15) taiko(t, v * 0.3, D, false); }
@@ -444,7 +452,7 @@ function liveTick() {
     }
     // the glide flute: a short phrase starts on a bar line and floats over the song
     if (LIVE.glide > 0.5 && b === 0 && (!LIVE.ph || t > LIVE.phAt)) {
-      const [r, maj] = [s[1], s[2]], sc = maj ? [0, 2, 4, 7, 9, 12, 14, 16] : [0, 3, 5, 7, 10, 12, 15, 17], base = 69 + r - (r > 5 ? 12 : 0);
+      const [r, maj] = [s[1], s[2]], sc = s[3] ? s[3] : maj ? [0, 2, 4, 7, 9, 12, 14, 16] : [0, 3, 5, 7, 10, 12, 15, 17], base = 69 + r - (r > 5 ? 12 : 0);
       let i = 3 + Math.floor(Math.random() * 3), tt = t; const beat = eighth * 2, notes = [];
       for (let k = 0; k < 4; k++) { i = Math.max(0, Math.min(sc.length - 1, i + [-2, -1, 1, 2, 0][Math.floor(Math.random() * 5)])); const dur = beat * [1, 1, 2, 1.5][k] * (k === 3 ? 2 : 1); notes.push([tt, sc[i], dur]); tt += k === 3 ? dur : dur; }
       for (const [nt, iv, du] of notes) flute(nt, midiHz(base + iv), du * 0.95, 0.075, D);
@@ -668,13 +676,19 @@ const REC = {
   steps: { T: recTrack('score/z_steps.mp3', 'steps'), loop: [0.25, 120.25], gain: 1.65, lazy: true },
   sled: { T: recTrack('score/z_sled.mp3', 'sled'), loop: [0.25, 79.15411], gain: 1.5, lazy: true },
   // Chapter 8: Sasanami, the river town beyond the pass
-  sasanami: { T: recTrack('score/z_sasanami.mp3', 'sasanami'), loop: [0.25, 109.3409], gain: 1.65, lazy: true }
+  sasanami: { T: recTrack('score/z_sasanami.mp3', 'sasanami'), loop: [0.25, 109.3409], gain: 1.65, lazy: true },
+  // Chapters 9 to 12, each with its own song in a Japanese scale: the tea house waltz, the kite clan drums, the sunken
+  // shrine and the paper fox market
+  ch9: { T: recTrack('score/z_ch9.mp3', 'ch9'), loop: [0.25, 67.75], gain: 1.7, lazy: true },
+  ch10: { T: recTrack('score/z_ch10.mp3', 'ch10'), loop: [0.25, 58.431818], gain: 1.7, lazy: true },
+  ch11: { T: recTrack('score/z_ch11.mp3', 'ch11'), loop: [0.25, 72.977273], gain: 1.8, lazy: true },
+  ch12: { T: recTrack('score/z_ch12.mp3', 'ch12'), loop: [0.25, 68.821429], gain: 1.7, lazy: true }
 };
 /* which recorded song each area plays, so the next one can be fetched and warmed up before the player arrives */
 function zoneSongOf(id) {
   const G = typeof window !== 'undefined' && window.__g, F = (G && G.S && G.S.flags) || {};
   return ({ village: F.ch6 && !F.ch7 ? 'winter' : F.ch5 && !F.fest0 ? 'festival' : F.ch3 && !F.ch3boss ? 'moonless' : 'village', inkvale: 'inkvale', echoes: 'inkvale', kseal: 'inkvale', mistwood: 'forest', rooftops: 'hero', peak: 'peak', pass: 'frost', cliffs: 'cliffs', summit: 'cliffs',
-    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'cliffs', cloudroof: 'cliffs', kitecliffs: 'cliffs', galepeak: 'cliffs' })[id] || null;
+    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', kitecliffs: 'ch10', galepeak: 'ch10' })[id] || null;
 }
 function trackFetch(T) {
   if (T.state !== 'idle' || typeof fetch === 'undefined') return;

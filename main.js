@@ -560,7 +560,7 @@ function dashPetals(dx, dz, big) {
 const MOODS = { 1: { w: [1.02, 1.0, 0.94], c: [1.0, 0.99, 0.98], s: 1.02 }, 2: { w: [0.99, 1.0, 1.03], c: [0.93, 1.0, 1.06], s: 0.95 }, 3: { w: [1.03, 1.0, 0.95], c: [0.92, 0.95, 1.12], s: 0.98 },
   4: { w: [1.05, 0.99, 0.97], c: [0.97, 0.93, 1.1], s: 1.05 }, 5: { w: [1.03, 0.99, 0.95], c: [1.0, 0.96, 0.96], s: 1.0 }, 6: { w: [0.98, 1.01, 1.06], c: [0.9, 0.98, 1.13], s: 0.93 }, 7: { w: [1.04, 1.0, 0.96], c: [0.98, 0.98, 1.04], s: 1.04 } };
 const MOOD = { w: new THREE.Vector3(1, 1, 1), c: new THREE.Vector3(1, 1, 1), s: 1 };
-function chapterNow() { const f = S.flags; if (f.ch10) return 10; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
+function chapterNow() { const f = S.flags; if (f.ch12) return 12; if (f.ch11) return 11; if (f.ch10) return 10; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
 function moodApply(dt) {
   const M = MOODS[chapterNow()] || MOODS[1], paper = ZGR && ZGR.paper, k = Math.min(1, dt * 0.6), amt = paper ? 0 : 1;
   MOOD.w.x += (lerp(1, M.w[0], amt) - MOOD.w.x) * k; MOOD.w.y += (lerp(1, M.w[1], amt) - MOOD.w.y) * k; MOOD.w.z += (lerp(1, M.w[2], amt) - MOOD.w.z) * k;
@@ -599,6 +599,8 @@ function bark() {
   if (typeof c8Bark === 'function') c8Bark();
   if (typeof c9Bark === 'function') c9Bark();
   if (typeof c10Bark === 'function') c10Bark();
+  if (typeof c11Bark === 'function') c11Bark();
+  if (typeof c12Bark === 'function') c12Bark();
   ptSet && ptSet(d => { d.barks = (d.barks || 0) + 1; });
 }
 function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; }
@@ -931,7 +933,7 @@ function solidsNow() {
   for (const e of ENT.enemies) if (e.kind === 'straw' && !e.dead) L.push({ t: 'b', x: e.x, z: e.z, hw: 1.6, hd: 0.32, h: 2.2 });
   for (const n of ENT.npcs) L.push({ t: 'c', x: n.x, z: n.z, r: 0.45, h: 1.6 });
   if (ENT.crystal) L.push({ t: 'c', x: ENT.crystal.x, z: ENT.crystal.z, r: 0.55, h: 2 });
-  if (BOSS && BOSS.alive && BOSS.y < 1.5 && BOSS.y > -1 && !BOSS.hidden) L.push({ t: 'c', x: BOSS.x, z: BOSS.z, r: BOSS.kind === 'oboro' ? 1.6 : BOSS.kind === 'sora' ? 1.2 : 2.0, h: 4 });
+  if (BOSS && BOSS.alive && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.y < 1.5 && BOSS.y > -1 && !BOSS.hidden) L.push({ t: 'c', x: BOSS.x, z: BOSS.z, r: BOSS.kind === 'oboro' ? 1.6 : BOSS.kind === 'sora' ? 1.2 : 2.0, h: 4 });
   if (OB) for (const g of OB.puppets) if (!g.down && g.kind === 'storm') L.push({ t: 'c', x: g.x, z: g.z, r: 0.6, h: 2 });
   for (const t of ENT.threads) if (t.solid && !t.cut) L.push({ t: 'b', x: (t.x0 + t.x1) / 2, z: (t.z0 + t.z1) / 2, hw: Math.abs(t.x1 - t.x0) / 2 + 0.05, hd: Math.abs(t.z1 - t.z0) / 2 + 0.12, h: 2 });
   return L;
@@ -966,7 +968,7 @@ function blocked(x, z, r, L) {
   }
   return false;
 }
-function floorsNow() { const F = Z.floors.slice(); for (const b of ENT.bridges) if (b.on) F.push({ t: 'r', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }); for (const b of ENT.sbr) if (b.solid) F.push({ t: 'o', x0: b.x, z0: b.z, dx: b.dx, dz: b.dz, L: b.L * ease(b.k), hw: 0.9 }); if (C8 && C8.skimOn && C8.wf) F.push(...C8.wf); if (STM.on) F.push({ t: 'c', x: P.x, z: P.z, r: 2, w: 1 }); return F; }
+function floorsNow() { const F = Z.floors.slice(); for (const b of ENT.bridges) if (b.on) F.push({ t: 'r', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }); for (const b of ENT.sbr) if (b.solid) F.push({ t: 'o', x0: b.x, z0: b.z, dx: b.dx, dz: b.dz, L: b.L * ease(b.k), hw: 0.9 }); if (C8 && C8.skimOn && C8.wf) F.push(...C8.wf); if (STM.on) F.push({ t: 'c', x: P.x, z: P.z, r: 2, w: 1 }); if (C12 && C12.hbOn) F.push(...C12.hb); return F; }
 function onFloor(x, z, F) {
   F = F || floorsNow();
   for (const f of F) { if (f.t === 'c') { if (Math.hypot(x - f.x, z - f.z) <= f.r) return true; } else if (f.t === 'o') { const rx = x - f.x0, rz = z - f.z0, al = rx * f.dx + rz * f.dz; if (al >= -0.2 && al <= f.L + 0.3 && Math.abs(rx * f.dz - rz * f.dx) <= f.hw) return true; } else if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return true; }
@@ -1052,7 +1054,7 @@ function loadZone(id, at, opts) {
   popoLook();
   const sp = at || Z.spawn; P.x = sp[0]; P.z = sp[1]; P.yaw = sp[2] != null ? sp[2] : P.yaw; P.y = 0; P.vx = P.vz = 0; P.falling = 0; P.lunge = 0; P.safe = [P.x, P.z]; P.offT = 0; airReset();
   unstick();
-  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); ch10Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
+  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); ch10Build(id); ch11Build(id); ch12Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
   if (typeof CHAL !== 'undefined' && CHAL) chalBuild(id);
   camYaw = P.yaw; camManualT = 0; camPitch = 0.42; camDist = id === 'peak' || id === 'summit' || id === 'moon' || id === 'skybridge' || id === 'kseal' || id === 'echoes' ? 10.5 : 8.5; snapCam = true;
   if (id === 'peak' && !S.flags.boss) setupBoss();
@@ -1426,6 +1428,8 @@ function die() {
     else if (S.zone === 'skybridge' && BOSS && BOSS.kind === 'sora') { const keep = BOSS.phase; loadZone('skybridge', [0, -24, 0]); if (BOSS) { BOSS.hp = [60, 60, 40, 20][keep]; BOSS.phase = keep; } S.flags.soDie = (S.flags.soDie || 0) + 1; if (S.flags.soDie >= 2 && !S.flags.assist && !S.flags.soOffer) { S.flags.soOffer = 1; setTimeout(() => say([['Hotaru', 'Sora is so fast! Should I make the falling stars slower? Their rings would blaze for longer, and Sora would stay dizzy longer too. You can change this any time in the menu.', [['Slow them down', () => { S.flags.assist = 1; save(); toast('Assist on. Stars fall slower now.'); }], ['Keep it fierce', () => { toast('Walk back onto the bridge for a rematch.'); }]]]]), 500); } else setTimeout(() => toast('The stars go quiet for a moment. Walk back onto the bridge for a rematch.'), 400); }
     else if (S.zone === 'echoes' && BOSS && BOSS.kind === 'echo') { S.flags.echoFight = 0; S.flags.fighting = 0; loadZone('echoes', null); setTimeout(() => toast('The echo sinks back into the floor. Step into its ring when you are ready.'), 400); }
     else if (S.zone === 'steps' && BOSS && BOSS.kind === 'jijo') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('steps', [0, -11.6, 0]); if (BOSS) { BOSS.hp = [45, 45, 30, 15][keep]; BOSS.phase = keep; } setTimeout(() => toast('Master Jijo waits by the shrine. Walk back in when you are ready.'), 400); }
+    else if (S.zone === 'foxtower' && BOSS && BOSS.kind === 'pdragon') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('foxtower', [0, -14.6, 0]); if (BOSS) { BOSS.hp = PD_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The paper dragon coils back around the great lantern. Walk back in when you are ready.'), 400); }
+    else if (S.zone === 'bellhall' && BOSS && BOSS.kind === 'eel') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('bellhall', [0, -14.6, 0]); if (BOSS) { BOSS.hp = EEL_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Eel slides back around its bell. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'galepeak' && BOSS && BOSS.kind === 'gkite') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('galepeak', [0, -17.6, 0]); if (BOSS) { BOSS.hp = GKITE_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Kite is still flying wild over the summit. Walk back up when you are ready.'), 400); }
     else if (S.zone === 'cloudroof' && BOSS && BOSS.kind === 'kettle') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('cloudroof', [0, -17.6, 0]); if (BOSS) { BOSS.hp = KETTLE_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Kettle is still boiling on the roof. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'heronlake' && BOSS && BOSS.kind === 'heron') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('heronlake', [0, -17.6, 0]); if (BOSS) { BOSS.hp = HERON_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Heron waits out on the pier. Walk back in when you are ready.'), 400); }
@@ -1491,7 +1495,7 @@ function perfectDodge() {
   sparks(P.x, 0.9, P.z, PHONE ? 14 : 24, '#bfe4ff', 6); fxLight(P.x, 1.2, P.z, '#9fd0ff', 20, 0.5);
   banner('Perfect dodge', S.flags.katana ? 'SHADOW FANG READY' : 'TIME SLOWS'); clFill(); fangReady();
   // the dragon's heart gem flares open in the slow moment: a shuriken can stun him
-  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.kind !== 'gkite' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
+  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.kind !== 'gkite' && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
 }
 /* parry: press Claw just as a blow lands. The claws knock it aside with a ring of steel, the foe reels,
    a fireball flies back the way it came, and the next claw hit is a heavy counter that breaks guards. */
@@ -1785,7 +1789,7 @@ function startArt() {
   if (!S.flags.katana) return;
   if (S.art < 100) return hint('artNot', 'Ninja Art charges as you land hits and perfect dodges.');
   const tg = ENT.enemies.filter(e => !e.dead && !e.passive && Math.hypot(e.x - P.x, e.z - P.z) < 14).slice(0, 5).map(e => ({ e, x: e.x, z: e.z, y: 0 }));
-  if (BOSS && BOSS.alive && BOSS.m.visible && ['walk', 'breath', 'stomp', 'stunned', 'hover', 'swoop', 'land', 'crash', 'wave', 'sweep', 'raise', 'charge', 'ring', 'open', 'weave', 'puppets', 'reweave', 'down', 'dizzy', 'stalk', 'cast', 'tired', 'rest', 'rise'].includes(BOSS.state) && !BOSS.hidden && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < 18) tg.push({ boss: true, x: BOSS.x, z: BOSS.z, y: BOSS.y });
+  if (BOSS && BOSS.alive && BOSS.m.visible && ['walk', 'breath', 'stomp', 'stunned', 'hover', 'swoop', 'land', 'crash', 'wave', 'sweep', 'raise', 'charge', 'ring', 'open', 'weave', 'puppets', 'reweave', 'down', 'dizzy', 'stuck', 'stalk', 'cast', 'tired', 'rest', 'rise'].includes(BOSS.state) && !BOSS.hidden && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < 18) tg.push({ boss: true, x: BOSS.x, z: BOSS.z, y: BOSS.y });
   if (!tg.length) return hint('artNone', 'No foes close enough for Moonfang.');
   S.art = 0; artUI(); FOCUS.t = 0; ripple(P.x, 1, P.z, 1.4); MODE = 'cine'; cinema(true);
   CINE = { t: 0, kind: 'art', len: 2.3, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1 };
@@ -1958,7 +1962,7 @@ function updateStars(dt) {
   ENT.stars = ENT.stars.filter(s => !s.dead);
 }
 /* ---- what the ground is made of under Popo's paws, and which soundscape each area plays ---- */
-const ZSURF = { kitecliffs: 'stone', galepeak: 'stone', teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
+const ZSURF = { kamibi: 'wood', foxtower: 'wood', shiose: 'wet', seabed: 'wet', bellhall: 'stone', kitecliffs: 'stone', galepeak: 'stone', teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
 const inR = (x, z, x0, z0, x1, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 function surfAt(x, z) {
   if (C8 && C8.onWater) return 'wet';
@@ -2013,7 +2017,7 @@ function voiceTick(dt) {
   if (VOX.ex > 0.4 && VOX.next <= 0) { SND('pant', { n: VOX.ex > 0.7 ? 4 : 3, v: 0.55 + VOX.ex * 0.45, gap: VOX.ex > 0.7 ? 0.16 : 0.2 }); VOX.next = 1.6 + Math.random() * 0.6; VOX.ex -= 0.05; }
 }
 function startJump(v) {
-  P.jumpT = T; P.voidD = 0; P.voidHit = false; P.air = true; P.vy = v || JUMP.v; P.cutDone = false; P.adUsed = false; P.quake = 0; P.quakeQ = 0; P.offT = 0; P.coyOK = false; P.jbuf = 0;
+  P.jumpT = T; P.voidD = 0; P.voidHit = false; P.air = true; P.vy = (v || JUMP.v) * (C11 && C11.under ? 0.74 : 1); P.cutDone = false; P.adUsed = false; P.quake = 0; P.quakeQ = 0; P.offT = 0; P.coyOK = false; P.jbuf = 0;
   if (P.swing > 0) { P.swing = 0; P.queued = false; P.slash.material.opacity = 0; }
   SND('jump'); if (Math.random() < 0.45) voxSay('hup', 1.3); rumble('dodge', 0.5); for (let i = 0; i < (PHONE ? 5 : 9); i++) { const a = Math.random() * 6.283; DUST.emit(P.x + Math.sin(a) * 0.3, 0.08, P.z + Math.cos(a) * 0.3, Math.sin(a) * 1.4, 0.4, Math.cos(a) * 1.4, 0.45, 0.35, '#e8dcc8', 0.45, 0, 2, 0.8); }
   S.flags.jumps = (S.flags.jumps || 0) + 1;
@@ -2023,6 +2027,7 @@ function jumpPress() {
   if (P.rope) { sashLet(); return; }
   if (P.wall) { wallJump(); return; }
   if (P.air) {
+    if (C11 && C11.under && c11Kick()) return;
     if (P.y > 0.55 && !P.quake && P.vy < 5.5) startQuake();
     else if (P.vy < 0) P.jbuf = JUMP.buf;
     return;
@@ -2215,8 +2220,9 @@ function airTick(dt, F) {
   else if (P.adash > 0) P.vy = 0;
   else {
     if (P.vy > 0 && !P.cutDone && !jumpHeld() && T - P.jumpT > 0.06) { P.vy *= JUMP.cut; P.cutDone = true; }
-    const g = JUMP.g * (P.vy < 0 ? 1.25 : 1) * (P.swing > 0 ? 0.3 : 1);
+    const g = JUMP.g * (P.vy < 0 ? 1.25 : 1) * (P.swing > 0 ? 0.3 : 1) * (C11 && C11.under ? 0.42 : 1);
     P.vy -= g * dt; if (P.swing > 0) P.vy = Math.max(P.vy, -2);
+    if (C11 && C11.under && !P.quake) P.vy = Math.max(P.vy, -4.5);
     if (P.quake) P.vy = Math.min(P.vy, -21);
   }
   if (P.quakeQ > 0) { P.quakeQ -= dt; if (P.quakeQ <= 0 && !P.quake) startQuake(); }
@@ -2545,10 +2551,11 @@ function updatePlayer(dt) {
     for (const d of ENT.drums) if (!P.lungeHit.has(d) && Math.hypot(d.x - nx, d.z - nz) < 1.3) { P.lungeHit.add(d); strikeDrum(d); }
     if (BOSS && BOSS.alive && !P.lungeHit.has(BOSS) && Math.hypot(BOSS.x - nx, BOSS.z - nz) < 2.6) { P.lungeHit.add(BOSS); hitBoss(BOSS.stun > 0 ? 2 : 0, 'lunge'); }
   } else {
-    const cur = Math.hypot(P.vx, P.vz), sp = CL.on ? 3.2 : P.cleave ? 1.5 : P.air ? Math.max(5.6, cur - dt * 4) : 5.6, ax = mx * sp, az = mz * sp, k = Math.min(1, dt * (P.air ? (P.airCtl > 0 ? 0.8 : m > 0.05 ? 6 : 1.2) : m > 0.05 ? 14 : 18));
+    const cur = Math.hypot(P.vx, P.vz), sp = CL.on ? 3.2 : P.cleave ? 1.5 : (P.air ? Math.max(5.6, cur - dt * 4) : 5.6) * (C11 && C11.under ? 0.82 : 1), ax = mx * sp, az = mz * sp, k = Math.min(1, dt * (P.air ? (P.airCtl > 0 ? 0.8 : m > 0.05 ? 6 : 1.2) : m > 0.05 ? 14 : 18));
     P.vx = lerp(P.vx, ax, k); P.vz = lerp(P.vz, az, k);
     if ((P.knock[0] || P.knock[1]) && Math.hypot(P.knock[0], P.knock[1]) > 0.2) { const kx = P.x + P.knock[0] * dt * 4, kz = P.z + P.knock[1] * dt * 4; if (!onFloor(kx, kz)) P.knock = [0, 0]; }
     nx += (P.vx + P.knock[0]) * dt; nz += (P.vz + P.knock[1]) * dt;
+    if (C11 && C11.pull) { nx += C11.pull[0] * dt; nz += C11.pull[1] * dt; }
     P.knock[0] *= Math.pow(0.002, dt); P.knock[1] *= Math.pow(0.002, dt);
     if (m > 0.1 && P.swing <= 0 && !P.cleave) P.yaw += angDiff(P.yaw, Math.atan2(mx, mz)) * Math.min(1, dt * (CL.on ? 6 : 14));
     else if (m <= 0.1 && P.swing <= 0 && !P.cleave) { const lk = lockPos(); if (lk && lk.d < 10) P.yaw += angDiff(P.yaw, Math.atan2(lk.x - P.x, lk.z - P.z)) * Math.min(1, dt * 6); }
@@ -2589,6 +2596,8 @@ function fall() {
   if (C8 && (S.zone === 'sasanami' || S.zone === 'heronlake')) return c8Fall();
   if (C9 && (S.zone === 'teahouse' || S.zone === 'cloudroof')) return c9Fall();
   if (C10 && (S.zone === 'kitecliffs' || S.zone === 'galepeak')) return c10Fall();
+  if (C11 && (S.zone === 'shiose' || S.zone === 'seabed' || S.zone === 'bellhall')) return c11Fall();
+  if (C12 && (S.zone === 'kamibi' || S.zone === 'foxtower')) return c12Fall();
   if ((ENT.leaps || []).length) { S.flags.leapFalls = (S.flags.leapFalls || 0) + 1; toast('Watch your step! Stand on a gold ring and press ' + actText('b') + ' toward the ring across the gap.'); return; }
   toast(Z.kill === 'water' ? 'Splash! Too wide to walk across. Try a lunge.' : 'Watch your step!');
 }
@@ -3159,6 +3168,8 @@ function cleaveBoss(full, gold) {
   if (B.kind === 'heron') return heronCleave(full, gold, dmg);
   if (B.kind === 'kettle') return kettleCleave(full, gold, dmg);
   if (B.kind === 'gkite') return gkiteCleave(full, gold, dmg);
+  if (B.kind === 'eel') return eelCleave(full, gold, dmg);
+  if (B.kind === 'pdragon') return pdCleave(full, gold, dmg);
   if (B.stun > 0 || B.state === 'stunned') return hitBoss(dmg, 'cleave');
   if (B.kind === 'sora') return hitBoss(0, 'cleave');
   if (B.kind === 'kaza') return kazaCleave(full, gold, dmg);
@@ -3323,6 +3334,8 @@ function closeDlg() { $('dlg').classList.remove('show'); for (const k of ['top',
 $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
+  if (talk12(n)) return;
+  if (talk11(n)) return;
   if (talk10(n)) return;
   if (talk9(n)) return;
   if (talk8(n)) return;
@@ -3422,6 +3435,8 @@ function gemHit() {
   if (B.kind === 'heron') return heronGem();
   if (B.kind === 'kettle') return kettleGem();
   if (B.kind === 'gkite') return gkiteGem();
+  if (B.kind === 'eel') return eelGem();
+  if (B.kind === 'pdragon') return pdGem();
   if ((B.glow > 0.5 || B.openT > 0) && B.stun <= 0) { B.openT = 0; artGain(12);
     S.flags['stun_' + B.kind] = 1; B.stun = 3.2; B.glow = 0; HIT('stun', 1, 1, 'shatter'); shake(0.5, 0.4); hitstop(0.12);
     const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, 40, '#fff2b0', 11); punch(6, 0.012, 0.35); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
@@ -3431,7 +3446,7 @@ function gemHit() {
   } else if (B.stun > 0) hitBoss(1, 'star');
   else { HIT('clink', 1, 0.8, 'clink'); hintBoss(); }
 }
-function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
+function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'pdragon') return pdHint(); if (BOSS.kind === 'eel') return eelHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return;
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
@@ -3440,6 +3455,8 @@ function hitBoss(dmg, kind) {
   if (B.kind === 'heron') return hitBoss8(dmg, kind);
   if (B.kind === 'kettle') return hitBoss9(dmg, kind);
   if (B.kind === 'gkite') return hitBoss10(dmg, kind);
+  if (B.kind === 'eel') return hitBoss11(dmg, kind);
+  if (B.kind === 'pdragon') return hitBoss12(dmg, kind);
   if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && B.state !== 'intro' && B.state !== 'die' && fangStrike(B) && dmg <= 0) return;
   if (dmg <= 0) { HIT('clink', 0.9, 1, 'clink'); rumble('clink'); hintBoss(); burst(B.x, 2, B.z, 6, '#fff2c0', 3, 0.3, 0.25); sparks(B.x - Math.sin(B.yaw) * -2, 2, B.z + Math.cos(B.yaw) * 2, 14, '#fff6d0', 7); return; }
   B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1, 'hit'); rumble('boss'); shake(0.35, 0.3); hitstop(0.08);
@@ -3467,14 +3484,14 @@ function hitBoss(dmg, kind) {
 }
 function bossDie() {
   cuteZoom();
-  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'gkite') S.flags.c10boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
+  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'gkite') S.flags.c10boss = 1; else if (B.kind === 'eel') S.flags.c11boss = 1; else if (B.kind === 'pdragon') S.flags.c12boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
   if (sg) { B.bolts.forEach(b => ZG.remove(b.mk)); B.bolts = []; }
-  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' || B.kind === 'gkite' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
+  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' || B.kind === 'gkite' || B.kind === 'eel' || B.kind === 'pdragon' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
     // Version 42: a breath of silence after the final blow, then the drums and choir land with the boss's last cry
     let fb = false; try { fb = bgmFinalBlow(0.5); } catch (e) {}
     if (fb) { SND('finalCrack'); setTimeout(() => SND(roar), 500); } else { try { bgmBossEnd(); } catch (e) {} SND(roar); }
     impactFrame(0.1); } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
-  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
+  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
@@ -3482,6 +3499,8 @@ function bossDie() {
   if (B.kind === 'heron') return heronDie();
   if (B.kind === 'kettle') return kettleDie();
   if (B.kind === 'gkite') return gkiteDie();
+  if (B.kind === 'eel') return eelDie();
+  if (B.kind === 'pdragon') return pdDie();
   if (B.kind === 'kaza') return kazaDie();
   if (kg) return kageDie();
   if (so) return soraDie();
@@ -3508,6 +3527,8 @@ function updateBoss(dt) {
   if (BOSS && BOSS.kind === 'heron') return updateHeron(dt);
   if (BOSS && BOSS.kind === 'kettle') return updateKettle(dt);
   if (BOSS && BOSS.kind === 'gkite') return updateGKite(dt);
+  if (BOSS && BOSS.kind === 'eel') return updateEel(dt);
+  if (BOSS && BOSS.kind === 'pdragon') return updatePDragon(dt);
   if (BOSS && BOSS.kind === 'echo') return; // the echoes run in the Hall of Echoes' own tick
   const B = BOSS; if (!B) return; const u = B.m.userData; B.t += dt; B.flash = Math.max(0, (B.flash || 0) - dt);
   const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.35 : 1;
@@ -3635,8 +3656,8 @@ function meteor(x, z) {
 
 /* ---------------- Kurogumo, the Storm Shogun (Chapter 2) ---------------- */
 function bossNames(a, b, storm) {
-  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle'); c.classList.toggle('gkite', storm === 'gkite');
-  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle'); $('bossbar').classList.toggle('gkite', storm === 'gkite');
+  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle'); c.classList.toggle('gkite', storm === 'gkite'); c.classList.toggle('eel', storm === 'eel'); c.classList.toggle('pdragon', storm === 'pdragon');
+  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle'); $('bossbar').classList.toggle('gkite', storm === 'gkite'); $('bossbar').classList.toggle('eel', storm === 'eel'); $('bossbar').classList.toggle('pdragon', storm === 'pdragon');
 }
 function setupShogun() {
   const m = MD.makeShogun(); ZG.add(m); m.visible = false; const u = m.userData;
@@ -3856,7 +3877,7 @@ function updateCamera(dt) {
     const kk = Math.min(1, dt * 1.6); CAMF.d = lerp(CAMF.d, n ? Math.min(2.2, 0.7 + n * 0.5) : 0, kk); CAMF.lx = lerp(CAMF.lx, n ? clamp(cx / n * 0.22, -2, 2) : 0, kk); CAMF.lz = lerp(CAMF.lz, n ? clamp(cz / n * 0.22, -2, 2) : 0, kk);
     let ledge = 0; if (MODE === 'play' && spd > 2 && !P.air && P.falling <= 0) { const ux = P.vx / spd, uz = P.vz / spd; if (!onFloor(P.x + ux * 2.2, P.z + uz * 2.2, floorsNow())) ledge = 1; } CAMF.p = lerp(CAMF.p, ledge * 0.14, Math.min(1, dt * 2.5)); }
   dist += CAMF.d; const pitch = clamp(camPitch + CAMF.p, 0.12, 1.15);
-  const ox = -Math.sin(camYaw) * Math.cos(pitch), oy = Math.sin(pitch), oz = -Math.cos(camYaw) * Math.cos(pitch);
+  let ox = -Math.sin(camYaw) * Math.cos(pitch), oy = Math.sin(pitch), oz = -Math.cos(camYaw) * Math.cos(pitch);
   // pull in when a wall or building is between the camera and Popo-Jijo
   let hit = 1;
   for (const s of Z.solids) {
@@ -3868,7 +3889,8 @@ function updateCamera(dt) {
     if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue;
     const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th;
   }
-  const dd = Math.max(2.6, dist * hit - 0.35);
+  let dd = Math.max(2.6, dist * hit - 0.35);
+  if (C12 && S.zone === 'kamibi' && dist * hit - 0.35 < 2.6) { const r = c12CamLift(tx, ty, tz, dist, pitch); if (r) { ox = r[0]; oy = r[1]; oz = r[2]; dd = r[3]; } else dd = Math.max(1.3, dist * hit - 0.35); }
   const want = new THREE.Vector3(tx + ox * dd, ty + oy * dd, tz + oz * dd);
   if (snapCam) { camPos.copy(want); camLook.set(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz); snapCam = false; }
   camPos.lerp(want, Math.min(1, dt * 8)); camLook.lerp(new THREE.Vector3(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz), Math.min(1, dt * 12));
@@ -3924,7 +3946,7 @@ function skyLantern(o, any) {
   o.x = Math.cos(a) * r; o.z = Math.sin(a) * r - 10; o.y = any ? -4 + Math.sqrt(R()) * 52 : -8 - R() * 4; o.v = 0.55 + R() * 0.5; o.ph = R() * 6.28; o.s = (0.9 + R() * 0.7) * (1 + r / 60); return o;
 }
 function updateSkyLanterns(dt) {
-  if (!SKYL || S.zone !== 'rooftops') return; const { im, L, d } = SKYL;
+  if (!SKYL || (S.zone !== 'rooftops' && S.zone !== 'kamibi' && S.zone !== 'foxtower')) return; const { im, L, d } = SKYL;
   for (let i = 0; i < L.length; i++) { const o = L[i]; o.y += o.v * dt; o.ph += dt; if (o.y > 48) skyLantern(o, false);
     d.position.set(o.x + Math.sin(o.ph * 0.4) * 1.2, o.y, o.z + Math.cos(o.ph * 0.3) * 1.2); d.rotation.set(Math.sin(o.ph) * 0.08, o.ph * 0.2, 0); const f = clamp((o.y + 8) / 4, 0, 1) * clamp((48 - o.y) / 6, 0, 1); d.scale.setScalar(o.s * Math.max(0.001, f)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
   im.instanceMatrix.needsUpdate = true;
@@ -3933,7 +3955,7 @@ function updateSkyLanterns(dt) {
 /* Version 42: vista reveals. The first time Popo-Jijo reaches each area (on this version), once the way is clear the camera
    lifts high and wide over the place and swings slowly down to him while its name is brushed onto the sky. Skippable, and
    never over a story scene, a fight or the training. */
-const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof', 'kitecliffs', 'galepeak']) };
+const VISTA = { want: null, at: 0, ok: new Set(['pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof', 'kitecliffs', 'galepeak', 'shiose', 'kamibi']) };
 function vistaTick() {
   const el = $('vista'); if (el && el.classList.contains('show') && !(MODE === 'cine' && CINE && CINE.vista && CINE.t < CINE.len - 0.9)) el.classList.remove('show');
   const id = VISTA.want; if (!id) return;
@@ -4032,7 +4054,7 @@ function cineCamera(dt) {
     // a new phase: the camera rushes in low on his face as he roars, then hands back
     const B = BOSS, H = headPos(), e = ease(Math.min(1, C.t / 0.9)), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
     const tx = B.x + fw[0] * 7 + fw[1] * 2.4, ty = 1.1, tz = B.z + fw[1] * 7 - fw[0] * 2.4;
-    capt(C.t < 0.2 ? '' : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
+    capt(C.t < 0.2 ? '' : B.kind === 'pdragon' ? (C.ph === 2 ? 'The paper dragon rustles and snaps its jaws. Now it dives twice in a row!' : 'The paper dragon shakes its folds, and ink drips from every crease!') : B.kind === 'eel' ? (C.ph === 2 ? 'The Grey Eel thrashes and bares its teeth. Now it strikes twice!' : 'The Grey Eel churns the water into a spinning whirlpool!') : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
     // Version 42: the turning point into the last phase is a longer shot: after the rush in, the camera circles low round
     // the boss as it powers up, with one held ink beat as its aura bursts alight
     if (C.ph === 3 && !C.v42) { C.v42 = 1; C.len = Math.max(C.len, 4.2); }
@@ -4276,7 +4298,7 @@ function capt(cap) {
 const HP = new THREE.Vector3();
 /* Version 42: the last phase shows. The boss carries an aura in its own colour for the rest of the fight: a slow pulsing
    glow and rising embers (fewer on phones), and Emberfang's scale cracks blaze brighter. */
-const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', gkite: '#d8d4e0', kage: '#8a6aff', kaza: '#cfe8ff' } };
+const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', gkite: '#d8d4e0', eel: '#a8c8d0', pdragon: '#d8d6e0', kage: '#8a6aff', kaza: '#cfe8ff' } };
 function auraTick(dt) {
   const B = BOSS, on = !!(B && B.alive && B.phase === 3 && B.m && AURA.col[B.kind] && !B.hidden);
   if (B && B.kind === 'dragon') VEINS.value += ((on ? 2.6 : 1) - VEINS.value) * Math.min(1, dt * 1.5);
@@ -4465,7 +4487,7 @@ const CMP_ICON = {
   exit: '<path d="M3 3.5l4.5 4.5L3 12.5M8.5 3.5L13 8l-4.5 4.5"/>',
   crystal: '<path d="M8 1.5l4.2 6.5L8 14.5 3.8 8z"/>'
 };
-const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof', kitecliffs: 'Hayate Cliffs', galepeak: 'The Gale Summit' };
+const CMP_NAME = { steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof', kitecliffs: 'Hayate Cliffs', galepeak: 'The Gale Summit', shiose: 'Shiose Cove', seabed: 'The Drowned Shrine', bellhall: 'The Bell Chamber', kamibi: 'Kamibi Market', foxtower: 'The Lantern Tower' };
 function cmpBuild() {
   const tr = $('cmpTrack'); if (!tr) return; CMP.built = true;
   for (let d = 0; d < 360; d += 15) {
@@ -4484,6 +4506,8 @@ function cmpBuild() {
 }
 // the next place the story wants Popo to go, in this area or on the road to another
 function cmpHop(a, b) {
+  if (a === 'foxtower' && b !== 'foxtower') return 'kamibi'; if (a === 'kamibi' && b === 'foxtower') return 'foxtower'; if (a === 'kamibi' && b !== 'kamibi') return 'shiose'; if (b === 'kamibi' || b === 'foxtower') { if (a === 'shiose') return 'kamibi'; b = 'shiose'; }
+  if (a === 'bellhall' && b !== 'bellhall') return 'seabed'; if (a === 'seabed' && b === 'bellhall') return 'bellhall'; if (a === 'seabed' && b !== 'seabed') return 'shiose'; if (a === 'shiose' && (b === 'seabed' || b === 'bellhall')) return 'seabed'; if (a === 'shiose' && b !== 'shiose') return 'kitecliffs'; if (b === 'shiose' || b === 'seabed' || b === 'bellhall') { if (a === 'kitecliffs') return 'shiose'; b = 'kitecliffs'; }
   if (a === 'galepeak' && b !== 'galepeak') return 'kitecliffs'; if (a === 'kitecliffs' && b === 'galepeak') return 'galepeak'; if (a === 'kitecliffs' && b !== 'kitecliffs') return 'sasanami'; if (b === 'kitecliffs' || b === 'galepeak') { if (a === 'sasanami') return 'kitecliffs'; b = 'sasanami'; }
   if (a === 'cloudroof' && b !== 'cloudroof') return 'teahouse'; if (a === 'teahouse' && b === 'cloudroof') return 'cloudroof'; if (a === 'teahouse' && b !== 'teahouse') return 'sasanami'; if (b === 'teahouse' || b === 'cloudroof') { if (a === 'sasanami') return 'teahouse'; b = 'sasanami'; }
   if (a === 'heronlake' && b !== 'heronlake') return 'sasanami'; if (a === 'sasanami' && b === 'heronlake') return 'heronlake'; if (a === 'sasanami' && b !== 'sasanami') return 'village'; if (b === 'sasanami' || b === 'heronlake') { if (a === 'village') return 'sasanami'; b = 'village'; }
@@ -4501,7 +4525,9 @@ function cmpHop(a, b) {
 }
 function cmpGoal() {
   const f = S.flags; let zone, x, z, name;
-  if (f.ch10 && !f.c10boss && f.c9land) { const g = ch10Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  if (f.ch12 && !f.c12boss && f.c11end) { const g = ch12Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch11 && !f.c11boss && f.c10end) { const g = ch11Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch10 && !f.c10boss && f.c9land) { const g = ch10Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch9 && !f.c9land && f.c8boss) { const g = ch9Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch8 && !f.c8boss && f.c7boss) { const g = ch8Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch7 && !f.c7boss && f.ch6boss) { const g = ch7Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
@@ -4666,7 +4692,7 @@ addEventListener('touchstart', () => setMode('touch'), { capture: true, passive:
 const GP = { on: false, prev: [], lx: 0, ly: 0, rx: 0, ry: 0, nav: 0 };
 const GPMAP = { 0: 'j', 1: 'e', 2: 'a', 3: 'd', 4: 'c', 5: 'x', 6: 'h', 7: 'b', 9: 'menu', 13: 'r', 8: 'ctl', 11: 'lock', 12: 'map', 10: 'v', 14: 's', 15: 'w' };
 function overlayNow() {
-  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'end10', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
+  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'end10', 'end11', 'end12', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
   const ch = $('dlgChoices'); if (MODE === 'dialog' && ch && ch.children.length) return ch;
   return null;
 }
@@ -4859,7 +4885,7 @@ $('tutSkip').onclick = e => { e.stopPropagation(); S.flags.tutSkipped = 1; ECALL
 const HN = { key: '', idle: 0, said: 0, glT: 0, tipT: 0, q: [], wT: 0, near: 0 };
 // a tip shows once ever, and only if the player still has not done the thing
 // a Chapter 8 tip that waits in line is dropped if Popo has left its area before its turn comes
-function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' || zn === 'kitecliffs' || zn === 'galepeak' ? () => S.zone === zn : undefined; }
+function zoneTipStill() { const zn = S.zone; return zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' || zn === 'kitecliffs' || zn === 'galepeak' || zn === 'shiose' || zn === 'seabed' || zn === 'bellhall' || zn === 'kamibi' || zn === 'foxtower' ? () => S.zone === zn : undefined; }
 function tipOnce(k, t, delay, still) { if (S.flags['tip_' + k]) return; S.flags['tip_' + k] = 1; HN.q.push({ t, at: T + (delay || 0), still: still || zoneTipStill() }); }
 function whisper(t, who) {
   const e = $('whisper'); if (!e) return;
@@ -5112,7 +5138,7 @@ function toTitle() {
   if (PT.d && MODE !== 'title') ptToTitle();
   try { recapClose(); } catch (e) {}
   TUT.on = false; tutShow(); document.body.classList.remove('tut-look', 'tut-move');
-  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); $('end10').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
+  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); $('end10').classList.remove('show'); $('end11').classList.remove('show'); $('end12').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
   $('tCont').style.display = loadSave() ? '' : 'none'; startLabels();
   try { bgmReset(); } catch (e) {}
   loadZone('village', [0, 5, Math.PI], { silent: true }); playSongSafe('title'); try { ambience('village'); } catch (e) {}
@@ -5120,7 +5146,7 @@ function toTitle() {
 function startGame(cont) {
   wake(); ptBegin(cont); if (PT.d && !cont) ptSet(d => { d.start = d.start || 'new'; }); $('title').classList.remove('show');
   const sv = cont ? loadSave() : null;
-  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
+  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } if (S.flags.c10end && !S.flags.ch11) { startCh11(); return; } if (S.flags.c11end && !S.flags.ch12) { startCh12(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
     recapCard('LAST TIME', lastTimeText);
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
@@ -5616,7 +5642,7 @@ const PREV = {
   ch5: 'Popo-Jijo caught the falling stars and sent Sora home to the sky. Master Jijo came home to Tsukikage at last. But on the night of the Lantern Festival, his shadow did not come with him.',
   ch3: 'On Mount Kumogami, Popo-Jijo broke the Storm Shogun\'s armour and set the Wind Bell ringing. On the wind came Master Jijo\'s voice: "I am closer than you think."'
 };
-function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); c.classList.toggle('ch10', k === 'CHAPTER 10'); }
+function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); c.classList.toggle('ch10', k === 'CHAPTER 10'); c.classList.toggle('ch11', k === 'CHAPTER 11'); c.classList.toggle('ch12', k === 'CHAPTER 12'); }
 function prevShow(t) { const p = $('prev'); if (!p) return; if (t) { p.querySelector('.pt').textContent = t; p.classList.add('show'); } else p.classList.remove('show'); }
 /* ---- Version 39: following the story. The Story Scroll retells every chapter Popo has finished, a "Last time" card
    greets a returning player, a skipped opening keeps its recap, and the compass says what to do next and why ---- */
@@ -6907,12 +6933,12 @@ const VALLEY = {
   falls: [0.47, 0.37], mirror: [0.54, 0.21], moon: [0.5, 0.06],
   fields: [0.31, 0.79], observatory: [0.55, 0.88], skybridge: [0.79, 0.76],
   snowpath: [0.22, 0.56], frostcave: [0.12, 0.68], aurora: [0.05, 0.84],
-  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74], kitecliffs: [0.02, 0.58], galepeak: [0.02, 0.72]
+  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74], kitecliffs: [0.02, 0.58], galepeak: [0.02, 0.72], shiose: [0.2, 0.92], seabed: [0.13, 0.96], bellhall: [0.08, 0.98], kamibi: [0.34, 0.9], foxtower: [0.36, 0.84]
 };
-const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof'], ['sasanami', 'kitecliffs'], ['kitecliffs', 'galepeak']];
+const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof'], ['sasanami', 'kitecliffs'], ['kitecliffs', 'galepeak'], ['kitecliffs', 'shiose'], ['shiose', 'seabed'], ['seabed', 'bellhall'], ['shiose', 'kamibi'], ['kamibi', 'foxtower']];
 function mapKnown(z) {
   const f = S.flags; if ((f.mapR || {})[z]) return true;
-  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush, kitecliffs: f.c10up, galepeak: f.c10race }[z] ? true : false;
+  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush, kitecliffs: f.c10up, galepeak: f.c10race, shiose: f.c11met, seabed: f.c11down, bellhall: f.c11seal, kamibi: f.c12met, foxtower: f.c12seen }[z] ? true : false;
 }
 // the reveal grid for the area Popo is in: 1 m cells over the area's floors, saved with the game
 function mapBounds() {
@@ -8501,7 +8527,7 @@ function step(dt) {
     if (BOAT.on) (BOAT.sled ? updateSled(dt) : updateBoat(dt)); else if (MODE === 'play' || MODE === 'dead') updatePlayer(dt); else animatePopo(dt, 0);
     anchorsTick(dt); starAimTick(); pgTick(dt); gemCueTick(); newMovesTick(dt); mtwTick(dt); mtwNews();
     cleaveTick(dt); fangTick(dt); updateShadowCuts(dt);
-    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); ch10Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
+    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); ch10Tick(dt); ch11Tick(dt); ch12Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
     // the music senses foes too: a taiko heartbeat as Popo-Jijo nears one, the full drums once seen from afar; a flute over a glide
     try { if (typeof musicAlert === 'function') { let k = 0; if (MODE === 'play' && !BOSS) for (const e of ENT.enemies) { if (e.dead || e.passive || e.practice || e.shy) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (e.alert > 0 && d < 30) k = 1; else if (d < 18) k = Math.max(k, Math.min(0.65, (18 - d) / 10)); } musicAlert(k); musicGlide(CLM.st === 'glide'); } } catch (e) {}
     try { if (typeof sfxListener === 'function') { const me = camera.matrixWorld.elements, lp = BOAT.on ? BOAT.pos : P; sfxListener(lp.x, lp.y || 0, lp.z, me[0], me[2], -me[8], -me[10]); waterSet(0, Math.max(30, Math.min(180, lp.y || 0)), 180, S.zone === 'falls' && MODE !== 'title' ? 1 : 0); voiceTick(dt);
@@ -8511,7 +8537,7 @@ function step(dt) {
   } else if (MODE === 'photo') { PH.t += dt; animatePopo(dt, 0); }
   else if (MODE === 'title') { T += 0; animatePopo(dt, 0); }
   { const wd = CINE && CINE.kind === 'art' ? dt * 0.15 : dt * (1 - FOCUS.k * 0.72); updateAnims(dt); v37Tick(dt); updateZaps(wd); updateSkyLanterns(wd); lantTick(dt); updateStorm(dt); dayTick(dt); mapTick(dt); trialTick(dt); if (typeof snfTick === 'function') { snfTick(dt); wetTick(dt); prtTick(); gustTick(dt); chalTick(dt); } stamUI(); ambientFX(wd); FX.update(wd); hitsTick(wd); DUST.update(wd); FIRE.update(wd); SMOKE.update(wd); }
-  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
+  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0) - (C11 ? C11.grey : 0) - (C12 ? C12.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); try { moodApply(dt); } catch (e) {}
   { const pw = ZGR && ZGR.paper ? ZGR.paper * (PHONE ? 0.85 : 1) : 0, pu = grade.uniforms.paper; pu.value += (pw - pu.value) * Math.min(1, dt * 2.5); if (Math.abs(pw - pu.value) < 0.002) pu.value = pw; grade.uniforms.aspect.value = innerWidth / Math.max(1, innerHeight); }
   if (FXLS.t > 0) { FXLS.t -= dt; FXL.intensity = FXLS.i * Math.max(0, FXLS.t / FXLS.len) * (0.85 + Math.random() * 0.3); } else FXL.intensity = 0;
 }
@@ -11036,7 +11062,7 @@ C9CAM.win9 = (C, dt) => {
 C9END.win9 = C => {
   if (C.kiri && C.kiri.parent) C.kiri.parent.remove(C.kiri); if (BOSS && BOSS.m && BOSS.m.parent) BOSS.m.parent.remove(BOSS.m); BOSS = null;
   refreshGates(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); cinema(false); hud();
-  try { bgmReset(); } catch (e) {} try { playSong('cliffs'); } catch (e) {}
+  try { bgmReset(); } catch (e) {} try { playSong('ch9'); } catch (e) {}
   if (C9) { C9.hintT = T; C9.next = 0; }
   setTimeout(() => { if (MODE === 'play') hotSay('Bronze first, Popo! Walk up to a chime and Bark to ring it.'); }, 700);
 };
@@ -11121,7 +11147,7 @@ C9END.land9 = C => {
 function ending9() {
   ptChapter(9); tutHide();
   MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end9').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
-  setTimeout(() => { try { if (MODE === 'end') playSong('cliffs'); } catch (e) {} }, 8500);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch9'); } catch (e) {} }, 8500);
 }
 $('e9Title').onclick = () => { $('end9').classList.remove('show'); toTitle(); };
 $('e9Stay').onclick = () => { wake(); $('end9').classList.remove('show'); loadZone('teahouse', [0, -6, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
@@ -11952,7 +11978,7 @@ C10END.win10 = C => {
 function ending10() {
   ptChapter(10); tutHide(); refreshGates();
   MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end10').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
-  setTimeout(() => { try { if (MODE === 'end') playSong('cliffs'); } catch (e) {} }, 8500);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch10'); } catch (e) {} }, 8500);
 }
 $('e10Title').onclick = () => { $('end10').classList.remove('show'); toTitle(); };
 $('e10Stay').onclick = () => { wake(); $('end10').classList.remove('show'); loadZone('galepeak', [0, -6, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
@@ -12004,6 +12030,1440 @@ function ch10Tick(dt) {
   }
 }
 window.__gC10 = { get C10() { return C10; }, STM, throwStar, c10Fall, gemHit, ch10Goal, startCh10, c10Launch, c10RaceStart, c10Countdown, c10AllLit, gkiteDizzy, gkiteStomp, get BOSS() { return BOSS; } };
+
+/* ===================== Chapter 11: The Sunken Shrine =====================
+   The medallions point out to sea. At Shiose Cove the tide forgot to go out, and the shrine where Isa the old sea turtle sang
+   the tide home each evening is drowned. Hotaru wraps Popo in a bubble of air (Bubble Dive): walk the sea floor, mind your air,
+   bark three grey patches to wake three memory pearls. Tora-Sen comes down to hold one seal stone while Popo holds the other.
+   In the Bell Chamber the Grey Eel lunges from holes in the wall: roll out of the gold line, then Shuriken the glowing fin
+   while its head is stuck. The bell rings, the tide goes out, the shrine rises, and the pearls show the paper fox market. */
+var C11 = null;
+const C11CAM = C7CAM, C11END = C7END;
+const C11MEM = { A: 'Go out, go out, little water, go,', B: 'down past the reef where the deep tides flow,', C: 'and come back home when the lanterns glow.' };
+const EEL_HP = [40, 40, 26, 12];
+const C11BELL_Y = 5.0, C11CLIP = 10.35;
+const C11P0 = new THREE.Vector3(), C11P1 = new THREE.Vector3(), C11PS = [];
+for (let i = 0; i < 24; i++) C11PS.push(new THREE.Vector3());
+const C11PEARL_G = new THREE.SphereGeometry(0.18, 16, 12); C11PEARL_G.__shared = true;
+function c11On() { return !!(S.flags.ch11 && C11); }
+function ch11Build(id) {
+  if (C11 && C11.bub && C11.bub.parent) C11.bub.parent.remove(C11.bub);
+  C11 = null; c11HudSet(false); const f = S.flags; if (!f.ch11) return;
+  if (id !== 'shiose' && id !== 'seabed' && id !== 'bellhall') return;
+  P.softFall = false;
+  C11 = { id, t: 0, under: !!Z.under, air: 1, low: false, vent: null, lastVent: null, kicks: 0, pull: null, patches: [], clams: {}, vents: [], kelp: [], fish: [], tele: [], seals: [], pend: null, pendT: 0, hintT: T, grey: 0, bub: null, tora: null, isle: null, bell: null, ring: 0, peace: null, swirl: null, sealT: -99, diveT: -99 };
+  c11Vents(); c11Kelp(); c11Fish();
+  if (id === 'shiose') {
+    if (Z.c11isle) { C11.isle = Z.c11isle.finish(); ZG.add(C11.isle); if (!f.c11end) C11.isle.position.y = -3.6; }
+    if (f.c11rise && !f.c11end && Z.water) Z.water.y = -0.42;
+  } else if (id === 'seabed') {
+    c11Patches(); c11Seals(); if (f.c11tora && !f.c11boss) c11ToraSetup();
+    if (f.c11pA && f.c11pB && f.c11pC && !f.c11tora) { C11.pend = 'tora'; C11.pendT = 1.2; }
+  } else {
+    C11.bell = MD.makeBell(); C11.bell.position.set(0, C11BELL_Y, 0); ZG.add(C11.bell);
+    if (f.c11boss) { c11BellTint(1); c11BellPeace(); } else setupEel();
+  }
+}
+/* ---------- Bubble Dive: Hotaru's bubble of air, the air meter, bubble vents and the underwater kick ---------- */
+function c11BubTick(dt) {
+  const want = C11.under && MODE !== 'end';
+  if (want && !C11.bub) { C11.bub = MD.makeAirBubble(); P.model.add(C11.bub); }
+  if (!C11.bub) return;
+  C11.bub.visible = want && !P.dead;
+  const u = C11.bub.userData, low = C11.air < 0.3;
+  u.m.uniforms.uT.value = T; u.m.uniforms.uA.value = low ? 0.82 + 0.12 * Math.sin(T * 2.4) : 1;
+  const shr = 0.8 + 0.2 * Math.min(1, C11.air / 0.5); C11.bubS = (C11.bubS || 1) + (shr - (C11.bubS || 1)) * Math.min(1, dt * 2);
+  const s = 1 + Math.sin(T * 2.2) * 0.015; C11.bub.scale.set(s * C11.bubS, C11.bubS / s, s * C11.bubS);
+}
+// underwater a second press of jump, in the air, kicks Popo upward (twice before landing)
+function c11Kick() {
+  if (!C11 || !C11.under || P.y > 4.2 || C11.kicks >= 2) return false;
+  C11.kicks++; P.vy = Math.max(P.vy, 3.4);
+  for (let i = 0; i < (PHONE ? 5 : 9); i++) FX.emit(P.x + (Math.random() - 0.5) * 0.6, P.y + 0.2, P.z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, -0.6 - Math.random(), (Math.random() - 0.5) * 0.6, 0.7, 0.09, '#e8fbff', 0.7);
+  try { SND('splash', { rate: 1.7, v: 0.22 }); } catch (e) {}
+  return true;
+}
+function c11Vents() {
+  for (const [x, z] of (Z.c11vents || [])) {
+    const ring = new THREE.Mesh(C9RING_G, new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.09, z); ring.scale.setScalar(0.92); ring.renderOrder = 3; ZG.add(ring);
+    C11.vents.push({ x, z, ring, ph: Math.random() * 6 });
+  }
+}
+function c11VentTick(dt) {
+  const n = PHONE ? 4 : 8;
+  for (const v of C11.vents) {
+    const on = C11.vent === v;
+    v.ring.material.opacity = (on ? 0.4 : 0.16) + Math.abs(Math.sin(T * 2 + v.ph)) * 0.12;
+    if (Math.random() < dt * n) { const a = Math.random() * 6.283, r = Math.random() * 0.45; FX.emit(v.x + Math.sin(a) * r, 0.15, v.z + Math.cos(a) * r, (Math.random() - 0.5) * 0.2, 1.1 + Math.random() * 0.8, (Math.random() - 0.5) * 0.2, 2.6, 0.07 + Math.random() * 0.07, '#eafcff', 0.75); }
+  }
+}
+function c11AirTick(dt) {
+  if (!C11.under) { C11.air = 1; return; }
+  const f = S.flags, fight = C11.id === 'bellhall' && f.fighting;
+  if (P.dead) { C11.air = 1; C11.low = false; return; }
+  if (MODE === 'play' && !fading && P.falling <= 0) {
+    let v = null; for (const q of C11.vents) if (Math.hypot(P.x - q.x, P.z - q.z) < 1.05 && P.y < 1.4) { v = q; break; }
+    if (v && v !== C11.vent && C11.air < 0.95) { try { SND('splash', { rate: 0.8, v: 0.12 }); } catch (e) {} }
+    C11.vent = v; if (v) C11.lastVent = v;
+    if (v) { C11.air = Math.min(1, C11.air + dt / 1.3); if (C11.air > 0.45) C11.low = false; if (C11.air > 0.3) C11.chimed = false; }
+    else if (C11.id === 'seabed' || fight) C11.air = Math.max(0, C11.air - dt * (C11.id === 'seabed' ? 1 / 42 : 1 / 80) * (f.assist ? 0.6 : 1));
+    if (C11.air < 0.12 && !C11.chimed) { C11.chimed = true; try { SND('chime', { rate: 1.15, v: 0.22 }); } catch (e) {} }
+    if (C11.air < 0.3 && !C11.low) { C11.low = true;
+      toast(f.c11airTip ? 'Air running low! Find a bubble vent.' : 'Air running low! Stand in a bubble vent, a ring of pale stones with bubbles rising, to fill up.'); f.c11airTip = 1; }
+    if (C11.air <= 0) c11OutOfAir();
+  }
+}
+function c11OutOfAir() {
+  const f = S.flags; S.hp = Math.max(0, S.hp - 1); hud(); try { SND('splash', { rate: 0.7, v: 0.3 }); } catch (e) {} rumble('hurt'); flashScreen('rgba(150,215,255,0.18)');
+  C11.air = 1; C11.low = false; C11.chimed = false;
+  if (S.hp <= 0) return die();
+  let v = C11.lastVent || C11.vents[0];
+  if (C11.id === 'bellhall' && f.fighting && (!v || v === C11.vents[0])) v = C11.vents.slice(1).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+  if (v) { airReset(); P.x = v.x; P.z = v.z; P.y = 0; P.vx = P.vz = 0; P.knock = [0, 0]; unstick(); snapCam = true; }
+  P.inv = 1.4; burst(P.x, 0.8, P.z, PHONE ? 12 : 22, '#eafcff', 4, 0.4, 0.6, 1);
+  toast('Out of air! Hotaru tugs Popo back to a bubble vent. Fill up at the vents as you go.');
+}
+function c11HudEl() { let e = $('air11'); if (!e) { e = document.createElement('div'); e.id = 'air11'; e.innerHTML = '<i></i><b><u></u></b>'; document.body.appendChild(e); } return e; }
+function c11Edge(k) { let v = $('air11v'); if (!v) { if (!(k > 0)) return; v = document.createElement('div'); v.id = 'air11v'; document.body.appendChild(v); } v.style.opacity = (Math.max(0, Math.min(1, k)) * 0.7).toFixed(3); }
+function c11HudSet(on) {
+  const e = $('air11'); c11Edge(on && C11 ? (0.3 - C11.air) / 0.3 : 0); if (!on) { if (e) e.classList.remove('show', 'low', 'crit'); return; }
+  const el = c11HudEl(), a = C11 ? C11.air : 1;
+  el.classList.add('show'); el.classList.toggle('low', a < 0.3 && a >= 0.12); el.classList.toggle('crit', a < 0.12);
+  el.querySelector('u').style.width = (a * 100).toFixed(1) + '%';
+}
+function c11HudTick() { c11HudSet(!!(C11 && C11.under && (MODE === 'play' || MODE === 'dialog') && !P.dead && (C11.id === 'seabed' || (C11.id === 'bellhall' && S.flags.fighting) || C11.air < 0.999))); }
+/* ---------- the sea: swaying kelp, little schools of fish, and drifting specks round Popo ---------- */
+function c11Kelp() {
+  const L = (Z.c11kelp || []).slice(0, PHONE ? 7 : 14);
+  L.forEach(([x, z, h], i) => { const m = MD.makeKelp(h, ['#4a7a3a', '#3a7a4a', '#5a8a3a'][i % 3]); m.position.set(x, 0, z); m.rotation.y = i * 1.7; ZG.add(m); C11.kelp.push({ m, ph: Math.random() * 6 }); });
+}
+function c11KelpTick(dt) {
+  for (const k of C11.kelp) { const s = k.m.userData.segs; for (let i = 0; i < s.length; i++) { s[i].rotation.z = Math.sin(T * 1.1 + k.ph + i * 0.55) * 0.1; s[i].rotation.x = Math.sin(T * 0.8 + k.ph * 1.3 + i * 0.4) * 0.07; } }
+}
+function c11Fish() {
+  const C = [['#ffb84a', '#fff2d8'], ['#6ac8e8', '#e8fbff'], ['#e86a7a', '#ffe6e8'], ['#f0d860', '#ffffff']];
+  (Z.c11fish || []).forEach(([cx, cz, r, y], j) => {
+    const g = new THREE.Group(); g.position.set(cx, y, cz); ZG.add(g); const n = PHONE ? 5 : 9, list = [];
+    for (let i = 0; i < n; i++) { const c = C[(i + j) % C.length], m = MD.makeFish(c[0], c[1]), a = i / n * 6.283 + Math.random() * 0.3, rr = r * (0.85 + Math.random() * 0.3), dy = (Math.random() - 0.5) * 0.8;
+      m.position.set(Math.sin(a) * rr, dy, Math.cos(a) * rr); m.rotation.y = a + Math.PI / 2; m.scale.setScalar(0.9 + Math.random() * 0.5); g.add(m); list.push({ m, dy, ph: Math.random() * 6 }); }
+    C11.fish.push({ g, list, sp: 0.25 + Math.random() * 0.15 });
+  });
+}
+function c11FishTick(dt) {
+  for (const s of C11.fish) { s.g.rotation.y += dt * s.sp; for (const q of s.list) { q.m.position.y = q.dy + Math.sin(T * 1.4 + q.ph) * 0.12; q.m.rotation.z = Math.sin(T * 9 + q.ph) * 0.12; } }
+}
+function c11Motes(dt) {
+  if (!C11.under || Math.random() > dt * (PHONE ? 5 : 10)) return;
+  const a = Math.random() * 6.283, r = 1.5 + Math.random() * 6;
+  FX.emit(P.x + Math.sin(a) * r, 0.3 + Math.random() * 3, P.z + Math.cos(a) * r, (Math.random() - 0.5) * 0.15, 0.12 + Math.random() * 0.2, (Math.random() - 0.5) * 0.15, 3.4, 0.05, '#dff8ff', 0.45);
+}
+/* ---------- the three grey patches on the sea floor, each beside a clam holding a memory pearl ---------- */
+function c11Patches() {
+  for (const p of (Z.c11patch || [])) {
+    const done = !!S.flags['c11p' + p.k], post = MD.makeQuietPost(); post.position.set(p.x, 0, p.z); ZG.add(post); Z.solids.push({ t: 'c', x: p.x, z: p.z, r: 0.4, h: 2.2 });
+    const Q = { k: p.k, x: p.x, z: p.z, post, done, col: null, disc: null };
+    if (done) c8PostLit(post, false);
+    else {
+      const col = new THREE.Mesh(C8COL_G, new THREE.MeshBasicMaterial({ color: '#c8c6d0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })); col.position.set(p.x, 3.4, p.z); col.renderOrder = 5; ZG.add(col);
+      const disc = new THREE.Mesh(C8DISC_G, new THREE.MeshBasicMaterial({ color: '#6e6c78', transparent: true, opacity: 0.38, depthWrite: false, fog: false })); disc.rotation.x = -Math.PI / 2; disc.position.set(p.x, 0.06, p.z); disc.renderOrder = 2; ZG.add(disc);
+      Q.col = col; Q.disc = disc;
+    }
+    C11.patches.push(Q);
+    const cp = (Z.c11clams || {})[p.k]; if (cp) { const m = MD.makeClam(); m.position.set(cp[0], 0, cp[1]); m.rotation.y = Math.atan2(p.x - cp[0], p.z - cp[1]) + Math.PI; ZG.add(m); Z.solids.push({ t: 'c', x: cp[0], z: cp[1], r: 0.5, h: 0.5 });
+      C11.clams[p.k] = m; if (done) c11ClamSet(m, 1); }
+  }
+}
+function c11ClamSet(m, k) { const u = m.userData; u.top.rotation.x = -0.95 * k; u.pearl.position.y = 0.32 + 0.3 * k; u.pm.emissiveIntensity = 0.85 * k; u.halo.material.opacity = 0.5 * k; }
+function c11ClamTick(dt) { for (const k in C11.clams) { const u = C11.clams[k].userData; if (u.pm.emissiveIntensity > 0.8) { u.pearl.position.y = 0.62 + Math.sin(T * 2 + k.charCodeAt(0)) * 0.04; u.halo.material.opacity = 0.42 + Math.sin(T * 3) * 0.06; } } }
+function c11PatchTick(dt) {
+  let inside = null;
+  for (const q of C11.patches) {
+    if (q.done || !q.col) continue;
+    q.col.material.opacity = 0.13 + Math.sin(T * 1.3 + q.x) * 0.04; q.col.rotation.y += dt * 0.1;
+    if (Math.random() < dt * (PHONE ? 6 : 12)) { const a = Math.random() * 6.283, r = Math.random() * 3; FX.emit(q.x + Math.sin(a) * r, 0.2, q.z + Math.cos(a) * r, 0, 0.3 + Math.random() * 0.25, 0, 2.6, 0.16, '#a8a6b0', 0.6); }
+    if (Math.hypot(P.x - q.x, P.z - q.z) < 3.2) inside = q;
+  }
+  if (inside && MODE === 'play') tipOnce('c11grey', 'A grey patch on the sea floor! Stand by the grey post and Bark with ' + actText('w') + ' to wake the memory pearl in the clam.', 0, () => S.zone === 'seabed' && C11 && C11.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 6));
+}
+function c11GreyTick(dt) {
+  const f = S.flags; let tgt = 0;
+  if (C11.id === 'seabed' && !(f.c11pA && f.c11pB && f.c11pC)) {
+    const left = C11.patches.filter(q => !q.done); tgt = 0.2 * left.length / 3;
+    for (const q of left) tgt += clamp(1 - (Math.hypot(P.x - q.x, P.z - q.z) - 2.6) / 3.5, 0, 1) * 0.4;
+  } else if (C11.id === 'bellhall' && !f.c11boss) tgt = 0.2;
+  else if (C11.id === 'shiose' && !f.c11rise) tgt = 0.1;
+  C11.grey += (Math.min(0.65, tgt) - C11.grey) * Math.min(1, dt * 1.6);
+}
+function c11Bark() {
+  if (!c11On() || MODE !== 'play' || C11.id !== 'seabed') return;
+  let best = null, bd = 3.6;
+  for (const q of C11.patches) if (!q.done) { const d = Math.hypot(P.x - q.x, P.z - q.z); if (d < bd) { bd = d; best = q; } }
+  if (!best) { if (C11.patches.some(q => !q.done && Math.hypot(P.x - q.x, P.z - q.z) < 7)) toast('Closer! Bark right next to the grey post.'); return; }
+  if (best.k === 'B' || best.k === 'C') {
+    const w = ENT.enemies.filter(e => !e.dead && e.kind === 'wisp' && Math.min(Math.hypot(e.x - best.x, e.z - best.z), Math.hypot(e.x - P.x, e.z - P.z)) < 7);
+    if (w.length) { toast('The wisps are swallowing your bark! Chase them off first.'); for (const e of w) e.alert = Math.max(e.alert || 0, 4); return; }
+  }
+  c11Restore(best);
+}
+function c11Restore(q) {
+  const f = S.flags; q.done = true; f['c11p' + q.k] = 1; save();
+  c8PostLit(q.post, true);
+  const x = q.x, z = q.z;
+  SND('reveal'); try { SND('chime', { rate: q.k === 'A' ? 0.8 : q.k === 'B' ? 1 : 1.2 }); } catch (e) {} HIT('stun', 0.6, 1.4, 'blip'); rumble('perfect'); punch(3, 0.008, 0.25); excite(0.8, 1.6);
+  for (let i = 0; i < 3; i++) burst(x, 1.6, z, PHONE ? 8 : 14, ['#eafcff', '#bff4ff', '#ffe6b0'][i], 5, 0.4, 0.9, 1);
+  sparks(x, 1.5, z, PHONE ? 24 : 40, '#eafcff', 7); fxLight(x, 2, z, '#bff4ff', 70, 1.1); flashScreen('rgba(200,240,255,0.25)');
+  const col = q.col, disc = q.disc; q.col = q.disc = null;
+  ANIMS.push({ t: 0, d: 1.4, f: k => { if (col) { col.material.opacity = 0.16 * (1 - k); col.scale.set(1 + k * 0.6, 1, 1 + k * 0.6); } if (disc) disc.material.opacity = 0.38 * (1 - k);
+    if (k >= 1) for (const o of [col, disc]) if (o && o.parent) { o.parent.remove(o); o.material.dispose(); } } });
+  const cm = C11.clams[q.k]; if (cm) setTimeout(() => { if (!C11 || C11.clams[q.k] !== cm) return; try { SND('reveal', { rate: 1.3 }); } catch (e) {}
+    ANIMS.push({ t: 0, d: 1.4, f: k => c11ClamSet(cm, ease(k)) }); const p = cm.position; burst(p.x, 0.6, p.z, PHONE ? 10 : 18, '#f2ecff', 3, 0.3, 0.6, 1); }, 500);
+  try { ptSet(d => { d.c11 = d.c11 || {}; d.c11['p' + q.k] = Math.round(T); }); } catch (e) {}
+  const left = C11.patches.filter(p => !p.done).length;
+  setTimeout(() => { if (C11 && C11.id === 'seabed') toast('A memory pearl wakes, and one line of an old song comes back: "' + C11MEM[q.k] + '"'); }, 1300);
+  if (!left) { C11.pend = 'tora'; C11.pendT = 4.2; }
+  else setTimeout(() => { if (C11 && MODE === 'play') hotSay(left === 2 ? 'That sounds like a line of Isa\'s tide song! Two more pearls, Popo.' : 'Only one grey patch left!'); }, 4200);
+}
+/* ---------- the seal stones: the inner hall opens only while both are pressed at once ---------- */
+function c11Seals() {
+  for (const s of (Z.c11seals || [])) { const m = MD.makeSealStone(); m.position.set(s.x, 0, s.z); ZG.add(m); C11.seals.push({ k: s.k, x: s.x, z: s.z, m, g: 0 }); }
+}
+function c11SealTick(dt) {
+  if (!C11.seals.length) return; const f = S.flags;
+  const onR = MODE === 'play' && !P.dead && P.y < 0.5, sR = C11.seals.find(s => s.k === 'R'), sL = C11.seals.find(s => s.k === 'L');
+  for (const s of C11.seals) {
+    const me = onR && Math.hypot(P.x - s.x, P.z - s.z) < 0.95;
+    const lit = f.c11seal || (s.k === 'L' && f.c11tora) || (s.k === 'R' && f.c11tora && me) ? 1 : 0;
+    s.g += (lit - s.g) * Math.min(1, dt * 4); const u = s.m.userData; u.gm.emissive.setRGB(0.35 * s.g, 0.95 * s.g, 0.75 * s.g); u.halo.material.opacity = s.g * (0.4 + Math.sin(T * 3) * 0.06);
+    if (me && !f.c11tora && !f.c11seal && T - C11.sealT > 8) { C11.sealT = T; toast((f.c11pA && f.c11pB && f.c11pC) ? 'Nothing happens. Both stones have to be pressed at once.' : 'A seal stone. Both stones must be pressed at once, and one pup cannot stand on two. Wake the memory pearls first.'); }
+  }
+  if (!f.c11seal && f.c11tora && MODE === 'play' && sR && onR && Math.hypot(P.x - sR.x, P.z - sR.z) < 0.95) c11SealOpen();
+}
+function c11SealOpen() {
+  const f = S.flags; f.c11seal = 1; save(); refreshGates();
+  SND('reveal'); try { SND('gate'); } catch (e) {} HIT('stun', 0.6, 1, 'blip'); rumble('perfect'); excite(0.9, 1.6); flashScreen('rgba(160,255,220,0.22)');
+  for (const s of C11.seals) sparks(s.x, 0.4, s.z, PHONE ? 14 : 24, '#bfffe8', 5);
+  burst(0, 1.4, 14.4, PHONE ? 14 : 26, '#bfffe8', 5, 0.4, 0.8, 1);
+  try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.seal = Math.round(T); }); } catch (e) {}
+  setTimeout(() => say([['Tora-Sen', 'There. Go on. I\'ll keep this door open.'], ['Tora-Sen', '...And don\'t get eaten.']],
+    () => setTimeout(() => { if (MODE === 'play') hotSay('The door\'s open! The bell chamber must be down there.'); }, 500)), 900);
+}
+function c11ToraSetup() {
+  if (C11.tora) return; const sL = (Z.c11seals || []).find(s => s.k === 'L'); if (!sL) return;
+  const m = MD.makeTora(), b = MD.makeAirBubble(); b.scale.setScalar(0.85); m.add(b); m.position.set(sL.x, 0.14, sL.z); ZG.add(m);
+  Z.solids.push({ t: 'c', x: sL.x, z: sL.z, r: 0.35, h: 1.4, tora: 1 });
+  C11.tora = { m, b, x: sL.x, z: sL.z, y: 0.14, yaw: Math.PI * 0.5 };
+}
+function c11ToraPlace(dt) {
+  const R = C11.tora; if (!R) return;
+  const want = Math.hypot(P.x - R.x, P.z - R.z) < 10 ? Math.atan2(P.x - R.x, P.z - R.z) : R.yaw; R.yaw += angDiff(R.yaw, want) * Math.min(1, dt * 3);
+  R.m.position.set(R.x, R.y, R.z); R.m.rotation.y = R.yaw;
+  const u = R.b.userData; u.m.uniforms.uT.value = T;
+}
+/* ---------- talking at the cove ---------- */
+function talk11(n) {
+  const f = S.flags; if (!f.ch11) return false;
+  if (n.id === 'isa') {
+    if (f.c11end) return say([['Isa', 'Go out, go out, little water, go... I will never forget it again. Thank you, Popo-Jijo.'], ['Isa', 'Every evening now the tide goes out right on time, and comes back home when the lanterns glow.']]), true;
+    if (f.c11bub) return say([['Isa', 'The shrine path starts at the round end of the pier. Bring back the memory pearls, little one, and perhaps the song will come back to me too.']]), true;
+    return say([['Isa', 'Oh... hello, little one. I am Isa. Every evening, for longer than anyone can remember, I sang the tide home from the shrine out there.'],
+      ['Isa', 'Last night a grey quiet drifted over the sea, and this morning the song was gone. I cannot find one word of it. So the tide does not know to go out.'],
+      ['Isa', 'And the shrine is under the water now. Its three memory pearls must have gone to sleep too.'],
+      ['Hotaru', 'Popo! I can wrap you in a bubble of air, and then you can walk right down to the shrine!']],
+    () => { f.c11bub = 1; save(); banner('New move', 'BUBBLE DIVE'); SND('reveal'); excite(0.9, 1.6); try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.bub = Math.round(T); }); } catch (e) {}
+      setTimeout(() => { if (MODE === 'play') toast('Bubble Dive: walk into the dive ring at the round end of the pier. Underwater, your air runs down: stand in a bubble vent to fill up. Press jump again in the air to kick higher.'); }, 700); }), true;
+  }
+  if (n.id === 'ama') return say([f.c11end ? ['Ama', 'The tide went out right on time! My boat is back on the sand where it belongs. You are a strange little fish, Popo-Jijo.'] : f.c11boss ? ['Ama', 'Did you hear that bell? The whole sea hummed. My whiskers are still tingling.'] : ['Ama', 'The tide sat up all night, like it was waiting for something. My boat has not moved since yesterday.']]), true;
+  return false;
+}
+/* ---------- the opening: gliding down to Shiose Cove ---------- */
+function startCh11() {
+  $('end10').classList.remove('show'); const f = S.flags; f.ch11 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('shiose', [-12.2, -18.6, 0.6], { quiet: true }); P.yaw = 0.6; hotReset();
+  chCardSet('CHAPTER 11', 'THE SUNKEN SHRINE', '沈んだ社');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch11intro', len: 20, pre: 4.6, prev: PREV.ch11 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C11CAM.ch11intro = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.wk = MD.makeWingKite(); P.model.add(C.wk); P.yaw = 0.6; P.model.rotation.y = 0.6; }
+  const g = clamp((t - 0.4) / 4.4, 0, 1), ge = ease(g);
+  const gx = lerp(-13.4, -12.2, ge), gz = lerp(-26.2, -18.6, ge), gy = g < 1 ? 8.6 * (1 - ge) + Math.sin(t * 2) * 0.08 * (1 - g) : 0;
+  if (t < 5.2) { P.x = gx; P.z = gz; P.model.position.set(gx, gy, gz); }
+  if (g >= 1 && C.wk) { P.model.remove(C.wk); C.wk = null; try { SND('land', { v: 0.5 }); } catch (e) {} burst(P.x, 0.1, P.z, PHONE ? 8 : 14, '#e6d4a6', 2, 0.3, 0.4, 1); P.model.position.set(P.x, 0, P.z); }
+  const isa = ENT.npcs.find(q => q.id === 'isa');
+  P.yaw += angDiff(P.yaw, t > 15 ? Math.atan2(0 - P.x, 10 - P.z) : t > 10 && isa ? Math.atan2(isa.x - P.x, isa.z - P.z) : 0.6) * Math.min(1, dt * 2.5); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(-14.2, -13.6, k), lerp(1.3, 1.5, k), lerp(-12.4, -13.6, k)); camera.lookAt(P.model.position.x, P.model.position.y + 0.8, P.model.position.z); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 10) { k = ease((t - 5) / 5); c6Shot([2.2, 1.4, -12.2], [3.2, 1.3, -11.4], [10, 0.2, -3.2], k); fovOvr = 46 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 15) { k = ease((t - 10) / 5); c6Shot([2.6, 1.1, -14.6], [3.1, 1.0, -14.0], [5.6, 0.7, -11.4], k); fovOvr = 42 + pt * 10; C.focus = isa ? isa.m.position : null; C.ap = 0.006; }
+  else { k = ease((t - 15) / 5); c6Shot([-10.6, 1.25, -15.4], [-10.9, 1.15, -15.9], [-12.2, 0.75, -18.6], k); fovOvr = 46 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z + 0.5];
+  if (t > 14.6 && !C.card) { C.card = true; $('chCard').classList.add('show'); }
+  if (t > 19.2 && C.card) $('chCard').classList.remove('show');
+  capt(t < 0.4 ? '' : t < 5 ? 'Following the pull of the medallion, Popo-Jijo glided down from Hayate Cliffs to Shiose Cove, a fishing village by the sea.' : t < 10 ? 'But the tide stones say the sea should have gone out hours ago. It just sits there, high and still.'
+    : t < 15 ? 'On the sand, a very old sea turtle stares out at the water, trying hard to remember something.' : 'HOTARU: The grey has been here too, Popo. Let\'s go and talk to that turtle.');
+};
+C11END.ch11intro = C => { if (C.wk && C.wk.parent) C.wk.parent.remove(C.wk); P.model.position.set(P.x, 0, P.z); $('chCard').classList.remove('show'); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); HOT.snap = false; hud(); S.flags.c11met = 1; save();
+  setTimeout(() => { if (MODE === 'play') hotSay('The old sea turtle is down by the tide stones. Let\'s say hello!'); }, 700); };
+/* ---------- arriving on the sea floor ---------- */
+function c11Arrive() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'c11in', len: 12.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C11CAM.c11in = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.x = P.x; C.z = P.z; try { SND('splash', { rate: 0.6, v: 0.5 }); } catch (e) {} }
+  const d = clamp(t / 4.4, 0, 1), y = 5.4 * (1 - ease(d));
+  P.model.position.set(C.x, y, C.z); P.model.rotation.y = P.yaw;
+  if (d < 1 && Math.random() < 0.6) FX.emit(C.x + (Math.random() - 0.5) * 0.8, y + 0.4, C.z + (Math.random() - 0.5) * 0.8, 0, 1.2, 0, 1.4, 0.07, '#eafcff', 0.7);
+  if (d >= 1 && !C.land) { C.land = true; burst(C.x, 0.1, C.z, PHONE ? 10 : 18, '#d8c8a4', 2, 0.3, 0.5, 1); }
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); camera.position.set(C.x + 2.6, lerp(0.7, 1.1, k), C.z + 3.6); camera.lookAt(C.x, y + 0.7, C.z); fovOvr = 52 + pt * 8; C.focus = P.model.position; C.ap = 0.004; }
+  else if (t < 8.6) { k = ease((t - 4.6) / 4); c6Shot([0.6, 2.0, -16.6], [0.3, 2.6, -14.4], [0, 1.4, 8], k); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 8.6) / 4); c6Shot([C.x + 2.2, 1.7, C.z + 2.8], [C.x + 1.8, 1.5, C.z + 2.3], [C.x - 0.4, 0.8, C.z - 1], k); fovOvr = 46 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  C.hotAt = [C.x - 0.7, y + 1.9, C.z + 0.5];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'Wrapped in Hotaru\'s bubble of air, Popo-Jijo sinks down, down, down to the sea floor.' : t < 8.6 ? 'The Shiose Shrine sleeps under the tide: its lanterns dark, its pearls asleep, its great bell silent.'
+    : 'HOTARU: Your air runs down while we\'re under here. Stand in a bubble vent to fill up! And look, a grey patch by the stone lanterns.');
+};
+C11END.c11in = C => { P.model.position.set(P.x, 0, P.z); S.flags.c11down = 1; save(); MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('Underwater: your air meter is at the top of the screen. Bubble vents fill it up. Press jump again in the air to kick higher.'); }, 900); };
+/* ---------- Tora-Sen comes down to hold the other stone ---------- */
+function c11ToraCome() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'tora11', len: 22 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C11CAM.tora11 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, sL = Z.c11seals[0];
+  if (!C.setup) { C.setup = true; airReset(); P.x = 1.2; P.z = 7.6; P.y = 0; P.model.position.set(P.x, 0, P.z);
+    C.tm = MD.makeTora(); C.tb = MD.makeAirBubble(); C.tb.scale.setScalar(0.85); C.tm.add(C.tb); ZG.add(C.tm); C.tm.position.set(sL.x, 7, sL.z); }
+  const d = clamp((t - 1.2) / 3.6, 0, 1), ty = 0.14 + 6.86 * Math.pow(1 - d, 2);
+  C.tm.position.set(sL.x, ty, sL.z); C.tb.userData.m.uniforms.uT.value = T;
+  if (d < 1 && Math.random() < 0.5) FX.emit(sL.x + (Math.random() - 0.5) * 0.7, ty + 0.4, sL.z + (Math.random() - 0.5) * 0.7, 0, 1.2, 0, 1.4, 0.07, '#eafcff', 0.7);
+  if (d >= 1 && !C.land) { C.land = true; burst(sL.x, 0.2, sL.z, PHONE ? 10 : 18, '#bfffe8', 3, 0.3, 0.5, 1); try { SND('reveal', { rate: 1.4 }); } catch (e) {} }
+  if (C.land && C11) { const s = C11.seals.find(q => q.k === 'L'); if (s) { s.g = Math.min(1, s.g + dt * 2); s.m.userData.gm.emissive.setRGB(0.35 * s.g, 0.95 * s.g, 0.75 * s.g); s.m.userData.halo.material.opacity = 0.4 * s.g; } }
+  C.tm.rotation.y = Math.atan2(P.x - sL.x, P.z - sL.z);
+  P.yaw += angDiff(P.yaw, t > 17.5 ? Math.atan2(2.8 - P.x, 11.2 - P.z) : Math.atan2(sL.x - P.x, sL.z - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 3.6) { k = ease(t / 3.6); camera.position.set(lerp(2.8, 2.4, k), lerp(0.9, 1.0, k), lerp(4.4, 4.8, k)); camera.lookAt(sL.x, lerp(7, 4, k), sL.z); fovOvr = 54 + pt * 8; C.focus = null; C.ap = 0.002; }
+  else if (t < 8.6) { k = ease((t - 3.6) / 5); c6Shot([0.2, 1.3, 8.2], [-0.4, 1.2, 8.8], [sL.x, 0.9, sL.z], k); fovOvr = 44 + pt * 10; C.focus = C.tm.position; C.ap = 0.006; }
+  else if (t < 17.6) { k = ease((t - 8.6) / 9); c6Shot([3.4 + pt * 0.8, 1.4, 12.6 + pt * 0.8], [3.0 + pt * 0.8, 1.3, 12.2 + pt * 0.8], [-0.8, 0.8, 9.4], k); fovOvr = 44 + pt * 10; C.focus = C.tm.position; C.ap = 0.005; }
+  else { k = ease((t - 17.6) / 4.4); c6Shot([4.4, 1.4, 6.6], [4.0, 1.3, 7.2], [2.4, 0.4, 10.4], k); fovOvr = 46 + pt * 10; C.focus = null; C.ap = 0.003; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z - 0.4];
+  capt(t < 0.3 ? '' : t < 3.6 ? 'As the third pearl wakes, a second bubble comes drifting down from the surface.' : t < 8.6 ? 'TORA-SEN: You again. Of course it\'s you again.'
+    : t < 13 ? 'TORA-SEN: I found Sen\'s scrolls in a ruined shrine on the Lantern Road. Half a medallion and no teacher, so I learned every move from those scrolls.'
+      : t < 17.6 ? 'TORA-SEN: The scrolls say this shrine\'s bell remembers the tide. But this door needs two paws on two stones. I\'ll hold this side.' : 'HOTARU: Was that... teamwork? Quick, Popo, the other stone!');
+};
+C11END.tora11 = C => {
+  if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); S.flags.c11tora = 1; save(); try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.tora = Math.round(T); }); } catch (e) {}
+  if (C11) c11ToraSetup(); P.model.position.set(P.x, 0, P.z);
+  MODE = 'play'; $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); cinema(false); hud();
+  setTimeout(() => { if (MODE === 'play') hotSay('Step on the right seal stone, Popo!'); }, 600);
+};
+/* ---------- telegraphs: a gold line where the eel will lunge, a pale ring for the whirlpool ---------- */
+function tele11Line(ax, az, bx, bz, w, t, onEnd) {
+  const m = new THREE.Mesh(TLINE8_G, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.w = w; m.frustumCulled = false; m.renderOrder = 3; ZG.add(m); LA.set(ax, 0.07, az); LB.set(bx, 0.07, bz); tele8LineSet(m, LA, LB);
+  const q = { ax, az, bx, bz, w, T: t, t: 0, m, onEnd }; C11.tele.push(q); return q;
+}
+function tele11Kill(q) { if (!q || q.dead) return; q.dead = true; if (q.m) lineKill(q.m); }
+function tele11Clear() { if (!C11) return; C11.tele.forEach(tele11Kill); C11.tele = []; }
+function tele11Tick(dt) {
+  if (!C11.tele.length) return; const w = MODE === 'play' ? dt : 0;
+  for (const q of C11.tele) { if (q.dead) continue; q.t += w; const k = Math.min(1, q.t / q.T);
+    if (q.m) q.m.material.opacity = 0.25 + k * 0.45 + 0.2 * Math.abs(Math.sin(q.t * 16));
+    if (q.t >= q.T) { tele11Kill(q); if (q.onEnd) q.onEnd(q); } }
+  C11.tele = C11.tele.filter(q => !q.dead);
+}
+/* ---------- the Grey Eel: one long body that follows the path its head swam ---------- */
+function eelAt(tr, s, out) {
+  for (let i = 0; i < tr.length - 1; i++) { const a = tr[i], b = tr[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (s <= L || i === tr.length - 2) { const k = L > 1e-4 ? s / L : 0; return out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); } s -= L; }
+  const a = tr[0]; return out.set(a[0], a[1], a[2]);
+}
+function eelHeadTo(E, x, y, z) {
+  const tr = E.tr; if (!tr.length) { tr.push([x, y, z], [x, y, z - 0.01]); return; }
+  const h = tr[0]; h[0] = x; h[1] = y; h[2] = z;
+  if (tr.length < 2) { tr.push([x, y, z - 0.01]); return; }
+  const a = tr[1]; if (Math.hypot(x - a[0], y - a[1], z - a[2]) > 0.2) tr.splice(1, 0, [x, y, z]);
+  let L = 0; for (let i = 0; i < tr.length - 1; i++) { L += Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1], tr[i + 1][2] - tr[i][2]); if (L > 24) { tr.length = i + 2; break; } }
+}
+// pull the head back along its own path, like an eel backing into its hole
+function eelBack(E, d) {
+  const tr = E.tr;
+  while (d > 0 && tr.length > 2) { const a = tr[0], b = tr[1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (L <= d) { d -= L; tr.shift(); } else { const k = d / L; a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; d = 0; } }
+}
+// the eel wrapped round the great bell, head on top
+function eelCoilTrail() {
+  const tr = []; for (let i = 0; i <= 34; i++) { const a = 4.9 - i * 0.16, y = C11BELL_Y + 0.3 + a * 0.42, r = 1.78 - a * 0.06; tr.push([Math.sin(a) * r, y, Math.cos(a) * r]); }
+  return tr;
+}
+function eelPlace(E, dt) {
+  const u = E.m.userData, tr = E.tr, N = u.segs.length, clip = E.clip !== false && S.zone === 'bellhall', kk = Math.min(1, dt * 8);
+  const hx = tr[0][0], hy = tr[0][1], hz = tr[0][2];
+  eelAt(tr, 0.45, C11P0); let fx = hx - C11P0.x, fy = hy - C11P0.y, fz = hz - C11P0.z;
+  if (E.face) { fx = E.face[0]; fz = E.face[1]; fy = 0; }
+  const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  if (E.pitch) { const c = Math.cos(E.pitch), s = Math.sin(E.pitch), hl = Math.hypot(fx, fz) || 1; fx = fx / hl * c; fz = fz / hl * c; fy = -s; }
+  const head = u.head; head.position.set(hx, hy, hz); C11P1.set(hx + fx, hy + fy, hz + fz); head.lookAt(C11P1);
+  if (E.spin) head.rotateZ(Math.sin(T * 4) * 0.3);
+  head.visible = !E.hidden && (!clip || Math.hypot(hx, hz) < C11CLIP);
+  const wig = E.wig == null ? 0.1 : E.wig, ph = T * 6;
+  for (let i = 0; i < N; i++) eelAt(tr, 0.55 + i * 0.42, C11PS[i]);
+  for (let i = 0; i < N; i++) { const p = C11PS[i], q = i ? C11PS[i - 1] : head.position; const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz);
+    if (l > 1e-4) { const w = Math.sin((0.55 + i * 0.42) * 2.0 - ph) * wig * Math.min(1, i / 3); p.x += dz / l * w; p.z -= dx / l * w; } }
+  for (let i = 0; i < N; i++) { const sg = u.segs[i].g, p = C11PS[i], q = i ? C11PS[i - 1] : head.position; sg.position.copy(p); if (p.distanceToSquared(q) > 1e-6) sg.lookAt(q);
+    sg.visible = !E.hidden && (!clip || Math.hypot(p.x, p.z) < C11CLIP); }
+  for (let i = 0; i < u.fins.length; i++) u.fins[i].rotation.z = Math.sin(T * 5 - i * 0.6) * 0.15;
+  const g2 = u.segs[2]; u.gem.position.copy(g2.g.position); u.gem.quaternion.copy(g2.g.quaternion); u.gem.translateY(g2.r * 0.7); u.gem.visible = g2.g.visible;
+  u.shadow.position.set(hx, 0.03 - 0, hz); u.shadow.visible = head.visible && hy < 3;
+  const ek = E.eyeK == null ? 1 : E.eyeK; for (const e of u.eyes) { e.scale.y = lerp(e.scale.y, ek, kk); e.rotation.z = E.spin ? T * 9 : lerp(e.rotation.z, 0, kk); }
+  u.eyeHalo.material.opacity = 0.2 * ek * (E.calm ? 0 : 1);
+  u.jaw.rotation.x = lerp(u.jaw.rotation.x, (E.jawK || 0) * 0.55, kk);
+  const gl = E.glow || 0; u.gemM.emissive.setRGB(1 * gl, 0.78 * gl, 0.35 * gl); u.gemHalo.material.opacity = gl * (0.55 + 0.25 * Math.sin(T * 10));
+  const fla = (E.flash || 0) > 0; if (fla !== !!E.wasFlash) { u.mats.forEach(m => { if (m !== u.gemM && m.emissive) m.emissive.set(fla ? '#ffe0a0' : '#000000'); }); E.wasFlash = fla; }
+}
+function eelTint(m, k) {
+  const u = m.userData;
+  u.skin.color.set('#8e8c96').lerp(new THREE.Color('#2f7f98'), k); u.belly.color.set('#c4c2ca').lerp(new THREE.Color('#f0e4c4'), k);
+  u.finM.color.set('#b4b2bc').lerp(new THREE.Color('#ecb848'), k); u.gemM.color.set('#b4b2bc').lerp(new THREE.Color('#ffc85a'), k); u.ink.color.set('#4a4852').lerp(new THREE.Color('#183a52'), k);
+}
+function c11BellTint(k) { if (!C11 || !C11.bell) return; const u = C11.bell.userData; u.bm.color.set('#8a8a86').lerp(new THREE.Color('#c08a48'), k); u.bm2.color.set('#6e6e6a').lerp(new THREE.Color('#8a5a2a'), k); }
+function c11BellTick(dt) {
+  if (!C11.bell) return; const u = C11.bell.userData;
+  C11.ring = Math.max(0, C11.ring - dt * 0.5); u.tongue.rotation.z = Math.sin(T * 5) * 0.35 * C11.ring; C11.bell.rotation.z = Math.sin(T * 5 + 0.6) * 0.03 * C11.ring;
+  const E = C11.peace; if (E) { E.tr[0][1] = eelCoilTrail()[0][1] + Math.sin(T * 0.8) * 0.05; eelPlace(E, dt); }
+}
+function c11BellPeace() {
+  const m = MD.makeEel(); eelTint(m, 1); ZG.add(m);
+  C11.peace = { m, tr: eelCoilTrail(), eyeK: 0.35, wig: 0.03, clip: false, calm: true, glow: 0 };
+  eelPlace(C11.peace, 1);
+}
+function c11Bell(n) { if (!C11) return; C11.ring = 1; try { SND('bigBell'); } catch (e) { try { SND('windBell', { rate: 0.5 }); } catch (e2) {} } shake(0.25, 0.6); rumble('heavy'); fxLight(0, 4.2, 0, '#ffd8a0', 60, 1.2); }
+function setupEel() {
+  const m = MD.makeEel(); ZG.add(m);
+  BOSS = { kind: 'eel', m, x: 0, z: 0, y: C11BELL_Y + 2.4, yaw: 0, hp: EEL_HP[0], max: EEL_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 2, hintT: 0, flash: 0, n: 0, hidden: false, glow: 0,
+    tr: eelCoilTrail(), face: null, pitch: 0, wig: 0.03, eyeK: 0.1, jawK: 0, spin: false, hole: null, aim: null, from: null, to: null, dir: [0, 1], left: 0, after: null, hitOnce: false, stuckT: 0, swirlNext: false,
+    lunges: 0, gems: 0, swirls: 0, stucks: 0 };
+  eelPlace(BOSS, 1);
+  try { BGM.cfg = 'oboro'; bgmLoad(['oboro1', 'oboro2', 'oboro3', 'oboro4']); } catch (e) {}
+  bossNames('THE GREY EEL', 'THE DROWNED BELL · 灰の大鰻', 'eel');
+}
+function eelIntro() {
+  c10QuietTips(); $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.eelSeen; S.flags.eelSeen = 1; save();
+  CINE = { t: seen ? 8.4 : 0, kind: 'boss11', len: 12.4 }; cinema(true);
+}
+C11CAM.boss11 = (C, dt) => {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; airReset(); P.x = 0; P.z = -7.6; P.yaw = 0; P.y = 0; P.model.position.set(0, 0, -7.6); P.model.rotation.y = 0; C.h0 = B.tr[0].slice(); if (t >= 8.4) { B.hidden = true; } }
+  if (!B.hidden) {
+    B.eyeK = t < 4.6 ? 0.1 : Math.min(1, (t - 4.6) * 2); B.jawK = t > 5.0 && t < 6.4 ? 1 : 0.2; B.wig = t < 6 ? 0.03 : 0.16;
+    if (t > 4.6 && t < 6.0) { const lift = ease(clamp((t - 4.6) / 1.2, 0, 1)); const h = C.h0; eelHeadTo(B, h[0] + Math.sin(t * 2) * 0.1 * lift, h[1] + lift * 0.6, h[2] - lift * 0.4); B.face = [-h[0] * 0.2, -1]; }
+    else if (t >= 6.0) { B.face = null; const u = clamp((t - 6.0) / 2.4, 0, 1), hp = [C.h0[0], C.h0[1] + 0.6, C.h0[2] - 0.4];
+      let x, y, z; if (u < 0.6) { const s = u / 0.6, c = [5.5, 3.2, -2.5], e = [10.6, 1.2, 0]; x = (1 - s) * (1 - s) * hp[0] + 2 * (1 - s) * s * c[0] + s * s * e[0]; y = (1 - s) * (1 - s) * hp[1] + 2 * (1 - s) * s * c[1] + s * s * e[1]; z = (1 - s) * (1 - s) * hp[2] + 2 * (1 - s) * s * c[2] + s * s * e[2]; }
+      else { const s = (u - 0.6) / 0.4; x = lerp(10.6, 20, s); y = 1.2; z = 0; }
+      eelHeadTo(B, x, y, z); if (u >= 1) B.hidden = true; if (Math.random() < 0.5 && u < 0.7) FX.emit(x, y, z, 0, 0.6, 0, 1.2, 0.08, '#eafcff', 0.6); }
+    if (t > 5.0 && !C.roar) { C.roar = true; try { SND('reveal'); SND('splash', { rate: 0.4, v: 0.6 }); } catch (e) {} shake(0.3, 0.5); }
+    eelPlace(B, dt);
+  }
+  const H = B.tr[0];
+  let k;
+  if (t < 4.4) { k = ease(t / 4.4); camera.position.set(lerp(-2.6, -2.0, k), lerp(0.9, 1.1, k), lerp(-8.8, -8.2, k)); camera.lookAt(0, lerp(5.2, 6.4, k), 0); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 8.4) { camera.position.set(0.6, 2.2, -6.4); C.lk = C.lk || new THREE.Vector3(0, 6.4, 0); C.lk.lerp(C11P0.set(H[0], H[1], H[2]).clampLength(0, 11), Math.min(1, dt * 3)); camera.lookAt(C.lk); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else { k = ease((t - 8.4) / 4); c6Shot([-2.6, 2.0, -11.6], [-2.2, 1.9, -11.0], [0, 1.2, 4], k); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  if (t > 8.6 && !C.card) { C.card = true; $('bossCard').classList.add('show'); SND('reveal'); }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.4 ? 'In the Bell Chamber, the shrine\'s great bell hangs silent. Something long and grey is wrapped around it, fast asleep.' : t < 8.4 ? 'Its pale eyes open. The Grey Eel uncoils from the bell and pours into a dark hole in the wall.'
+    : 'HOTARU: When a gold line points at you, roll! If its head gets stuck in the floor, Shuriken the glowing fin behind it!');
+};
+C11END.boss11 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.state = 'lurk'; B.hidden = true; B.t = 0; B.cd = 1.0; B.eyeK = 1; B.jawK = 0; B.x = 0; B.z = 60; B.y = -5; } MODE = 'play'; hud();
+  setTimeout(() => toast('When a gold line points at you, the Grey Eel is about to lunge along it. Roll out of the way with ' + actText('e') + '!'), 900); };
+function eelCast(quick) {
+  const B = BOSS, H = Z.c11holes || [];
+  let c = H.filter(h => h !== B.hole && Math.hypot(h.x - P.x, h.z - P.z) > 6); if (!c.length) c = H.filter(h => h !== B.hole);
+  const h = c[Math.floor(Math.random() * c.length)] || H[0]; B.hole = h;
+  const ox = Math.sin(h.a), oz = Math.cos(h.a); B.tr = []; for (let i = 0; i <= 44; i++) { const r = 10.9 + i * 0.25; B.tr.push([ox * r, 1.2, oz * r]); }
+  B.state = 'cast'; B.t = 0; B.hidden = false; B.n++; B.eyeK = 1; B.jawK = 0.3; B.glow = 0; B.pitch = 0; B.spin = false; B.wig = 0.1;
+  if (!quick) B.left = B.phase >= 2 ? 2 : 1;
+  B.castLen = (quick ? 0.8 : B.phase === 3 ? 1.0 : 1.2) + (S.flags.assist ? 0.4 : 0);
+  eelAim();
+  try { SND('splash', { rate: 0.5, v: 0.5 }); } catch (e) {}
+  for (let i = 0; i < (PHONE ? 8 : 14); i++) FX.emit(ox * 10.2 + (Math.random() - 0.5), 1.2 + (Math.random() - 0.5), oz * 10.2 + (Math.random() - 0.5), -ox * 1.5, 0.8 + Math.random(), -oz * 1.5, 1.2, 0.08, '#eafcff', 0.7);
+}
+// the gold line runs from the hole, through Popo, and on across the floor
+function eelAim() {
+  const B = BOSS, h = B.hole, sx = Math.sin(h.a) * 10.0, sz = Math.cos(h.a) * 10.0;
+  let dx = P.x - sx, dz = P.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+  const b = sx * dx + sz * dz, c = sx * sx + sz * sz - 8.8 * 8.8, disc = b * b - c; const far = disc > 0 ? -b + Math.sqrt(disc) : d + 2;
+  const L = clamp(d + 3.2, 3.5, Math.max(3.5, far));
+  B.from = [sx, sz]; B.to = [sx + dx * L, sz + dz * L]; B.dir = [dx, dz];
+  if (!B.aim || B.aim.dead) B.aim = tele11Line(sx, sz, B.to[0], B.to[1], 1.8, 99); else { LA.set(sx, 0.07, sz); LB.set(B.to[0], 0.07, B.to[1]); tele8LineSet(B.aim.m, LA, LB); }
+}
+function eelSwirl() {
+  const B = BOSS; B.state = 'swirl'; B.t = 0; B.swirls++; B.hidden = true; B.swLen = 4.4 + (S.flags.assist ? -0.6 : 0);
+  const ring = new THREE.Mesh(TRING_G, new THREE.MeshBasicMaterial({ color: '#e8f8ff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.08, 0); ring.scale.setScalar(1.3); ring.renderOrder = 3; ZG.add(ring);
+  const big = new THREE.Mesh(TRING_G, ring.material.clone()); big.rotation.x = -Math.PI / 2; big.position.set(0, 0.07, 0); big.scale.setScalar(5.4); big.renderOrder = 3; ZG.add(big);
+  C11.swirl = { ring, big, hurtT: 0 };
+  try { SND('splash', { rate: 0.3, v: 0.7 }); } catch (e) {} shake(0.2, 0.6);
+  tipOnce('eelswirl', 'A whirlpool! Run to a bubble vent and stand in it, so the water cannot pull you into the middle.', 0.1);
+}
+function c11SwirlEnd() { const W = C11 && C11.swirl; if (!W) return; for (const o of [W.ring, W.big]) { if (o.parent) o.parent.remove(o); o.material.dispose(); } C11.swirl = null; C11.pull = null; }
+function c11SwirlTick(dt) {
+  const W = C11.swirl; if (!W) { C11.pull = null; return; }
+  const B = BOSS, k = B ? clamp(Math.min(B.t / 0.6, (B.swLen - B.t) / 0.6), 0, 1) : 0;
+  W.ring.material.opacity = 0.5 * k; W.big.material.opacity = 0.18 * k; W.ring.rotation.z += dt * 4; W.big.rotation.z += dt * 1.5;
+  if (Math.random() < dt * (PHONE ? 14 : 26)) { const a = Math.random() * 6.283, r = 2 + Math.random() * 7.4, sp = 3 + (9 - r) * 0.4; FX.emit(Math.sin(a) * r, 0.2 + Math.random() * 1.6, Math.cos(a) * r, Math.cos(a) * sp - Math.sin(a) * 1.4, 0.1, -Math.sin(a) * sp - Math.cos(a) * 1.4, 0.9, 0.08, '#eafcff', 0.6 * k + 0.1); }
+  if (MODE !== 'play' || P.dead) { C11.pull = null; return; }
+  const d = Math.hypot(P.x, P.z) || 0.001, onVent = !!C11.vent;
+  if (onVent || P.dodge > 0 || k <= 0) C11.pull = null;
+  else { const s = (2.6 + (9.6 - d) * 0.06) * k; C11.pull = [-P.x / d * s + P.z / d * 1.3 * k, -P.z / d * s - P.x / d * 1.3 * k]; }
+  W.hurtT -= dt; if (d < 1.3 && P.y < 1 && W.hurtT <= 0 && k > 0.5) { W.hurtT = 1.2; hurtPlayer(1, 0, 0); }
+}
+function eelDaze() {
+  const B = BOSS; if (!B || !B.alive || B.state === 'roar' || B.state === 'die') return;
+  B.gems++; tele11Clear(); B.aim = null;
+  B.state = 'dizzy'; B.t = 0; B.stun = 4.6 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0); B.spin = true; B.glow = 0.3;
+  try { SND('parry', { rate: 0.7 }); SND('shatter', { v: 0.5 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.4, 0.4); hitstop(0.12); artGain(12); punch(6, 0.012, 0.35); rumble('perfect');
+  const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, PHONE ? 24 : 40, '#fff2b0', 11); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
+  hitBoss(2, 'knot');
+  if (BOSS && BOSS.state === 'dizzy') toast(B.gems === 1 ? 'Got the fin! The Grey Eel is dazed. Strike its head now, or charge a full Moon Cleave for a huge hit!' : 'Dazed! Strike now!');
+}
+function eelGem() {
+  const B = BOSS;
+  if (B.state === 'stuck') return eelDaze();
+  if (B.stun > 0) return hitBoss(1, 'star');
+  HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; eelHint(); }
+}
+function eelHint() {
+  const B = BOSS;
+  if (B.state === 'dizzy') return toast('It is dazed! Strike its head now, or charge a full Moon Cleave for a huge hit.');
+  if (B.state === 'stuck') return toast('Its head is stuck in the floor! Throw a Shuriken at the glowing fin behind its head with ' + actText('d') + '!');
+  if (B.state === 'swirl') return toast('Stand in a bubble vent so the whirlpool cannot pull you in!');
+  toast('When a gold line points at you, roll out of it with ' + actText('e') + '. When its head gets stuck in the floor, Shuriken the glowing fin with ' + actText('d') + '!');
+}
+function updateEel(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt);
+  if (B.state === 'die') return eelPlace(B, dt);
+  const play = MODE === 'play', as = S.flags.assist ? 1 : 0, h = B.tr[0];
+  if (B.state === 'wait') { B.eyeK = 0.1; B.wig = 0.03; B.jawK = 0; h[1] = eelCoilTrail()[0][1] + Math.sin(T * 0.8) * 0.06; }
+  else if (B.state === 'intro') {}
+  else if (B.state === 'roar') { B.jawK = 1; B.spin = false; B.glow = 0; if (play) { B.state = 'back'; B.t = 0; B.after = null; B.jawK = 0.2; } }
+  else if (!play) {}
+  else if (B.state === 'lurk') { B.hidden = true; B.cd -= dt; if (B.cd <= 0) { if (B.phase === 3 && B.swirlNext) { B.swirlNext = false; eelSwirl(); } else { if (B.phase === 3) B.swirlNext = true; eelCast(false); } } }
+  else if (B.state === 'swirl') { if (B.t >= B.swLen) { c11SwirlEnd(); B.state = 'lurk'; B.t = 0; B.cd = 0.5; } }
+  else if (B.state === 'cast') {
+    const hl = B.hole, k = clamp(B.t / 0.35, 0, 1), r = lerp(10.9, 10.0, k);
+    eelHeadTo(B, Math.sin(hl.a) * r, 1.2 + Math.sin(T * 3) * 0.05, Math.cos(hl.a) * r);
+    if (B.t < B.castLen - 0.35) eelAim();
+    B.face = B.dir; B.jawK = 0.3 + 0.2 * Math.sin(T * 6); B.wig = 0.06;
+    if (B.aim && !B.aim.dead) { B.aim.t = B.t; B.aim.T = B.castLen; }
+    if (B.t >= B.castLen) { tele11Kill(B.aim); B.aim = null; B.state = 'lunge'; B.t = 0; B.hitOnce = false; B.lunges++; B.s0 = [h[0], h[2]];
+      B.lenL = Math.max(0.5, Math.hypot(B.to[0] - h[0], B.to[1] - h[2])); B.dir = [(B.to[0] - h[0]) / B.lenL, (B.to[1] - h[2]) / B.lenL]; B.s = 0;
+      try { SND('lunge', { rate: 0.55, v: 0.8 }); SND('splash', { rate: 0.7, v: 0.5 }); } catch (e) {} } }
+  else if (B.state === 'lunge') {
+    const sp = (B.phase === 3 ? 18 : B.phase === 2 ? 17 : 16) - as * 3; B.s = Math.min(B.lenL, B.s + sp * dt); const e = B.s / B.lenL;
+    eelHeadTo(B, B.s0[0] + B.dir[0] * B.s, lerp(1.2, 0.5, ease(e)), B.s0[1] + B.dir[1] * B.s); B.face = B.dir; B.pitch = 0.12; B.jawK = 1; B.wig = 0.22;
+    if (Math.random() < 0.7) FX.emit(h[0] + (Math.random() - 0.5), 0.3, h[2] + (Math.random() - 0.5), 0, 0.6, 0, 0.7, 0.08, '#eafcff', 0.6);
+    if (!B.hitOnce && Math.hypot(P.x - h[0], P.z - h[2]) < 1.15 && P.y < 1.4) { B.hitOnce = true; hurtPlayer(1, h[0] - B.dir[0], h[2] - B.dir[1]); }
+    if (e >= 1) {
+      if (B.left > 1) { B.left--; B.state = 'back'; B.t = 0; B.after = 'quick'; B.jawK = 0.2; }
+      else { B.state = 'stuck'; B.t = 0; B.stucks++; B.stuckT = 2.4 + as - (B.phase === 3 ? 0.3 : 0); B.glow = 0; try { SND('heavyThud', { v: 0.8 }); } catch (e2) {} HIT('heavy', 0.6, 0.9, 'slam'); shake(0.3, 0.3);
+        burst(h[0], 0.2, h[2], PHONE ? 12 : 22, '#d8c8a4', 3, 0.4, 0.6, 1);
+        tipOnce('eelfin', 'Its head is stuck in the floor! Throw a Shuriken at the glowing fin behind its head with ' + actText('d') + '!', 0.1); } } }
+  else if (B.state === 'stuck') {
+    B.face = B.dir; B.pitch = 0.55; B.jawK = 0.6; B.wig = 0.12; B.glow = Math.min(1, B.glow + dt * 5);
+    const j = B.t < 0.4 ? Math.sin(T * 40) * 0.03 : Math.sin(T * 12) * 0.012; eelHeadTo(B, h[0] + j, lerp(h[1], 0.42, Math.min(1, dt * 10)), h[2]);
+    if (Math.random() < 0.3) FX.emit(h[0] + (Math.random() - 0.5) * 0.8, 0.15, h[2] + (Math.random() - 0.5) * 0.8, 0, 0.5, 0, 0.8, 0.12, '#c8b894', 0.5);
+    B.stuckT -= dt; if (B.stuckT <= 0) { B.state = 'back'; B.t = 0; B.after = null; B.glow = 0; if (!B.gems && B.stucks === 1) toast('It pulled free! Next time, throw a Shuriken with ' + actText('d') + ' at the glowing fin while its head is stuck.'); } }
+  else if (B.state === 'dizzy') {
+    B.stun -= dt; B.face = B.dir; B.pitch = 0.2; B.jawK = 0.4; B.spin = true; B.wig = 0.06; B.glow = Math.max(0, B.glow - dt);
+    eelHeadTo(B, h[0], lerp(h[1], 0.5, Math.min(1, dt * 6)), h[2]);
+    if (Math.random() < 0.3) { const a = T * 4 + Math.random(); sparks(h[0] + Math.sin(a) * 0.6, 1.3, h[2] + Math.cos(a) * 0.6, 1, '#ffe6a0', 2); }
+    if (B.stun <= 0) { B.stun = 0; B.spin = false; B.state = 'back'; B.t = 0; B.after = null; } }
+  else if (B.state === 'back') {
+    B.face = null; B.pitch = 0; B.spin = false; B.jawK = 0.2; B.glow = 0; B.wig = 0.14;
+    eelBack(B, (B.after === 'quick' ? 22 : B.phase === 3 ? 12 : 10) * dt);
+    if (Math.hypot(h[0], h[2]) > 10.95 || B.tr.length <= 2) {
+      if (B.after === 'quick') { B.after = null; eelCast(true); }
+      else { B.state = 'lurk'; B.t = 0; B.hidden = true; B.cd = (B.phase === 3 ? 0.9 : B.phase === 2 ? 1.2 : 1.4) + as * 0.6; } } }
+  if (B.hidden) { B.x = 0; B.z = 60; B.y = -5; } else { B.x = h[0]; B.z = h[2]; B.y = h[1]; }
+  if (B.face) B.yaw = Math.atan2(B.face[0], B.face[1]);
+  if (play && B.state === 'lurk' && T - B.hintT > 16) { B.hintT = T; eelHint(); }
+  if (play) for (const r of ENT.decor) if (r.ramen && !r.got && Math.hypot(r.x - P.x, r.z - P.z) < 1) { r.got = true; ZG.remove(r.ramen); S.ramen++; try { sfx('ramenGet'); } catch (e) {} hud(); toast('Ramen +1'); }
+  eelPlace(B, dt);
+}
+function hitBoss11(dmg, kind) {
+  const B = BOSS;
+  if (B.hidden || ['wait', 'intro', 'die', 'roar', 'lurk', 'swirl'].includes(B.state)) return;
+  if (kind === 'fang') dmg = B.stun > 0 ? Math.max(dmg, 2) : 0;
+  else if (!(B.stun > 0) && kind !== 'art' && kind !== 'knot') dmg = 0;
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); rumble('clink'); burst(B.x, B.y + 0.4, B.z, 6, '#fff2c0', 3, 0.3, 0.25); if (T - B.hintT > 7) { B.hintT = T; eelHint(); } return; }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.15; const hp = headPos(); sparks(hp.x, hp.y, hp.z, PHONE ? 12 : 22, '#ffe6a0', 8); burst(B.x, B.y + 0.4, B.z, 12, '#c8c6d0', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= EEL_HP[3] ? 3 : B.hp <= EEL_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.n = 0; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; B.spin = false; B.glow = 0; B.swirlNext = true; rumble('roar'); tele11Clear(); B.aim = null; c11SwirlEnd(); try { SND('reveal'); } catch (e) {} shake(0.5, 1);
+    const h = B.tr[0]; B.yaw = Math.atan2(-h[0], -h[2]); B.face = [Math.sin(B.yaw), Math.cos(B.yaw)]; B.pitch = -0.2;
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_eel' + ph, ph === 2 ? 'Now it lunges twice in a row! Roll out of the first gold line, then the second.' : 'Whirlpools now! When the water starts to spin, run into a bubble vent and hold on.', 3.4);
+    const rb = MD.makeRamenBowl(); rb.position.set((Math.random() - 0.5) * 6, 0, -5); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: -5 });
+  }
+}
+function eelCleave(full, gold, dmg) { const B = BOSS; return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave'); }
+function eelDie() {
+  const B = BOSS; S.flags.c11boss = 1; tele11Clear(); c11SwirlEnd(); S.flags.fighting = 0;
+  try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.eel = { lunges: B.lunges, gems: B.gems, swirls: B.swirls, stucks: B.stucks }; }); } catch (e) {}
+  refreshGates(); c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win11', len: 17 }; save();
+}
+/* ---------- the win: the grey drains out of the eel, and it curls round the bell it was always meant to guard ---------- */
+function c11Finale() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win11', len: 17, replay: true }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C11CAM.win11 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; tele11Clear(); c11SwirlEnd(); airReset();
+    if (BOSS && BOSS.kind === 'eel') { C.E = BOSS; C.E.hidden = false; } else { const m = MD.makeEel(); ZG.add(m); C.E = { m, tr: [] }; for (let i = 0; i < 40; i++) C.E.tr.push([2 + i * 0.25, 0.5, 3]); }
+    const E = C.E; E.face = null; E.pitch = 0; E.spin = false; E.glow = 0; E.flash = 0; E.jawK = 0; E.wig = 0.08; E.clip = true;
+    if (Math.hypot(E.tr[0][0], E.tr[0][2]) > 9.6 || E.hidden) { E.tr = []; for (let i = 0; i < 40; i++) E.tr.push([-2 - i * 0.25, 0.5, 3]); } E.hidden = false;
+    C.h0 = E.tr[0].slice(); C.coil = eelCoilTrail().reverse();
+    P.x = 0; P.z = -6.4; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -6.4); P.model.rotation.y = 0;
+    if (C11) C11.grey = 0.2; }
+  const E = C.E;
+  const ck = clamp((t - 0.6) / 3.8, 0, 1); eelTint(E.m, ease(ck)); if (C11) C11.grey = Math.max(0, 0.2 * (1 - ck));
+  if (t < 4.5 && Math.random() < (PHONE ? 0.5 : 0.9)) { const h = E.tr[0]; FX.emit(h[0] + (Math.random() - 0.5) * 3, 0.5 + Math.random(), h[2] + (Math.random() - 0.5) * 3, 0, 1.2 + Math.random(), 0, 2, 0.6, '#a8a6b0', 0.55); }
+  if (t > 4.4 && !C.glow) { C.glow = true; try { SND('reveal'); } catch (e) {} const h = E.tr[0]; sparks(h[0], 1, h[2], PHONE ? 24 : 44, '#ffe6b0', 7); fxLight(h[0], 1.5, h[2], '#ffd27a', 70, 1); }
+  E.eyeK = t < 2 ? 0.3 : Math.min(1, 0.3 + (t - 2) * 0.5); E.calm = t > 4;
+  // it swims up and wraps round the great bell
+  if (t > 4.6) { const u = clamp((t - 4.6) / 5, 0, 1), cl = C.coil, n = cl.length - 1;
+    let x, y, z; if (u < 0.28) { const s = ease(u / 0.28), a = cl[0]; x = lerp(C.h0[0], a[0], s); y = lerp(C.h0[1], a[1], s) + Math.sin(s * Math.PI) * 1.2; z = lerp(C.h0[2], a[2], s); }
+    else { const f = (u - 0.28) / 0.72 * n, i = Math.min(n - 1, Math.floor(f)), r = f - i, a = cl[i], b = cl[i + 1]; x = lerp(a[0], b[0], r); y = lerp(a[1], b[1], r); z = lerp(a[2], b[2], r); }
+    eelHeadTo(E, x, y, z); E.wig = u < 1 ? 0.12 : 0.03; }
+  eelPlace(E, dt);
+  if (t > 10.2 && !C.b1) { C.b1 = true; c11Bell(1); }
+  if (t > 11.8 && !C.b2) { C.b2 = true; c11Bell(2); }
+  c11BellTint(ease(clamp((t - 10.2) / 2.4, 0, 1)));
+  if (t > 10.2 && t < 13.5 && Math.random() < 0.5) { const a = Math.random() * 6.283; FX.emit(Math.sin(a) * 1.4, C11BELL_Y + 0.2, Math.cos(a) * 1.4, Math.sin(a) * 4, 0.2, Math.cos(a) * 4, 1.2, 0.1, '#ffe6b0', 0.6); }
+  P.yaw += angDiff(P.yaw, Math.atan2(E.tr[0][0] - P.x, E.tr[0][2] - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  const H = E.tr[0]; let k;
+  if (t < 4.6) { k = ease(t / 4.6); C.lk = C.lk || new THREE.Vector3(H[0], H[1], H[2]); C.lk.lerp(C11P0.set(H[0], H[1] + 0.3, H[2]), Math.min(1, dt * 4)); camera.position.set(lerp(-4.6, -4.0, k), lerp(2.5, 2.2, k), lerp(-7.0, -6.4, k)); camera.lookAt(C.lk); fovOvr = 46 + pt * 10; C.focus = C.lk; C.ap = 0.004; }
+  else if (t < 10) { k = ease((t - 4.6) / 5.4); camera.position.set(lerp(-3.6, -4.2, k), lerp(1.4, 2.2, k), lerp(-6.2, -6.8, k)); C.lk.lerp(C11P0.set(H[0], H[1], H[2]), Math.min(1, dt * 3)); camera.lookAt(C.lk); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 13.5) { k = ease((t - 10) / 3.5); camera.position.set(lerp(-2.4, -2.0, k), lerp(1.2, 1.0, k), lerp(-5.0, -4.6, k)); camera.lookAt(0, C11BELL_Y + 1.4, 0); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 13.5) / 3.5); c6Shot([P.x + 1.6, 1.3, P.z + 2.2], [P.x + 1.2, 1.15, P.z + 1.7], [P.x, 0.9, P.z], k); fovOvr = 40 + pt * 10; C.focus = P.model.position; C.ap = 0.006; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'The grey quiet drifts out of the great eel like ink in water, and its true colours come back: deep sea blue, with fins of gold.' : t < 10 ? 'Free of the grey, the eel swims up and curls round the great bell, the way it has for a hundred years. It was the bell\'s guardian all along.'
+    : t < 13.5 ? 'Its tail swings, and the bell rings. Once. Twice. Far above, the whole sea seems to listen.' : 'HOTARU: Popo, feel that? The tide is turning!');
+};
+C11END.win11 = C => {
+  if (C.E && C.E.m && C.E.m.parent && C.E !== BOSS) C.E.m.parent.remove(C.E.m);
+  if (BOSS && BOSS.kind === 'eel') { if (BOSS.m.parent) BOSS.m.parent.remove(BOSS.m); BOSS = null; }
+  S.flags.c11rise = 1; save(); try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.win = Math.round(T); }); } catch (e) {}
+  P.model.position.set(P.x, 0, P.z); MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  loadZone('shiose', [0, 13.6, 0], { quiet: true });
+};
+/* ---------- the tide goes out, the shrine rises, and Isa sings ---------- */
+function c11Rise() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'rise11', len: 34 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C11CAM.rise11 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; airReset();
+    P.x = 0; P.z = 13.8; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, 13.8); P.model.rotation.y = 0;
+    C.npc = ENT.npcs.find(q => q.id === 'isa'); if (C.npc) C.npc.m.visible = false;
+    C.isa = MD.makeVillager('isa'); C.isa.position.set(1.9, 0, 15.5); C.isa.rotation.y = -0.2; ZG.add(C.isa);
+    C.tora = MD.makeTora(); C.tora.position.set(-1.7, 0, 15.3); C.tora.rotation.y = 0.2; ZG.add(C.tora);
+    C.pearls = [-0.7, 0, 0.7].map((x, i) => { const m = new THREE.Mesh(C11PEARL_G, new THREE.MeshStandardMaterial({ color: '#f6f2ff', emissive: '#d8c8ff', emissiveIntensity: 0.9, roughness: 0.15 })); m.position.set(x, -0.8, 19.6); m.visible = false; ZG.add(m);
+      const h = MD.halo('#e8e0ff', 1.8, 0.5); m.add(h); return { m, x, ph: i * 2 }; });
+    C.vis = [];
+    for (const [x, y, z] of [[-3.6, 1.6, 31], [0.4, 2.2, 34], [4.2, 1.4, 30.4]]) { const m = MD.makePaperFox(); m.position.set(x, y, z); m.rotation.y = Math.PI + (Math.random() - 0.5); m.scale.setScalar(0.001); ZG.add(m); C.vis.push({ m, y, s: 2.6, ph: Math.random() * 6 }); }
+    for (let i = 0; i < (PHONE ? 6 : 10); i++) { const m = new THREE.Mesh(C11PEARL_G, new THREE.MeshStandardMaterial({ color: '#ffd8a0', emissive: '#ff9a3a', emissiveIntensity: 1.1, roughness: 0.6 })); const h = MD.halo('#ffb060', 2.2, 0.55); m.add(h);
+      const x = (Math.random() - 0.5) * 16, z = 27 + Math.random() * 10, y = 0.8 + Math.random() * 2.4; m.position.set(x, y, z); m.scale.setScalar(0.001); ZG.add(m); C.vis.push({ m, y, s: 1.3 + Math.random() * 0.5, ph: Math.random() * 6 }); }
+    if (C11) C11.grey = 0.1; }
+  // the tide goes out, and the shrine rises from the sea
+  const wk = ease(clamp(t / 10, 0, 1)); if (Z.water) Z.water.y = lerp(-0.42, -0.9, wk);
+  const rk = ease(clamp((t - 4.6) / 6.4, 0, 1)); if (C11 && C11.isle) C11.isle.position.y = lerp(-3.6, 0, rk);
+  if (t > 4.6 && t < 11.5 && Math.random() < (PHONE ? 0.6 : 1)) { const a = Math.random() * 6.283, r = 6 + Math.random() * 5; FX.emit(Math.sin(a) * r, -0.6, 46 + Math.cos(a) * r, 0, 2 + Math.random() * 2, 0, 1.0, 0.25, '#ffffff', 0.7); }
+  if (t > 4.6 && !C.rise) { C.rise = true; try { SND('splash', { rate: 0.3, v: 0.8 }); SND('reveal'); } catch (e) {} shake(0.2, 2); excite(1, 2); }
+  if (C11) C11.grey = Math.max(0, 0.1 * (1 - wk));
+  // Isa remembers the song
+  const sing = [11, 13.6, 16.2]; sing.forEach((s, i) => { if (t > s && !C['s' + i]) { C['s' + i] = true; try { SND('chime', { rate: 0.8 + i * 0.15, v: 0.6 }); } catch (e) {} } });
+  const iu = C.isa.userData; if (iu.head) iu.head.rotation.x = t > 11 && t < 19 ? -0.25 + Math.sin(t * 2.2) * 0.08 : lerp(iu.head.rotation.x, 0, Math.min(1, dt * 3));
+  if (iu.lids) for (const l of iu.lids) l.visible = !(t > 11 && t < 19);
+  // the pearls rise and show the way: paper foxes and lanterns over the water
+  for (const q of C.pearls) { if (t < 18.6) continue; q.m.visible = true; const e = ease(clamp((t - 18.6) / 2.2, 0, 1)); q.m.position.set(q.x * (1 + e * 0.6), lerp(-0.8, 2.4, e) + Math.sin(T * 2 + q.ph) * 0.08, lerp(19.6, 20.6, e)); }
+  for (const v of C.vis) { const e = t < 20 ? 0 : t < 27 ? ease(clamp((t - 20 - v.ph * 0.12) / 2, 0, 1)) : 1 - ease(clamp((t - 27) / 2, 0, 1)); v.m.scale.setScalar(Math.max(0.001, e * v.s)); v.m.position.y = v.y + Math.sin(T * 1.2 + v.ph) * 0.2;
+    const u = v.m.userData; if (u.tail) u.tail.rotation.y = Math.sin(T * 4 + v.ph) * 0.4; }
+  // Tora-Sen and Popo
+  if (t > 24 && t < 34) C.tora.rotation.y += angDiff(C.tora.rotation.y, Math.atan2(P.x - C.tora.position.x, P.z - C.tora.position.z)) * Math.min(1, dt * 3);
+  P.yaw += angDiff(P.yaw, (t > 24 && t < 28) || t > 31 ? Math.atan2(C.tora.position.x - P.x, C.tora.position.z - P.z) : 0) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); camera.position.set(lerp(-6.4, -4.8, k), lerp(5.4, 4.8, k), lerp(-8.6, -6.6, k)); camera.lookAt(0, 0.6, 30); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 11) { k = ease((t - 4.6) / 6.4); camera.position.set(lerp(1.4, 0.9, k), lerp(1.3, 1.7, k), lerp(12.4, 13.2, k)); camera.lookAt(0, lerp(0.4, 2.4, rk), 44); fovOvr = 40 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 18.6) { k = ease((t - 11) / 7.6); c6Shot([1.3, 1.1, 19.4], [1.7, 1.0, 19.0], [1.9, 0.7, 16.6], k); fovOvr = 42 + pt * 10; C.focus = C.isa.position; C.ap = 0.006; }
+  else if (t < 24) { k = ease((t - 18.6) / 5.4); camera.position.set(lerp(0.5, 0.2, k), lerp(1.7, 2.2, k), lerp(11.8, 12.6, k)); camera.lookAt(0, lerp(1.8, 2.6, k), 30); fovOvr = 48 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 28) { k = ease((t - 24) / 4); c6Shot([-1.2, 1.0, 13.2], [-1.4, 0.95, 13.5], [-1.7, 0.75, 15.3], k); fovOvr = 40 + pt * 10; C.focus = C.tora.position; C.ap = 0.006; }
+  else if (t < 31) { k = ease((t - 28) / 3); c6Shot([P.x + 1.4, 1.2, P.z + 2.0], [P.x + 1.1, 1.1, P.z + 1.6], [P.x, 0.8, P.z], k); fovOvr = 40 + pt * 10; C.focus = P.model.position; C.ap = 0.006; }
+  else { k = ease((t - 31) / 3); camera.position.set(lerp(0.4, 0.2, k), lerp(1.5, 1.8, k), lerp(20.4, 21.2, k)); camera.lookAt(0, 0.8, 14.8); fovOvr = 46 + pt * 10; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z - 0.4];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'Back at Shiose Cove, the sea gives a long, slow sigh, and at last the tide begins to go out.' : t < 11 ? 'And out of the water rises the Shiose Shrine, its red gate dripping, its lanterns ready for the evening.'
+    : t < 13.6 ? 'ISA: Go out, go out, little water, go,' : t < 16.2 ? 'ISA: down past the reef where the deep tides flow,' : t < 18.6 ? 'ISA: and come back home when the lanterns glow.'
+      : t < 24 ? 'The three pearls rise and shine, and in their light Popo sees a picture: paper foxes, and lanterns floating over the water.' : t < 28 ? 'TORA-SEN: Kamibi Market. The paper town up the coast. ...That\'s where the scrolls said to go next.'
+        : t < 31 ? 'HOTARU: Together, this time?' : 'TORA-SEN: ...Try to keep up.');
+};
+C11END.rise11 = C => {
+  for (const o of [C.isa, C.tora]) if (o && o.parent) o.parent.remove(o); if (C.pearls) for (const q of C.pearls) if (q.m.parent) q.m.parent.remove(q.m); if (C.vis) for (const v of C.vis) if (v.m.parent) v.m.parent.remove(v.m);
+  if (C.npc) C.npc.m.visible = true; if (Z.water) Z.water.y = -0.9; if (C11 && C11.isle) C11.isle.position.y = 0;
+  S.flags.c11end = 1; save(); try { ptSet(d => { d.c11 = d.c11 || {}; d.c11.end = Math.round(T); }); } catch (e) {}
+  if (C11) C11.grey = 0;
+  ending11();
+};
+function ending11() {
+  ptChapter(11); tutHide(); refreshGates(); c11HudSet(false);
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end11').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch11'); } catch (e) {} }, 8500);
+}
+$('e11Title').onclick = () => { $('end11').classList.remove('show'); toTitle(); };
+$('e11Stay').onclick = () => { wake(); $('end11').classList.remove('show'); loadZone('shiose', [0, -14, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
+$('eCh11').onclick = () => { wake(); startCh11(); };
+/* ---------- where to go next, and why ---------- */
+function ch11Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'shiose' && z !== 'seabed' && z !== 'bellhall') return z === 'kitecliffs' ? { x: -6.4, z: 41.0, n: 'Cove kite' } : { x: -6.4, z: 41.0, n: 'Cove kite', zone: 'kitecliffs' };
+  if (!C11) return null;
+  if (z === 'shiose') { if (!f.c11bub) return { x: 5.6, z: -11.4, n: 'Isa' }; return { x: 0, z: 18.2, n: 'Dive ring' }; }
+  if (z === 'seabed') {
+    if (!(f.c11pA && f.c11pB && f.c11pC)) { const q = C11.patches.filter(p => !p.done).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; return q ? { x: q.x, z: q.z, n: 'Grey patch' } : null; }
+    if (!f.c11seal) return { x: 2.8, z: 11.2, n: 'Seal stone' };
+    return { x: 0, z: 15.8, n: 'Inner hall' };
+  }
+  if (BOSS && BOSS.kind === 'eel' && BOSS.alive) return BOSS.hidden ? { x: 0, z: 0, n: 'Grey Eel' } : { x: BOSS.x, z: BOSS.z, n: 'Grey Eel' };
+  return null;
+}
+WHY.unshift(
+  [/^Cove kite$/, () => 'ride the blue Clan kite down to Shiose Cove'],
+  [/^Isa$/, () => 'talk to Isa, the old sea turtle by the tide stones'],
+  [/^Dive ring$/, () => 'walk into the dive ring at the round end of the pier'],
+  [/^Seal stone$/, () => S.flags.c11tora ? 'step on the right seal stone while Tora-Sen holds the left one' : 'wake the memory pearls, then press the seal stones'],
+  [/^Inner hall$/, () => 'go through the inner hall door and down to the great bell'],
+  [/^Grey Eel$/, () => 'roll out of its lunges, then Shuriken the glowing fin while its head is stuck']
+);
+{ const gp = WHY.find(w => String(w[0]) === String(/^Grey patch$/)); if (gp) { const old = gp[1]; gp[1] = f => S.flags.ch11 && S.zone === 'seabed' ? 'bark by the grey post to wake the memory pearl in its clam' : old(f); } }
+PREV.ch11 = 'On Hayate Cliffs, Popo-Jijo learned Kite Wing from Tobi the flying squirrel, won the Gale Race against Tora-Sen, and calmed the Kite Clan\'s great dragon kite. Then both halves of the medallion pointed far out to sea, and Tora-Sen said, "Don\'t follow me."';
+STORY.push({ n: 11, t: 'The Sunken Shrine', done: 'c11end', now: 'Popo-Jijo has followed the medallion down to Shiose Cove, where the tide has forgotten to go out.',
+  tell: 'At Shiose Cove the tide forgot to go out, because Isa the old sea turtle had forgotten the song that sings it home. Hotaru wrapped Popo-Jijo in a bubble of air, and Popo walked the sea floor to the drowned shrine and woke three memory pearls. Tora-Sen came down too, and told how Tora had found Sen\'s scrolls in a ruined shrine on the Lantern Road. Together they held the two seal stones, and in the Bell Chamber Popo calmed the Grey Eel, the bell\'s old guardian. The bell rang, the tide went out, the shrine rose, and Isa sang again. In the pearls\' light: paper foxes and lanterns over the water. Kamibi Market, up the coast. "Try to keep up," said Tora-Sen.' });
+Object.assign(LOOKS, {
+  shiose: { exp: 1.04, cloud: 0.4, cloudCol: '#ffffff', sunCol: '#fff0d8', sunGlow: 1.0, sunSize: 0.0009, fog: 0.004, sunI: 2.5, hemi: 0.75, env: 0.95, rays: [1.2, 0.45, '#fff0d8', 0.3], rim: ['#ffe0b0', 0.5], bloom: 0.42, lanterns: false, dir: [0.4, 0.55, 0.6], grade: { sat: 1.06, warm: 0.02 } },
+  seabed: { exp: 1.02, cloud: 0, cloudCol: '#1a5068', sunCol: '#c8f4ff', sunGlow: 0, sunSize: 0, fog: 0.022, sunI: 1.7, hemi: 0.8, env: 0.8, rays: [1.8, 0.55, '#c8f4ff', 0.35], rim: ['#9fe8ff', 0.6], bloom: 0.5, lanterns: false, dir: [0.25, 1, 0.3], grade: { sat: 1.02, warm: -0.06 } },
+  bellhall: { exp: 1.14, cloud: 0, cloudCol: '#123a4a', sunCol: '#b8ecff', sunGlow: 0, sunSize: 0, fog: 0.019, sunI: 1.6, hemi: 0.98, env: 0.8, rays: [1.8, 0.4, '#b8ecff', 0.35], rim: ['#9fe8ff', 0.6], bloom: 0.55, lanterns: false, dir: [0.15, 1, 0.25], grade: { sat: 1.0, warm: -0.06 } }
+});
+MOODS[11] = { w: [0.99, 1.0, 1.03], c: [0.96, 1.0, 1.05], s: 1.0 };
+function ch11Tick(dt) {
+  c11HudTick();
+  if (!C11) return; C11.t += dt;
+  c11BubTick(dt); c11VentTick(dt); c11KelpTick(dt); c11FishTick(dt); c11Motes(dt); tele11Tick(dt); c11GreyTick(dt); c11AirTick(dt); c11PatchTick(dt); c11ClamTick(dt); c11SealTick(dt); c11ToraPlace(dt); c11SwirlTick(dt); c11BellTick(dt);
+  if (!P.air) C11.kicks = 0;
+  c11HudSet(!!(C11.under && (MODE === 'play' || MODE === 'dialog') && !P.dead && (C11.id === 'seabed' || (C11.id === 'bellhall' && S.flags.fighting) || C11.air < 0.999)));
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C11.id === 'shiose') {
+    if (f.c11rise && !f.c11end && C11.t > 0.3 && !CINE) return c11Rise();
+    if (!f.c11bub && Math.hypot(P.x, P.z - 18.2) < 1.6 && T - C11.diveT > 8) { C11.diveT = T; toast('The water is deep here. Maybe Isa the old sea turtle knows a way down.'); }
+    if (!f.c11bub && f.c11met && T - C11.hintT > 45) { C11.hintT = T; toast('Isa the old sea turtle is down by the tide stones. Go and talk!'); }
+  } else if (C11.id === 'seabed') {
+    if (!f.c11down && C11.t > 0.4) return c11Arrive();
+    if (C11.pend) { C11.pendT -= dt; if (C11.pendT <= 0) { const p = C11.pend; C11.pend = null; if (p === 'tora') return c11ToraCome(); } }
+    if (!f.c11boss && T - C11.hintT > 45) { C11.hintT = T;
+      toast(!(f.c11pA && f.c11pB && f.c11pC) ? 'Stand next to a grey post and Bark with ' + actText('w') + '. Keep an eye on your air!' : !f.c11seal ? 'Step on the right seal stone while Tora-Sen holds the left one.' : 'The inner hall is open. The bell chamber is through the door at the north end.'); }
+  } else {
+    if (BOSS && BOSS.kind === 'eel' && BOSS.state === 'wait' && P.z > -9) return eelIntro();
+    if (f.c11boss && !f.c11rise && C11.t > 0.6 && !CINE) return c11Finale();
+  }
+}
+window.__gC11 = { get C11() { return C11; }, throwStar, c11Kick, ch11Goal, startCh11, c11Restore, c11SealOpen, c11OutOfAir, eelCast, eelDaze, eelSwirl, gemHit, get BOSS() { return BOSS; } };
+function c11Fall() {
+  P.softFall = true;
+  if (S.zone === 'shiose') toast(S.flags.c11bub ? 'Splash! Popo paddles back to the pier. To go under the sea, walk into the dive ring at the round end of the pier.' : 'Splash! Popo paddles back to the pier. The water is too deep to swim far.');
+  else toast('Popo bobs back up to safe ground.');
+}
+
+/* ===================== Chapter 12: The Paper Fox Market =====================
+   Ama rows Popo up the coast to Kamibi Market, where the paper fox spirits trade memories at night. A grey buyer has been
+   paying far too much, and everyone who sells to it forgets more than they sold. Kon, a little paper fox, lends Popo a Fox Mask
+   that shows what is folded away: hidden bridges and hidden stalls. Popo tails the grey buyer through the high lanes without being
+   seen, out to a hidden deck in the mist, and watches it hand the memories to a faceless doll on strings: Nanashi has been buying
+   memories. The memories fold into the Grey Paper Dragon. On the Lantern Tower, Bark by a lantern post to light it, the dragon dives
+   for the light and tangles in the strings, then Shuriken the paper charm on its back. It unfolds into lanterns that drift home. */
+var C12 = null;
+const C12CAM = C7CAM, C12END = C7END;
+const PD_HP = [40, 40, 26, 12];
+const C12PLANK_G = new THREE.BoxGeometry(1, 0.08, 1); C12PLANK_G.__shared = true;
+const C12BLOT_G = new THREE.CircleGeometry(1, 28); C12BLOT_G.__shared = true;
+// the grey buyer's walk through the high lanes: [x, z, stop] where stop 1 = turn and look back, 2 = look back and checkpoint
+const C12WP = [[-8, 7.6], [-8, 14.6, 1], [-3, 14.6], [-3, 19.4, 2], [3, 19.4], [3, 10, 1], [8, 10], [8, 14.6], [10.8, 15], [17, 15], [21.2, 15]];
+const C12RESET = [[-5.2, 5.6, 0], [-6.2, 19.4, Math.PI / 2]];
+function c12On() { return !!(S.flags.ch12 && C12); }
+function ch12Build(id) {
+  if (C12) { if (C12.mask && C12.mask.parent) C12.mask.parent.remove(C12.mask); c12BlotClear(); }
+  c12TailHud(null); C12 = null; const f = S.flags; if (!f.ch12) return;
+  if (id !== 'kamibi' && id !== 'foxtower') return;
+  P.softFall = false;
+  C12 = { id, t: 0, grey: 0, mask: null, hb: [], hbOn: !!f.c12mask, planks: [], fades: [], fuyu: null, buyer: null, tail: null, posts: [], blots: [], tele: [], hintT: T, pend: null, pendT: 0, warnT: -99, tipT: -99, deck: null, hs: null, peace: null, lit: [] };
+  c12MaskSet();
+  if (id === 'kamibi') {
+    c12Planks();
+    if (Z.c12deck) C12.deck = c12FadeGroup(Z.c12deck, 21.4, 15, 12.5);
+    if (Z.c12hsB) C12.hs = c12FadeGroup(Z.c12hsB, -4.7, -5.0, 6.5);
+    C12.fuyu = ENT.npcs.find(n => n.id === 'fuyu') || null; if (C12.fuyu) { C12.fuyu.wander = 0; c12NpcShow(C12.fuyu, false); }
+    const kon = ENT.npcs.find(n => n.id === 'kon'); if (kon && f.c12kiku && !f.c12end) c12NpcMove(kon, 1.0, -3.2, Math.PI);
+    if (f.c12up && !f.c12seen) { if (f.c12tail) c12BuyerWait(); else c12TailStart(f.c12ck ? 1 : 0, false); }
+    if (f.c12win && !f.c12end) { C12.pend = 'home'; C12.pendT = 0.3; }
+  } else {
+    c12Posts();
+    if (f.c12boss) c12TowerPeace(); else setupPDragon();
+  }
+}
+/* ---------- the Fox Mask, worn on the side of Popo's head ---------- */
+function c12MaskSet() {
+  if (!C12) return; const want = !!S.flags.c12mask; C12.hbOn = want;
+  if (want && !C12.mask) { const hd = P.model && P.model.userData.head; if (!hd) return; const m = MD.makeFoxMask(); m.position.set(0.22, 0.22, 0.12); m.rotation.set(0, 0.9, -0.3); if (m.userData.halo) m.userData.halo.visible = false; hd.add(m); C12.mask = m; }
+}
+function c12MaskTick(dt) { const m = C12.mask; if (!m) return; if (m.parent !== (P.model && P.model.userData.head)) { if (m.parent) m.parent.remove(m); C12.mask = null; c12MaskSet(); return; } const t = m.userData.tas; if (t) t.rotation.z = Math.sin(T * 3.4) * 0.25 + (P.vx || 0) * 0.02; }
+/* ---------- hidden bridges and hidden things: they fade in near Popo while the Fox Mask is on ---------- */
+function c12Planks() {
+  for (const b of (Z.c12bridges || [])) {
+    const L = b.ax === 'z' ? b.z1 - b.z0 : b.x1 - b.x0, W = b.ax === 'z' ? b.x1 - b.x0 : b.z1 - b.z0, n = Math.max(1, Math.round(L / 0.5)), step = L / n;
+    for (let i = 0; i < n; i++) {
+      const mt = new THREE.MeshStandardMaterial({ color: i % 2 ? '#9a8aa8' : '#8a7a98', emissive: '#3a54b8', emissiveIntensity: 0.3, roughness: 0.85, transparent: true, opacity: 0, depthWrite: false });
+      const m = new THREE.Mesh(C12PLANK_G, mt), c = (i + 0.5) * step;
+      if (b.ax === 'z') { m.position.set((b.x0 + b.x1) / 2, -0.04, b.z0 + c); m.scale.set(W, 1, step * 0.88); } else { m.position.set(b.x0 + c, -0.04, (b.z0 + b.z1) / 2); m.scale.set(step * 0.88, 1, W); }
+      m.rotation.y = (Math.random() - 0.5) * 0.05; m.visible = false; m.renderOrder = 2; ZG.add(m); C12.planks.push({ m, x: m.position.x, z: m.position.z, k: 0, ph: i * 0.37 });
+    }
+    C12.hb.push({ t: 'r', x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 });
+  }
+}
+function c12FadeGroup(B, x, z, r) {
+  const g = B.finish(); ZG.add(g); const mats = [];
+  g.traverse(o => { if (!o.isMesh) return; const one = !Array.isArray(o.material), ms = (one ? [o.material] : o.material).map(mm => { const c = mm.clone(); c.transparent = true; c.opacity = 0; c.userData.op = mm.opacity == null ? 1 : mm.opacity; mats.push(c); return c; }); o.material = one ? ms[0] : ms; });
+  g.visible = false; return { g, mats, x, z, r, k: 0, force: 0 };
+}
+function c12FadeSet(q, k) { q.k = k; q.g.visible = k > 0.01; for (const m of q.mats) { m.opacity = m.userData.op * k; m.transparent = k < 0.99; m.depthWrite = k > 0.5; } }
+function c12NpcShow(n, on) { n.m.visible = on; if (on) { n.x = n.hx; n.z = n.hz; } else { n.x = 999; n.z = 999; } }
+function c12NpcMove(n, x, z, yaw) { n.x = n.hx = x; n.z = n.hz = z; n.yaw = yaw; n.m.position.set(x, 0, z); n.m.rotation.y = yaw; }
+function c12HideTick(dt) {
+  const on = !!S.flags.c12mask, kk = Math.min(1, dt * 5);
+  for (const q of C12.planks) { const d = Math.hypot(P.x - q.x, P.z - q.z), w = on ? clamp((5.5 - d) / 1.5, 0, 1) : 0; q.k += (w - q.k) * kk;
+    q.m.visible = q.k > 0.01; q.m.material.opacity = q.k * 0.95; q.m.position.y = -0.04 - (1 - q.k) * 0.25 + Math.sin(T * 1.3 + q.ph) * 0.01; }
+  for (const q of [C12.deck, C12.hs]) { if (!q) continue; const d = Math.hypot(P.x - q.x, P.z - q.z), w = q.force ? 1 : on ? clamp((q.r - d) / 2.5, 0, 1) : 0; const k = q.k + (w - q.k) * kk; if (Math.abs(k - q.k) > 0.002 || (w === 0 && q.k > 0) || (w === 1 && q.k < 1)) c12FadeSet(q, Math.abs(k - w) < 0.01 ? w : k); }
+  const n = C12.fuyu; if (n && C12.hs) { const v = C12.hs.k > 0.6; if (v !== n.m.visible) c12NpcShow(n, v); }
+}
+/* ---------- Bark: on the Lantern Tower, a bark by a lantern post lights its lantern ---------- */
+function c12Bark() {
+  if (!c12On() || MODE !== 'play') return;
+  if (C12.id !== 'foxtower' || !BOSS || BOSS.kind !== 'pdragon' || !BOSS.alive) return;
+  let best = null, bd = 2.8; for (const p of C12.posts) { const d = Math.hypot(P.x - p.x, P.z - p.z); if (d < bd) { bd = d; best = p; } }
+  if (!best) { if (C12.posts.some(p => Math.hypot(P.x - p.x, P.z - p.z) < 5)) toast('Closer! Bark right next to the lantern post.'); return; }
+  if (best.lit > 0) return;
+  best.lit = 7 + (S.flags.assist ? 2 : 0); best.used = false;
+  try { SND('chime', { rate: 1.3, v: 0.6 }); SND('reveal', { rate: 1.6, v: 0.4 }); } catch (e) {} sparks(best.x, 3.2, best.z, PHONE ? 14 : 24, '#ffd890', 5); fxLight(best.x, 3.2, best.z, '#ffc070', 40, 0.6);
+  tipOnce('pdlit', 'The lantern is lit! Now run clear of the post. The dragon dives for the light.', 0.1);
+}
+function c12Posts() {
+  for (const p of (Z.c12posts || [])) { const l = MD.makeWarmLantern(); l.position.set(p.x, 3.3, p.z); ZG.add(l); const q = { x: p.x, z: p.z, a: p.a, l, lit: 0, used: false, k: 0 }; C12.posts.push(q); c12PostSet(q, 0); }
+}
+function c12PostSet(q, k) { const u = q.l.userData; u.m.emissiveIntensity = 0.08 + k * 1.1; u.halo.material.opacity = k * 0.6; q.l.scale.setScalar(1 + k * 0.25); }
+function c12PostTick(dt) {
+  for (const q of C12.posts) { if (q.lit > 0 && MODE === 'play') q.lit -= dt; const w = q.lit > 0 ? 1 : (q.peace ? 1 : 0); q.k += (w - q.k) * Math.min(1, dt * 6); c12PostSet(q, q.k * (q.lit > 0 && q.lit < 1.5 ? 0.6 + 0.4 * Math.sin(T * 14) : 1));
+    q.l.position.y = 3.3 + Math.sin(T * 1.8 + q.a) * 0.04; }
+}
+/* ---------- tailing the grey buyer through the high lanes ---------- */
+function c12TailHudEl() { let e = $('tail12'); if (!e) { e = document.createElement('div'); e.id = 'tail12'; document.body.appendChild(e); } return e; }
+function c12TailHud(st) {
+  const e = $('tail12'); if (!st) { if (e) e.classList.remove('show'); return; }
+  const el = c12TailHudEl(), txt = { follow: 'Follow the grey buyer. Stay out of its sight.', look: 'It is looking back! Stay behind the stalls.', seen: 'It sees you!', far: 'Too far behind! Catch up.', near: 'Too close! It can hear you.' }[st] || '';
+  if (el.dataset.st !== st) { el.dataset.st = st; el.textContent = txt; el.className = 'show ' + st; } else el.classList.add('show');
+}
+function c12Buyer() { if (C12.buyer) return C12.buyer; const m = MD.makeGreyBuyer(); ZG.add(m); C12.buyer = m; return m; }
+function c12TailStart(ck, movePopo) {
+  const m = c12Buyer(), i0 = ck ? 3 : 0, w = C12WP[i0], nx = C12WP[i0 + 1];
+  C12.tail = { i: i0, x: w[0], z: w[1], yaw: Math.atan2(nx[0] - w[0], nx[1] - w[1]), state: 'pause', pause: 1.2, t: 0, seen: 0, near: 0, far: 0, base: 0, ck, done: false };
+  m.position.set(w[0], 0, w[1]); m.rotation.y = C12.tail.yaw; m.visible = true;
+  if (movePopo) { const r = C12RESET[ck ? 1 : 0]; P.x = r[0]; P.z = r[1]; P.y = 0; P.vx = P.vz = P.vy = 0; P.yaw = r[2]; P.safe = [P.x, P.z]; P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw; unstick(); airReset(); camYaw = P.yaw; snapCam = true; }
+}
+function c12BuyerWait() { const m = c12Buyer(), w = C12WP[C12WP.length - 1]; C12.tail = { i: C12WP.length - 1, x: w[0], z: w[1], yaw: Math.PI / 2, state: 'wait', t: 0, seen: 0, near: 0, far: 0, done: true }; m.position.set(w[0], 0, w[1]); m.rotation.y = Math.PI / 2; }
+function c12Blocked(ax, az, bx, bz) {
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25), B = Z.c12blocks || [];
+  for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; for (const b of B) if (Math.abs(x - b[0]) < b[2] + 0.05 && Math.abs(z - b[1]) < b[3] + 0.05) return true; }
+  return false;
+}
+// what the buyer can see: 0 nothing, 1 Popo in its sight cone
+function c12Sees(q) {
+  const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz), look = q.state === 'look' && q.t > 0.4 && q.t < 3.0;
+  const R = look ? 7.5 : 5, H = (look ? 32 : 40) * Math.PI / 180;
+  if (d > R || Math.abs(angDiff(q.yaw, Math.atan2(dx, dz))) > H) return 0;
+  return c12Blocked(q.x, q.z, P.x, P.z) ? 0 : 1;
+}
+function c12TailTick(dt) {
+  const q = C12.tail, m = C12.buyer; if (!q || !m) return;
+  const play = MODE === 'play' && !P.dead && !fading, u = m.userData;
+  if (play) q.t += dt;
+  if (play && q.state === 'pause') { if (q.t > q.pause) { q.state = 'walk'; q.t = 0; } }
+  else if (play && q.state === 'walk') {
+    const w = C12WP[q.i + 1];
+    const dx = w[0] - q.x, dz = w[1] - q.z, d = Math.hypot(dx, dz), sp = 1.7 * (w[2] ? clamp(d / 1.4, 0.45, 1) : 1) * (S.flags.assist ? 0.88 : 1), s = Math.min(d, sp * dt);
+    if (d > 1e-4) { q.x += dx / d * s; q.z += dz / d * s; q.yaw += angDiff(q.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); }
+    if (d - s < 0.02) { q.i++;
+      if (!C12WP[q.i + 1]) { q.state = 'wait'; q.t = 0; q.done = true; S.flags.c12tail = 1; save(); try { ptSet(d2 => { d2.c12 = d2.c12 || {}; d2.c12.tail = Math.round(T); }); } catch (e) {}
+        toast('The grey buyer has stopped at a grey stall out on a hidden deck. Creep over the hidden planks and see what it is up to.'); }
+      else if (w[2]) { q.state = 'look'; q.t = 0; q.base = q.yaw + Math.PI;
+        if (w[2] === 2 && !q.ck) { q.ck = 1; S.flags.c12ck = 1; save(); toast('Checkpoint! If the grey buyer spots you now, you start again from here.'); } } } }
+  else if (play && q.state === 'look') {
+    const L = 3.4, nx = C12WP[q.i + 1], fwd = nx ? Math.atan2(nx[0] - q.x, nx[1] - q.z) : q.yaw;
+    const want = q.t < 0.4 ? q.base : q.t < 3.0 ? q.base + Math.sin((q.t - 0.4) / 2.6 * Math.PI * 2) * 0.42 : fwd;
+    q.yaw += angDiff(q.yaw, want) * Math.min(1, dt * (q.t < 0.4 || q.t > 3.0 ? 7 : 4));
+    if (q.t >= L) { q.state = 'walk'; q.t = 0; } }
+  else if (q.state === 'wait') { q.yaw += angDiff(q.yaw, Math.PI / 2) * Math.min(1, dt * 4); }
+  // body: a slow, swaying walk; head turns with the look
+  const walking = q.state === 'walk' && play, b = u.body;
+  b.position.y = walking ? Math.abs(Math.sin(T * 5.2)) * 0.05 : 0; b.rotation.z = walking ? Math.sin(T * 5.2) * 0.04 : 0;
+  u.lamp.rotation.x = Math.sin(T * 2.6) * 0.08; u.lh.material.opacity = 0.32 + 0.08 * Math.sin(T * 3);
+  m.position.set(q.x, 0, q.z); m.rotation.y = q.yaw;
+  // the sight cone on the floor
+  const look = q.state === 'look' && q.t > 0.4 && q.t < 3.0, fu = u.fan.userData;
+  const fk = q.state === 'wait' || !play ? 0 : look ? 1 : 0.45; fu.fm.opacity += ((q.seen > 0 ? 0.42 : 0.2) * fk - fu.fm.opacity) * Math.min(1, dt * 8); fu.em.opacity = fu.fm.opacity * 1.6;
+  fu.fm.color.set(q.seen > 0 ? '#ffb0a0' : '#e8e2ff');
+  const R = look ? 7.5 : 5, H = look ? 32 : 40; u.fan.scale.set(R / 7.5 * Math.tan(H * Math.PI / 180) / Math.tan(32 * Math.PI / 180), 1, R / 7.5);
+  if (!play || q.state === 'wait') { if (q.state === 'wait') c12TailHud(null); return; }
+  // seen, too close, or too far behind
+  const d = Math.hypot(P.x - q.x, P.z - q.z), as = S.flags.assist ? 0.3 : 0;
+  if (c12Sees(q)) q.seen += dt; else q.seen = Math.max(0, q.seen - dt * 0.8);
+  if (d < 1.9 && P.y < 1.2) q.near += dt; else q.near = Math.max(0, q.near - dt);
+  if (d > 14) q.far += dt; else q.far = 0;
+  if (d > 11 && T - C12.warnT > 6) { C12.warnT = T; toast('Do not fall too far behind the grey buyer!'); }
+  c12TailHud(q.seen > 0 ? 'seen' : q.near > 0 ? 'near' : d > 11 ? 'far' : look ? 'look' : 'follow');
+  if (q.seen > 0.45 + as) return c12Caught('seen');
+  if (q.near > 0.6 + as) return c12Caught('near');
+  if (q.far > 3.5) return c12Caught('far');
+}
+function c12Caught(why) {
+  const q = C12.tail; C12.fails = (C12.fails || 0) + 1;
+  try { SND('clink', { rate: 0.6 }); SND('reveal', { rate: 0.5, v: 0.4 }); } catch (e) {} flashScreen('rgba(30,26,60,0.55)'); shake(0.15, 0.3);
+  try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.caught = (d.c12.caught || 0) + 1; }); } catch (e) {}
+  toast(why === 'far' ? 'You lost the grey buyer in the lanes! Try again, and keep it in view.' : why === 'near' ? 'Too close! The grey buyer heard you and slipped away. Keep a few steps back.' : 'The grey buyer saw you, and slipped away into the crowd! Try again. Hide behind the stalls when it stops to look back.');
+  if (C12.fails === 3 && !S.flags.assist) setTimeout(() => toast('Tip: when the buyer stops, it turns round and looks back. Duck round a corner of the stalls and wait until it walks on.'), 3200);
+  c12TailStart(q && q.ck ? 1 : 0, true);
+}
+/* ---------- the opening: Ama rows Popo up the coast to Kamibi Market ---------- */
+function startCh12() {
+  $('end11').classList.remove('show'); const f = S.flags; f.ch12 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('kamibi', [0, -27.6, 0], { quiet: true }); P.yaw = 0; hotReset();
+  chCardSet('CHAPTER 12', 'THE PAPER FOX MARKET', '紙狐の市');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch12intro', len: 30, pre: 4.6, prev: PREV.ch12 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C12CAM.ch12intro = (C, dt) => {
+  const t = c12Map(C12IN, C.t), pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.boat = MD.makeBoat(); C.boat.scale.setScalar(0.92); ZG.add(C.boat); C.ama = MD.makeVillager('ama'); C.boat.add(C.ama); C.ama.position.set(0, 0.05, -1.0); C.ama.scale.setScalar(1 / 0.92);
+    if (P.model.userData.shadow) P.model.userData.shadow.visible = false; }
+  const bz = t < 11 ? lerp(-62, -35.4, ease(clamp(t / 11, 0, 1))) : -35.4, bx = -2.4, by = -0.42 + Math.sin(T * 1.4) * 0.05;
+  C.boat.position.set(bx, by, bz); C.boat.rotation.set(Math.sin(T * 1.1) * 0.03, 0, Math.sin(T * 0.9) * 0.025);
+  if (C.ama.userData.body) C.ama.userData.body.rotation.x = Math.sin(T * 2.4) * 0.12;
+  if (t < 11) { P.x = bx; P.z = bz + 0.8; P.model.position.set(bx, by + 0.12, bz + 0.8); P.yaw = 0; P.model.rotation.y = 0; }
+  else if (t < 12.4) { const k = clamp((t - 11) / 1.1, 0, 1), x = lerp(bx, -0.4, k), z = lerp(bz + 0.8, -30.6, k); P.x = x; P.z = z; P.model.position.set(x, lerp(by + 0.12, 0, k) + Math.sin(k * Math.PI) * 0.9, z); P.yaw = Math.atan2(2, 5); P.model.rotation.y = P.yaw;
+    if (k >= 1 && !C.land) { C.land = true; try { SND('land', { v: 0.5 }); } catch (e) {} burst(P.x, 0.1, P.z, PHONE ? 6 : 10, '#c8b898', 2, 0.3, 0.4, 1); if (P.model.userData.shadow) P.model.userData.shadow.visible = true; } }
+  else { const k = ease(clamp((t - 12.4) / 3.6, 0, 1)), x = lerp(-0.4, 0, k), z = lerp(-30.6, -27.6, k); P.x = x; P.z = z; P.model.position.set(x, 0, z); P.yaw += angDiff(P.yaw, 0) * Math.min(1, dt * 4); P.model.rotation.y = P.yaw; }
+  const kon = ENT.npcs.find(n => n.id === 'kon'); if (kon && t > 13.5) { const u = kon.m.userData; if (u.body) u.body.position.y = Math.abs(Math.sin(T * 7)) * 0.12; kon.m.rotation.y += angDiff(kon.m.rotation.y, Math.atan2(P.x - kon.x, P.z - kon.z)) * Math.min(1, dt * 4); }
+  let k;
+  if (t < 5.5) { k = ease(t / 5.5); camera.position.set(lerp(7.4, 6.2, k), lerp(2.6, 2.0, k), lerp(-56, -50, k)); camera.lookAt(bx, 0.6, bz + 2); fovOvr = 48 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 11) { k = ease((t - 5.5) / 5.5); camera.position.set(bx - 0.9, lerp(1.1, 1.3, k), bz - lerp(3.4, 3.0, k)); camera.lookAt(0, lerp(1.6, 3.2, k), -14); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 14) { k = ease((t - 11) / 3); c6Shot([2.8, 1.3, -28.2], [2.4, 1.25, -28.6], [-0.6, 0.6, -31.0], k); fovOvr = 46 + pt * 10; C.focus = P.model.position; C.ap = 0.004; }
+  else { k = ease((t - 14) / 4); camera.position.set(lerp(0.9, 0.7, k), lerp(1.5, 1.7, k), lerp(-31.6, -31.0, k)); camera.lookAt(0.4, lerp(1.6, 2.6, k), -18); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.7, 1.9, P.z + 0.3];
+  capt(t < 0.3 ? '' : t < 5.5 ? 'As the moon rises, Ama rows Popo-Jijo up the coast, into a mist full of lanterns.'
+    : t < 11 ? 'Kamibi Market: paper stalls on stilts over the sea, where paper foxes trade memories.'
+      : t < 14 ? 'AMA: I\'ll wait by the dock, little fish. Holler when you want to go home.' : 'HOTARU: Popo, look! Somebody by the gate is waving at us.');
+};
+C12END.ch12intro = C => {
+  if (C.boat && C.boat.parent) C.boat.parent.remove(C.boat); if (P.model.userData.shadow) P.model.userData.shadow.visible = true;
+  P.x = 0; P.z = -27.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -27.6); P.model.rotation.y = 0; P.safe = [0, -27.6];
+  $('chCard').classList.remove('show'); S.flags.c12met = 1; save(); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.met = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('Kon the little paper fox is waving by the market gate. Go and say hello!'); }, 900);
+};
+/* ---------- talking at the market ---------- */
+function talk12(n) {
+  const f = S.flags; if (!f.ch12) return false;
+  if (n.id === 'kon') {
+    if (f.c12end) return say([['Kon', 'Kiku remembers my name again! She says I fold the crookedest lanterns in the whole market. I\'m so happy.'], ['Kon', 'Keep the Fox Mask, Popo-Jijo. It likes you. Hidden things like to be found by someone kind.']]), true;
+    if (f.c12seen) return say([['Kon', 'The dragon flew up to the Lantern Tower! The stair at the top of the high lanes is open now. Please, Popo-Jijo. Bring the memories home.']]), true;
+    if (f.c12up) return say([['Kon', 'Follow the grey buyer, and stay out of its sight! When it stops, it turns round and looks back.']]), true;
+    if (f.c12kiku) return say([['Kon', 'The grey buyer went over the broken bridge, up to the high lanes. Walk onto the bridge with the mask on, and the planks will show themselves.']]), true;
+    if (f.c12mask) return say([['Kon', 'Kiku sells lanterns at the stall with the blue awning, up the street on the right. She\'s my friend. Well... she was this morning.']]), true;
+    return say([['Kon', 'You came on Ama\'s boat! Hello, hello! I\'m Kon. Welcome to Kamibi Market, where memories are traded, fairly folded.'],
+      ['Kon', 'Only... something is wrong tonight. A grey buyer has been going stall to stall, buying memories and paying far too much. Everyone who sells to it forgets more than they sold.'],
+      ['Kon', 'You look like a ninja. Here, borrow my Fox Mask. It shows what is folded away: hidden bridges, hidden stalls. Every fox in Kamibi has one, but mine is the best.'],
+      ['Hotaru', 'Popo, the lantern-seller up the street looked so muddled when we came in. Let\'s go and see her.']],
+    () => { f.c12mask = 1; save(); c12MaskSet(); banner('New item', 'FOX MASK'); try { SND('reveal'); } catch (e) {} excite(0.9, 1.6); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.mask = Math.round(T); }); } catch (e) {}
+      setTimeout(() => { if (MODE === 'play') toast('Fox Mask: while you wear it, hidden bridges and stalls appear when you walk near them. Now talk to Kiku, the lantern-seller up the street.'); }, 700); }), true;
+  }
+  if (n.id === 'kiku') {
+    if (f.c12end) return say([['Kiku', 'Kon helps me fold every single lantern, crooked ones and all. How could I ever forget that little face?']]), true;
+    if (f.c12kiku) return say([['Kiku', 'Such a good trade, that lantern. Wasn\'t it?']]), true;
+    if (!f.c12mask) return say([['Kiku', 'Paper lanterns, folded fresh! Oh, you are a little early, dear. Kon by the gate is the one who greets new faces.']]), true;
+    const kon = ENT.npcs.find(q => q.id === 'kon'); if (kon) c12NpcMove(kon, 2.0, -11.2, -0.5);
+    return say([['Kiku', 'Welcome, welcome! Paper lanterns, folded fresh. This one? I got it tonight, from a tall grey buyer. Such a good trade.'],
+      ['Kiku', 'All it wanted was one little memory. Something about a small fox who always helps me fold. A name. I can\'t think of it now.'],
+      ['Kon', 'Kiku! It\'s me! You... you don\'t know my name?'],
+      ['Kiku', 'I\'m sorry, little one. Have we met?'],
+      ['Kon', '...The grey buyer. Popo-Jijo, it went over the broken bridge just now, up to the high lanes. Follow it, and find out where all those memories go!'],
+      ['Hotaru', 'Quietly, Popo. Like a real ninja. Whatever happens, don\'t let it see you.']],
+    () => { f.c12kiku = 1; save(); if (kon) c12NpcMove(kon, 1.0, -3.2, Math.PI); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.kiku = Math.round(T); }); } catch (e) {}
+      setTimeout(() => { if (MODE === 'play') toast('Walk onto the broken bridge at the top of the street. With the Fox Mask on, the hidden planks appear as you get close.'); }, 700); }), true;
+  }
+  if (n.id === 'tsumugi') return say([f.c12end ? ['Tsumugi', 'A whole sky of lanterns came home tonight. Mine had my wedding song in it. I sang it all the way through, twice.'] : ['Tsumugi', 'In my day you traded a memory for a memory. A song for a story. This grey buyer pays in lanterns, and the lanterns are empty inside.']]), true;
+  if (n.id === 'koyomi') return say([f.c12end ? ['Koyomi', 'My calendar is full again. Every birthday, every first snow. Not one hole left.'] : ['Koyomi', 'I sell the days nobody wants to forget: birthdays, first snows, the night the moon was orange. Lately there are holes in my calendar.']]), true;
+  if (n.id === 'fuyu') {
+    if (f.c12ramen) return say([['Fuyu', 'Hidden stalls sell the best things. Keep looking, little ninja.']]), true;
+    return say([['Fuyu', 'Oh! You can see my stall? Then you must be wearing a Fox Mask. Hardly anyone finds me.'], ['Fuyu', 'The hidden stall\'s best dish: moonlight ramen. For you, it\'s free.']],
+      () => { f.c12ramen = 1; S.ramen++; save(); hud(); try { sfx('ramenGet'); } catch (e) {} toast('Ramen +1'); }), true;
+  }
+  return false;
+}
+/* ---------- the grey buyer appears in the high lanes ---------- */
+/* a slower clock for the longer scenes: each spoken line gets time to be read before the next */
+function c12Map(tab, t) { for (let i = 1; i < tab.length; i++) { const a = tab[i - 1], b = tab[i]; if (t <= b[0]) return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); } return tab[tab.length - 1][1]; }
+const C12IN = [[0, 0], [8.9, 5.5], [16.5, 11], [24.1, 14], [30, 18]], C12BY = [[0, 0], [8.8, 6], [15.0, 8.6], [22.2, 11]], C12BS = [[0, 0], [7.4, 4.4], [13.2, 8.6], [17.2, 12.6]], C12WN = [[0, 0], [7.4, 4.6], [13.6, 10.2], [18.6, 16]],
+  C12HM = [[0, 0], [8.0, 6.4], [12.9, 9.4], [19.2, 14], [26.4, 18], [33.1, 21.5], [40.7, 25], [45.2, 27.6], [50.2, 30]];
+function c12BuyerSeen() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'buyer12', len: 22.2 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C12CAM.buyer12 = (C, dt) => {
+  const t = c12Map(C12BY, C.t), pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; P.x = -0.2; P.z = 5.4; P.y = 0; P.model.position.set(P.x, 0, P.z); c12Buyer(); C.b = C12.buyer; C.b.visible = true; }
+  const bx = lerp(-3.2, -8, ease(clamp(t / 6, 0, 1))), bz = lerp(6.0, 7.6, ease(clamp(t / 6, 0, 1))); C.b.position.set(bx, 0, bz);
+  C.b.rotation.y = t < 6 ? Math.atan2(-4.8, 1.6) : t < 8.4 ? lerp(Math.atan2(-4.8, 1.6), Math.PI * 0.85, ease(clamp((t - 6) / 0.8, 0, 1))) : lerp(Math.PI * 0.85, 0, ease(clamp((t - 8.4) / 0.8, 0, 1)));
+  const u = C.b.userData; u.body.position.y = t < 6 ? Math.abs(Math.sin(T * 5.2)) * 0.05 : 0;
+  P.yaw += angDiff(P.yaw, Math.atan2(bx - P.x, bz - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  if (t > 6.4 && t < 8.4 && !C.duck) { C.duck = true; }
+  let k;
+  if (t < 6) { k = ease(t / 6); c6Shot([2.4, 2.0, 2.2], [2.0, 1.9, 2.6], [-4.4, 1.1, 7.0], k); fovOvr = 48 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else if (t < 8.6) { k = ease((t - 6) / 2.6); camera.position.set(bx + 1.6, 1.6, bz + 3.0); camera.lookAt(bx, 1.55, bz); fovOvr = 40 + pt * 10; C.focus = C.b.position; C.ap = 0.006; }
+  else { k = ease((t - 8.6) / 2.4); c6Shot([P.x + 1.3, 1.2, P.z - 1.4], [P.x + 1.1, 1.15, P.z - 1.0], [P.x, 0.8, P.z], k); fovOvr = 44 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z - 0.3];
+  capt(t < 0.3 ? '' : t < 6 ? 'A tall stranger in a grey coat walks the high lanes, carrying a satchel of dim lanterns.'
+    : t < 8.6 ? 'It stops, and turns its blank paper face to look back...' : 'HOTARU: (whispering) That\'s it! Follow it, but stay back. Hide when it looks round.');
+};
+C12END.buyer12 = C => {
+  S.flags.c12up = 1; save(); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.up = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  c12TailStart(0, true);
+  setTimeout(() => { if (MODE === 'play') toast('Follow the grey buyer without being seen. Its sight is the pale cone on the floor. When it stops to look back, hide behind the stalls!'); }, 600);
+};
+/* ---------- the hidden deck: the buyer sells the memories to a doll on strings ---------- */
+function c12Reveal() { c10QuietTips(); c12TailHud(null); MODE = 'cine'; CINE = { t: 0, kind: 'reveal12', len: 48.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+const C12RV = [[0, 0], [7.2, 4.6], [14.8, 9.4], [21.5, 12.6], [27.8, 16.4], [35.4, 20.2], [42.1, 24.2], [48.6, 27]];
+function c12RvT(t) { return c12Map(C12RV, t); }
+C12CAM.reveal12 = (C, dt) => {
+  const t = c12RvT(C.t), pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; if (C12.deck) C12.deck.force = 1;
+    P.x = 18.6; P.z = 14.6; P.y = 0; P.yaw = Math.PI / 2; P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw;
+    C.b = c12Buyer(); C.b.position.set(21.2, 0, 15); C.b.rotation.y = Math.PI / 2;
+    C.pp = MD.makeNanashiPuppet(); C.pp.position.set(22.6, 9, 16.8); C.pp.rotation.y = Math.atan2(21.2 - 22.6, 15 - 16.8); ZG.add(C.pp);
+    C.lan = []; for (let i = 0; i < (PHONE ? 10 : 16); i++) { const l = MD.makeMemoryLantern(); l.scale.setScalar(0.001); ZG.add(l); C.lan.push({ m: l, a: i / 16 * 6.283, r: 0.4 + Math.random() * 1.6, y: 1.2 + Math.random() * 2.4, ph: Math.random() * 6, d: i * 0.12 }); }
+    C.E = null; if (C12) C12.grey = 0.08; }
+  const b = C.b, bu = b.userData;
+  // the doll on strings comes down out of the dark
+  const pk = ease(clamp(t / 4, 0, 1)), pu = C.pp.userData; C.pp.position.y = t < 18.6 ? lerp(9, 0, pk) + Math.sin(T * 1.3) * 0.04 : lerp(0, 14, ease(clamp((t - 18.6) / 3, 0, 1)));
+  pu.body.rotation.z = Math.sin(T * 1.1) * 0.05; pu.glow.material.opacity = 0.2 + 0.08 * Math.sin(T * 2);
+  b.rotation.y += angDiff(b.rotation.y, Math.atan2(22.6 - 21.2, 16.8 - 15)) * Math.min(1, dt * 2);
+  // the memories float out of the satchel to the doll, then swirl and fold into a dragon
+  for (let i = 0; i < C.lan.length; i++) { const L = C.lan[i], m = L.m;
+    if (t < 4.6 + L.d) { m.scale.setScalar(0.001); continue; }
+    const e = ease(clamp((t - 4.6 - L.d) / 2.2, 0, 1));
+    if (t < 16.6) { const cx = lerp(21.2, 22.6, e), cz = lerp(15, 16.8, e); m.position.set(cx + Math.sin(L.a + T * 0.6) * L.r * e, lerp(1.4, L.y, e) + Math.sin(T * 1.6 + L.ph) * 0.1, cz + Math.cos(L.a + T * 0.6) * L.r * e); m.scale.setScalar(Math.max(0.001, e * 0.6)); }
+    else { const s = clamp((t - 16.6) / 1.4, 0, 1), r = L.r * (1 - s) + 0.2, a = L.a + T * (0.6 + s * 6); m.position.set(22.0 + Math.sin(a) * r, lerp(L.y, 3.2, s), 16.0 + Math.cos(a) * r); m.scale.setScalar(Math.max(0.001, (1 - s) * 0.6)); } }
+  bu.bag.forEach((mm, i) => { mm.emissive.setRGB(0, 0, 0); });
+  // the grey buyer folds down to nothing: an empty paper coat
+  if (t > 16.4) { const c = ease(clamp((t - 16.4) / 1.2, 0, 1)); bu.body.scale.set(1 + c * 0.25, Math.max(0.08, 1 - c * 0.92), 1 + c * 0.25); bu.hat.position.y = 0.2 - c * 0.2; bu.lh.material.opacity = 0.4 * (1 - c); bu.lampM.emissiveIntensity = 0.7 * (1 - c);
+    if (!C.fold) { C.fold = true; try { SND('swoosh', { rate: 0.6, v: 0.5 }); } catch (e) {} burst(21.2, 0.4, 15, PHONE ? 10 : 18, '#a8a6b0', 2, 0.4, 0.5, 1); } }
+  // the dragon
+  if (t > 18.0 && !C.E) { const m = MD.makePaperDragon(); ZG.add(m); C.E = { m, tr: [], wig: 0.12, eyeK: 0.2, jawK: 0, clip: false, glow: 0 }; for (let i = 0; i < 30; i++) C.E.tr.push([22.0, 3.2 - i * 0.02, 16.0 - i * 0.01]); try { SND('reveal'); SND('swoosh', { rate: 0.4 }); } catch (e) {} shake(0.25, 0.6); flashScreen('rgba(220,216,240,0.35)'); }
+  if (C.E) { const E = C.E, s = t - 18.0; let x, y, z;
+    if (s < 3.4) { const a = s * 2.4; x = 22 + Math.sin(a) * (1 + s * 0.9); y = 3.2 + s * 1.3; z = 16 + Math.cos(a) * (1 + s * 0.9); }
+    else { const k = ease(clamp((s - 3.4) / 4.4, 0, 1)); x = lerp(22 + Math.sin(8.16) * 4.06, 0, k); y = lerp(7.6, 11, k) + Math.sin(k * Math.PI) * 2; z = lerp(16 + Math.cos(8.16) * 4.06, 37, k); }
+    E.eyeK = Math.min(1, 0.2 + s * 0.6); E.jawK = s > 1 && s < 2.6 ? 1 : 0.2; eelHeadTo(E, x, y, z); eelPlace(E, dt);
+    if (!C.roar && s > 1.1) { C.roar = true; try { SND('reveal', { rate: 0.6 }); } catch (e) {} shake(0.3, 0.8); } }
+  P.yaw += angDiff(P.yaw, t > 18.6 && C.E ? Math.atan2(C.E.tr[0][0] - P.x, C.E.tr[0][2] - P.z) : Math.atan2(22 - P.x, 16 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); camera.position.set(lerp(17.4, 17.6, k), lerp(1.5, 1.6, k), lerp(11.0, 11.4, k)); camera.lookAt(22.2, lerp(4.6, 1.8, k), 16.2); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 9.4) { k = ease((t - 4.6) / 4.8); c6Shot([24.8, 1.3, 19.6], [24.4, 1.4, 19.2], [22.0, 1.4, 16.0], k); fovOvr = 46 + pt * 10; C.focus = C.pp.position; C.ap = 0.004; }
+  else if (t < 12.6) { k = ease((t - 9.4) / 3.2); camera.position.set(lerp(26.6, 26.2, k), lerp(1.1, 1.3, k), lerp(18.4, 18.2, k)); camera.lookAt(22.6, lerp(1.3, 1.6, k), 16.8); fovOvr = 46 + pt * 14; C.focus = null; C.ap = 0.003; }
+  else if (t < 16.4) { k = ease((t - 12.6) / 3.8); c6Shot([17.0, 1.0, 11.6], [17.2, 1.1, 11.9], [22.4, 2.4, 16.6], k); fovOvr = 44 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else if (t < 18.0) { k = ease((t - 16.4) / 1.6); c6Shot([19.0, 1.1, 13.2], [19.2, 1.0, 13.0], [21.2, 0.5, 15], k); fovOvr = 44 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else if (t < 20.2) { k = ease((t - 18.0) / 2.2); camera.position.set(lerp(17.4, 17.0, k), lerp(1.0, 0.8, k), lerp(12.0, 11.6, k)); C.lk = C.lk || new THREE.Vector3(22, 3, 16); if (C.E) C.lk.lerp(C11P0.set(C.E.tr[0][0], C.E.tr[0][1], C.E.tr[0][2]), Math.min(1, dt * 3)); camera.lookAt(C.lk); fovOvr = 54 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 24.2) { k = ease((t - 20.2) / 4); camera.position.set(lerp(17.0, 16.4, k), lerp(1.2, 1.6, k), lerp(13.4, 12.6, k)); camera.lookAt(lerp(10, 2, k), lerp(5, 8, k), lerp(26, 35, k)); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 24.2) / 2.8); c6Shot([P.x + 1.3, 1.2, P.z - 1.5], [P.x + 1.1, 1.15, P.z - 1.1], [P.x, 0.85, P.z], k); fovOvr = 42 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  C.hotAt = [P.x - 0.4, 1.9, P.z - 0.7];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'Out on the hidden deck, something comes down on long, long strings.'
+    : t < 9.4 ? 'The grey buyer opens its satchel. Out float the memories it bought: little lanterns.'
+      : t < 12.6 ? 'A paper doll takes them. A doll with no face at all.'
+        : t < 16.4 ? 'HOTARU: (whispering) Those strings... That\'s Nanashi! Nanashi has been buying memories!'
+          : t < 20.2 ? 'The grey buyer folds flat, and the memories fold into a great grey dragon.'
+            : t < 24.2 ? 'It flies off to the Lantern Tower, where Kamibi keeps its memories.' : 'HOTARU: The tower stair! The seal is gone. Come on, Popo!');
+};
+C12END.reveal12 = C => {
+  if (C.pp && C.pp.parent) C.pp.parent.remove(C.pp); if (C.lan) for (const L of C.lan) if (L.m.parent) L.m.parent.remove(L.m); if (C.E && C.E.m.parent) C.E.m.parent.remove(C.E.m);
+  if (C12) { if (C12.buyer) { const bu = C12.buyer.userData; C12.buyer.remove(bu.fan); bu.lh.visible = false; } C12.tail = null; if (C12.deck) C12.deck.force = 0; C12.grey = 0; }
+  S.flags.c12seen = 1; save(); refreshGates(); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.seen = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('The seal on the tower stair is gone. Climb to the Lantern Tower, at the north end of the high lanes!'); }, 700);
+};
+/* ---------- the Grey Paper Dragon ---------- */
+function pdCoil(a0) { const tr = []; for (let i = 0; i <= 40; i++) { const a = a0 - i * 0.12; tr.push([Math.sin(a) * 3.0, 8.2 + Math.sin(a * 2) * 0.3, Math.cos(a) * 3.0]); } return tr; }
+function setupPDragon() {
+  const m = MD.makePaperDragon(); ZG.add(m);
+  BOSS = { kind: 'pdragon', m, x: 0, z: 0, y: 8, yaw: 0, hp: PD_HP[0], max: PD_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 2, hintT: 0, flash: 0, n: 0, hidden: false, glow: 0,
+    tr: pdCoil(0), a: 0, face: null, pitch: 0, wig: 0.06, eyeK: 0.5, jawK: 0, spin: false, clip: false, aim: null, post: null, from: null, dir: [0, 1], L1: 0, L2: 0, s: 0, left: 0, hitOnce: false, stuckT: 0, blotNext: false,
+    dives: 0, gems: 0, stucks: 0, inks: 0, untangled: 0 };
+  eelPlace(BOSS, 1);
+  try { BGM.cfg = 'oboro'; bgmLoad(['oboro1', 'oboro2', 'oboro3', 'oboro4']); } catch (e) {}
+  bossNames('THE GREY PAPER DRAGON', 'FOLDED FROM STOLEN MEMORIES · 灰の紙龍', 'pdragon');
+}
+function pdIntro() {
+  c10QuietTips(); $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.pdSeen; S.flags.pdSeen = 1; save();
+  CINE = { t: seen ? 13.2 : 0, kind: 'boss12', len: 17.2 }; cinema(true);
+}
+C12CAM.boss12 = (C, dt) => {
+  const t = c12Map(C12BS, C.t), pt = camera.aspect < 0.9 ? 1 : 0, B = BOSS; if (!B) return;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -8.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -8.6); P.model.rotation.y = 0; C.a = B.a; }
+  if (t < 4.4) { C.a += dt * 0.9; eelHeadTo(B, Math.sin(C.a) * 3, 8.2 + Math.sin(T) * 0.2, Math.cos(C.a) * 3); B.eyeK = Math.min(1, 0.5 + t * 0.2); B.wig = 0.08; B.jawK = 0; }
+  else { const k = ease(clamp((t - 4.4) / 2.6, 0, 1)), a = C.a + (t - 4.4) * 0.5; if (!C.a1) C.a1 = [B.tr[0][0], B.tr[0][1], B.tr[0][2]];
+    eelHeadTo(B, lerp(C.a1[0], 0, k), lerp(C.a1[1], 3.6, k) + Math.sin(T * 1.5) * 0.1, lerp(C.a1[2], 3.4, k)); B.face = k > 0.9 ? [P.x - 0, P.z - 3.4] : null; B.jawK = t > 7 && t < 9.4 ? 1 : 0.2; B.eyeK = 1; B.wig = 0.1;
+    if (t > 7 && !C.roar) { C.roar = true; try { SND('reveal'); SND('roar', { rate: 0.7 }); } catch (e) {} shake(0.45, 1); rumble('roar'); } }
+  eelPlace(B, dt); B.x = B.tr[0][0]; B.z = B.tr[0][2]; B.y = B.tr[0][1];
+  let k;
+  if (t < 4.4) { k = ease(t / 4.4); camera.position.set(lerp(-2.4, -1.8, k), lerp(1.0, 1.4, k), lerp(-11.4, -10.6, k)); camera.lookAt(0, lerp(6.2, 7.8, k), 0); fovOvr = 54 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 8.6) { k = ease((t - 4.4) / 4.2); camera.position.set(lerp(2.6, 2.0, k), lerp(1.4, 1.6, k), lerp(-4.6, -4.0, k)); C.lk = C.lk || new THREE.Vector3(0, 6, 0); C.lk.lerp(C11P0.set(B.tr[0][0], B.tr[0][1], B.tr[0][2]), Math.min(1, dt * 3)); camera.lookAt(C.lk); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else { k = ease((t - 8.6) / 4); c6Shot([2.0, 1.2, -3.2], [1.8, 1.4, -3.0], [0, 3.8, 3.4], k); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002; if (!C.card) { C.card = true; $('bossCard').classList.add('show'); } }
+  capt(t < 0.3 ? '' : t < 4.4 ? 'On the Lantern Tower, the grey paper dragon coils round the great lantern.'
+    : t < 8.6 ? 'It turns its folded head, and opens its paper jaws...' : '');
+};
+C12END.boss12 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.face = null; B.state = 'back'; B.t = 0; B.cd = 1.2; B.eyeK = 1; B.jawK = 0.2; } MODE = 'play'; hud();
+  setTimeout(() => toast('A gold line means the dragon is about to dive along it: roll clear with ' + actText('e') + '! Bark by a lantern post with ' + actText('w') + ' to light it. The dragon dives for the light.'), 900); };
+function pdLine(ax, az, bx, bz) {
+  const m = new THREE.Mesh(TLINE8_G, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.w = 1.6; m.frustumCulled = false; m.renderOrder = 3; ZG.add(m);
+  LA.set(ax, 0.07, az); LB.set(bx, 0.07, bz); tele8LineSet(m, LA, LB); const q = { m, dead: false }; C12.tele.push(q); return q;
+}
+function pdLineSet(q, ax, az, bx, bz) { LA.set(ax, 0.07, az); LB.set(bx, 0.07, bz); tele8LineSet(q.m, LA, LB); }
+function pdLineKill(q) { if (!q || q.dead) return; q.dead = true; lineKill(q.m); }
+function pdTeleClear() { if (!C12) return; C12.tele.forEach(pdLineKill); C12.tele = []; }
+function pdRingPt(ax, az, dx, dz, R) { const b = ax * dx + az * dz, c = ax * ax + az * az - R * R, disc = b * b - c; return disc > 0 ? -b + Math.sqrt(disc) : 0; }
+// the dragon picks a target (a lit lantern post if there is one, else Popo) and shows its dive with a gold line
+function pdCast(quick) {
+  const B = BOSS, h = B.tr[0], lit = C12.posts.filter(p => p.lit > 0 && !p.used).sort((a, b) => b.lit - a.lit)[0] || null;
+  B.post = lit; B.state = 'cast'; B.t = 0; B.n++; B.eyeK = 1; B.jawK = 0.3; B.glow = 0; B.pitch = 0; B.spin = false; B.wig = 0.1;
+  if (!quick) B.left = B.phase >= 2 ? 2 : 1;
+  B.castLen = (quick ? 0.85 : B.phase === 3 ? 1.0 : 1.3) + (S.flags.assist ? 0.4 : 0);
+  B.from = [h[0], h[2]]; pdAim();
+  try { SND('swoosh', { rate: 0.5, v: 0.5 }); } catch (e) {}
+}
+function pdAim() {
+  const B = BOSS, sx = B.from[0], sz = B.from[1], tx = B.post ? B.post.x : P.x, tz = B.post ? B.post.z : P.z;
+  let dx = tx - sx, dz = tz - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; B.dir = [dx, dz]; B.L1 = d;
+  B.L2 = B.post ? d - 0.5 : Math.max(d + 2, pdRingPt(sx, sz, dx, dz, 12.5));
+  const e0 = Math.max(0, pdRingPt(sx, sz, dx, dz, 9.6) > 0 ? (() => { const b = sx * dx + sz * dz, c = sx * sx + sz * sz - 9.6 * 9.6, disc = b * b - c; return disc > 0 ? -b - Math.sqrt(disc) : 0; })() : 0);
+  const e1 = B.post ? d : Math.max(d + 1, pdRingPt(sx, sz, dx, dz, 9.6));
+  const ax = sx + dx * e0, az = sz + dz * e0, bx = sx + dx * e1, bz = sz + dz * e1;
+  if (!B.aim || B.aim.dead) B.aim = pdLine(ax, az, bx, bz); else pdLineSet(B.aim, ax, az, bx, bz);
+}
+// the ink blots: in its last phase the dragon shakes ink from its folds, and dark rings show where the drops will land
+function pdBlots() {
+  const B = BOSS; B.inks++; const n = PHONE ? 3 : 4, pts = [[P.x, P.z]];
+  for (let i = 1; i < n; i++) { const a = Math.random() * 6.283, r = 1.8 + Math.random() * 2.4; let x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; const rr = Math.hypot(x, z); if (rr > 8.8) { x *= 8.8 / rr; z *= 8.8 / rr; } pts.push([x, z]); }
+  for (const [x, z] of pts) { const m = new THREE.Mesh(C12BLOT_G, new THREE.MeshBasicMaterial({ color: '#2a2440', transparent: true, opacity: 0, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); m.scale.setScalar(0.2); m.renderOrder = 3; ZG.add(m);
+    const ring = new THREE.Mesh(TRING_G, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.08, z); ring.scale.setScalar(1.6); ring.renderOrder = 3; ZG.add(ring);
+    C12.blots.push({ x, z, m, ring, t: 0, T: 1.2 + (S.flags.assist ? 0.3 : 0), hit: false }); }
+  try { SND('swoosh', { rate: 0.8, v: 0.4 }); } catch (e) {}
+  tipOnce('pdink', 'Ink drops! Get out of the gold rings before the ink lands.', 0.1);
+}
+function c12BlotClear() { if (!C12) return; for (const b of C12.blots) for (const o of [b.m, b.ring]) { if (o.parent) o.parent.remove(o); o.material.dispose(); } C12.blots = []; }
+function c12BlotTick(dt) {
+  if (!C12.blots.length) return; const w = MODE === 'play' ? dt : 0;
+  for (const b of C12.blots) { b.t += w; const k = Math.min(1, b.t / b.T);
+    if (b.t < b.T) { b.m.material.opacity = 0.35 * k; b.m.scale.setScalar(0.2 + 1.4 * k); b.ring.material.opacity = 0.3 + 0.4 * Math.abs(Math.sin(b.t * 12)); }
+    else { if (!b.hit) { b.hit = true; b.ring.material.opacity = 0; b.m.material.opacity = 0.75; b.m.scale.setScalar(1.6); burst(b.x, 0.2, b.z, PHONE ? 6 : 12, '#2a2440', 3, 0.3, 0.4, 1); try { SND('splash', { rate: 1.4, v: 0.25 }); } catch (e) {}
+        if (MODE === 'play' && !P.dead && Math.hypot(P.x - b.x, P.z - b.z) < 1.6 && P.y < 1 && !(P.dodge > 0)) hurtPlayer(1, b.x, b.z); }
+      b.m.material.opacity = Math.max(0, 0.75 - (b.t - b.T) * 0.6); } }
+  const dead = C12.blots.filter(b => b.t > b.T + 1.3); for (const b of dead) for (const o of [b.m, b.ring]) { if (o.parent) o.parent.remove(o); o.material.dispose(); }
+  C12.blots = C12.blots.filter(b => b.t <= b.T + 1.3);
+}
+function pdDaze() {
+  const B = BOSS; if (!B || !B.alive || B.state === 'roar' || B.state === 'die') return;
+  B.gems++; pdTeleClear(); B.aim = null;
+  B.state = 'dizzy'; B.t = 0; B.stun = 4.6 + (S.flags.assist ? 1 : 0) - (B.phase === 3 ? 0.5 : 0); B.spin = true; B.glow = 0.3;
+  try { SND('parry', { rate: 0.7 }); SND('shatter', { v: 0.5 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.4, 0.4); hitstop(0.12); artGain(12); punch(6, 0.012, 0.35); rumble('perfect');
+  const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, PHONE ? 24 : 40, '#fff2b0', 11); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
+  hitBoss(2, 'knot');
+  if (BOSS && BOSS.state === 'dizzy') toast(B.gems === 1 ? 'Got the charm! The paper dragon is dizzy. Strike its head now, or charge a full Moon Cleave for a huge hit!' : 'Dizzy! Strike now!');
+}
+function pdGem() {
+  const B = BOSS;
+  if (B.state === 'stuck') return pdDaze();
+  if (B.stun > 0) return hitBoss(1, 'star');
+  HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; pdHint(); }
+}
+function pdHint() {
+  const B = BOSS;
+  if (B.state === 'dizzy') return toast('It is dizzy! Strike its head now, or charge a full Moon Cleave for a huge hit.');
+  if (B.state === 'stuck') return toast('It is tangled in the lantern strings! Throw a Shuriken at the paper charm on its back with ' + actText('d') + '!');
+  if (!C12.posts.some(p => p.lit > 0)) return toast('Stand by a lantern post and Bark with ' + actText('w') + ' to light it. Then get clear: the dragon dives for the light and tangles in the strings.');
+  toast('Roll out of the gold line with ' + actText('e') + '. When the dragon tangles in a lantern post, Shuriken the paper charm on its back with ' + actText('d') + '!');
+}
+function updatePDragon(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt);
+  if (B.state === 'die') return eelPlace(B, dt);
+  const play = MODE === 'play', as = S.flags.assist ? 1 : 0, h = B.tr[0];
+  if (B.state === 'wait') { B.a += dt * 0.6; eelHeadTo(B, Math.sin(B.a) * 3, 8.2 + Math.sin(T) * 0.2, Math.cos(B.a) * 3); B.eyeK = 0.5; B.wig = 0.06; B.jawK = 0; }
+  else if (B.state === 'intro') {}
+  else if (B.state === 'roar') { B.jawK = 1; B.spin = false; B.glow = 0; if (play) { B.state = 'back'; B.t = 0; B.jawK = 0.2; } }
+  else if (!play) {}
+  else if (B.state === 'fly') {
+    const w = (B.phase === 3 ? 0.75 : B.phase === 2 ? 0.65 : 0.55) - as * 0.1; B.a += dt * w;
+    eelHeadTo(B, Math.sin(B.a) * 12.5, 4.5 + Math.sin(T * 1.6) * 0.4, Math.cos(B.a) * 12.5); B.face = null; B.pitch = 0; B.jawK = 0.15; B.wig = 0.12; B.eyeK = 1;
+    B.cd -= dt; if (B.cd <= 0) { if (B.phase === 3 && B.blotNext) { B.blotNext = false; pdBlots(); B.cd = 1.7 + as * 0.4; } else { if (B.phase === 3) B.blotNext = true; pdCast(false); } } }
+  else if (B.state === 'cast') {
+    const fx = B.from[0], fz = B.from[1]; eelHeadTo(B, fx + Math.sin(T * 3) * 0.05, 4.5 + Math.sin(T * 3) * 0.08, fz);
+    if (B.t < B.castLen - 0.35) pdAim();
+    B.face = B.dir; B.pitch = -0.1; B.jawK = 0.3 + 0.2 * Math.sin(T * 6); B.wig = 0.08;
+    if (B.aim && !B.aim.dead) B.aim.m.material.opacity = 0.25 + Math.min(1, B.t / B.castLen) * 0.45 + 0.2 * Math.abs(Math.sin(B.t * 16));
+    if (B.t >= B.castLen) { pdLineKill(B.aim); B.aim = null; B.state = 'dive'; B.t = 0; B.s = 0; B.hitOnce = false; B.dives++; try { SND('lunge', { rate: 0.6, v: 0.8 }); SND('swoosh', { rate: 0.5, v: 0.6 }); } catch (e) {} } }
+  else if (B.state === 'dive') {
+    const sp = (B.phase === 3 ? 16.5 : B.phase === 2 ? 15.5 : 15) - as * 3; B.s = Math.min(B.L2, B.s + sp * dt);
+    const y = B.s < B.L1 ? lerp(4.5, B.post ? 1.5 : 0.9, ease(B.s / Math.max(0.5, B.L1))) : lerp(0.9, 4.5, ease((B.s - B.L1) / Math.max(0.5, B.L2 - B.L1)));
+    eelHeadTo(B, B.from[0] + B.dir[0] * B.s, y, B.from[1] + B.dir[1] * B.s); B.face = B.dir; B.pitch = B.s < B.L1 ? 0.25 : -0.25; B.jawK = 1; B.wig = 0.2;
+    if (Math.random() < 0.6) FX.emit(h[0] + (Math.random() - 0.5), h[1], h[2] + (Math.random() - 0.5), 0, 0.3, 0, 0.7, 0.07, '#d8d6e0', 0.5);
+    if (!B.hitOnce && h[1] < 1.9 && Math.hypot(P.x - h[0], P.z - h[2]) < 1.2 && P.y < 1.6) { B.hitOnce = true; hurtPlayer(1, h[0] - B.dir[0], h[2] - B.dir[1]); }
+    if (B.s >= B.L2) {
+      if (B.post) { const q = B.post; q.used = true; q.lit = 0; B.state = 'stuck'; B.t = 0; B.stucks++; B.stuckT = 2.8 + as - (B.phase === 3 ? 0.3 : 0); B.glow = 0;
+        try { SND('heavyThud', { v: 0.7 }); SND('swoosh', { rate: 1.4, v: 0.4 }); } catch (e2) {} HIT('heavy', 0.6, 0.9, 'slam'); shake(0.3, 0.3);
+        burst(q.x, 1.6, q.z, PHONE ? 12 : 22, '#e8e4d8', 3, 0.4, 0.6, 1);
+        tipOnce('pdcharm', 'Tangled in the lantern strings! Throw a Shuriken at the paper charm on its back with ' + actText('d') + '!', 0.1); }
+      else if (B.left > 1) { B.left--; B.from = [h[0], h[2]]; pdCast(true); }
+      else { B.state = 'fly'; B.t = 0; B.a = Math.atan2(h[0], h[2]); B.cd = (B.phase === 3 ? 1.0 : B.phase === 2 ? 1.3 : 1.6) + as * 0.6; if (B.dives >= 3 && !B.stucks && T - B.hintT > 9) { B.hintT = T; pdHint(); } } } }
+  else if (B.state === 'stuck') {
+    const q = B.post; B.face = B.dir; B.pitch = 0.35; B.jawK = 0.6; B.wig = 0.14; B.glow = Math.min(1, B.glow + dt * 5);
+    const j = B.t < 0.4 ? Math.sin(T * 40) * 0.03 : Math.sin(T * 12) * 0.015; eelHeadTo(B, h[0] + j, lerp(h[1], 1.5, Math.min(1, dt * 10)), h[2]);
+    if (q && Math.random() < 0.25) FX.emit(q.x + (Math.random() - 0.5) * 0.8, 2 + Math.random() * 1.5, q.z + (Math.random() - 0.5) * 0.8, 0, -0.4, 0, 0.8, 0.06, '#f0ead8', 0.5);
+    B.stuckT -= dt; if (B.stuckT <= 0) { B.state = 'back'; B.t = 0; B.glow = 0; B.untangled++; if (!B.gems && B.untangled === 1) toast('It tore free! Next time, throw a Shuriken with ' + actText('d') + ' at the paper charm on its back while it is tangled.'); } }
+  else if (B.state === 'dizzy') {
+    B.stun -= dt; B.face = B.dir; B.pitch = 0.2; B.jawK = 0.4; B.spin = true; B.wig = 0.06; B.glow = Math.max(0, B.glow - dt);
+    eelHeadTo(B, h[0], lerp(h[1], 1.0, Math.min(1, dt * 6)), h[2]);
+    if (Math.random() < 0.3) { const a = T * 4 + Math.random(); sparks(h[0] + Math.sin(a) * 0.6, 1.8, h[2] + Math.cos(a) * 0.6, 1, '#ffe6a0', 2); }
+    if (B.stun <= 0) { B.stun = 0; B.spin = false; B.state = 'back'; B.t = 0; } }
+  else if (B.state === 'back') {
+    B.face = null; B.pitch = 0; B.spin = false; B.jawK = 0.2; B.glow = 0; B.wig = 0.14;
+    const a = Math.atan2(h[0], h[2]), tx = Math.sin(a) * 12.5, tz = Math.cos(a) * 12.5, dx = tx - h[0], dy = 4.5 - h[1], dz = tz - h[2], d = Math.hypot(dx, dy, dz), s = Math.min(d, 9 * dt);
+    if (d > 1e-3) eelHeadTo(B, h[0] + dx / d * s, h[1] + dy / d * s, h[2] + dz / d * s);
+    if (d < 0.1) { B.state = 'fly'; B.t = 0; B.a = a; B.cd = (B.phase === 3 ? 0.9 : B.phase === 2 ? 1.2 : 1.4) + as * 0.6; } }
+  B.x = h[0]; B.z = h[2]; B.y = h[1];
+  if (B.face) B.yaw = Math.atan2(B.face[0], B.face[1]);
+  if (play && B.state === 'fly' && T - B.hintT > 18) { B.hintT = T; pdHint(); }
+  if (play) for (const r of ENT.decor) if (r.ramen && !r.got && Math.hypot(r.x - P.x, r.z - P.z) < 1) { r.got = true; ZG.remove(r.ramen); S.ramen++; try { sfx('ramenGet'); } catch (e) {} hud(); toast('Ramen +1'); }
+  eelPlace(B, dt);
+}
+function hitBoss12(dmg, kind) {
+  const B = BOSS;
+  if (B.hidden || ['wait', 'intro', 'die', 'roar', 'fly', 'back', 'cast'].includes(B.state) && !(B.stun > 0)) { if (['fly', 'back', 'cast', 'dive'].includes(B.state) && dmg > 0 && kind !== 'art') { HIT('clink', 0.9, 0.9, 'clink'); } if (kind !== 'art') return; }
+  if (kind === 'fang') dmg = B.stun > 0 ? Math.max(dmg, 2) : 0;
+  else if (!(B.stun > 0) && kind !== 'art' && kind !== 'knot') dmg = 0;
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); rumble('clink'); burst(B.x, B.y + 0.4, B.z, 6, '#fff2c0', 3, 0.3, 0.25); if (T - B.hintT > 7) { B.hintT = T; pdHint(); } return; }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.15; const hp = headPos(); sparks(hp.x, hp.y, hp.z, PHONE ? 12 : 22, '#ffe6a0', 8); burst(B.x, B.y + 0.4, B.z, 12, '#d8d6e0', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= PD_HP[3] ? 3 : B.hp <= PD_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.n = 0; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; B.spin = false; B.glow = 0; B.blotNext = ph === 3; rumble('roar'); pdTeleClear(); B.aim = null; c12BlotClear(); try { SND('reveal'); } catch (e) {} shake(0.5, 1);
+    const h = B.tr[0]; B.yaw = Math.atan2(P.x - h[0], P.z - h[2]); B.face = [Math.sin(B.yaw), Math.cos(B.yaw)]; B.pitch = -0.3;
+    for (const q of C12.posts) { q.lit = 0; q.used = false; }
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_pd' + ph, ph === 2 ? 'Now it dives twice in a row! Roll out of the first gold line, then the second.' : 'Ink drops now! When gold rings appear on the floor, get out of them.', 3.4);
+    const a = Math.random() * 6.283, rb = MD.makeRamenBowl(); rb.position.set(Math.sin(a) * 4, 0, Math.cos(a) * 4); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: rb.position.z });
+  }
+}
+function pdCleave(full, gold, dmg) { const B = BOSS; return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave'); }
+function pdDie() {
+  const B = BOSS; S.flags.c12boss = 1; pdTeleClear(); c12BlotClear(); S.flags.fighting = 0;
+  try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.pd = { dives: B.dives, gems: B.gems, stucks: B.stucks, inks: B.inks }; }); } catch (e) {}
+  for (const q of C12.posts) { q.lit = 0; }
+  refreshGates(); c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win12', len: 18.6 }; save();
+}
+function pdTint(m, k) {
+  const u = m.userData;
+  u.skin.color.set('#9c9aa4').lerp(new THREE.Color('#f2e6cc'), k); u.belly.color.set('#cac8d0').lerp(new THREE.Color('#fff6e4'), k);
+  u.finM.color.set('#b8b6c0').lerp(new THREE.Color('#e8a050'), k); u.gemM.color.set('#f0e8d4').lerp(new THREE.Color('#ffe0a0'), k); u.ink.color.set('#3a3842').lerp(new THREE.Color('#b8483a'), k);
+  if (u.skin.emissive) u.skin.emissive.setRGB(0.25 * k, 0.12 * k, 0.03 * k);
+}
+/* ---------- the win: the dragon unfolds into lanterns that drift home ---------- */
+function c12Finale() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win12', len: 18.6, replay: true }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C12CAM.win12 = (C, dt) => {
+  const t = c12Map(C12WN, C.t), pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; pdTeleClear(); c12BlotClear();
+    if (BOSS && BOSS.kind === 'pdragon') C.E = BOSS; else { const m = MD.makePaperDragon(); ZG.add(m); C.E = { m, tr: pdCoil(0) }; }
+    const E = C.E; E.face = null; E.pitch = 0; E.spin = false; E.glow = 0; E.flash = 0; E.jawK = 0; E.wig = 0.08; E.hidden = false; E.clip = false;
+    C.h0 = E.tr[0].slice(); P.x = 0; P.z = -6.4; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -6.4); P.model.rotation.y = 0;
+    C.lan = []; C.gone = 0; if (C12) C12.grey = 0.2; }
+  const E = C.E, u = E.m.userData, N = u.segs.length;
+  const ck = clamp((t - 0.6) / 3.6, 0, 1); pdTint(E.m, ease(ck)); if (C12) C12.grey = Math.max(0, 0.2 * (1 - ck));
+  if (t < 4.4 && Math.random() < (PHONE ? 0.5 : 0.9)) { const h = E.tr[0]; FX.emit(h[0] + (Math.random() - 0.5) * 3, h[1] + Math.random(), h[2] + (Math.random() - 0.5) * 3, 0, 1.2 + Math.random(), 0, 2, 0.6, '#a8a6b0', 0.55); }
+  E.eyeK = t < 2 ? 0.3 : Math.min(1, 0.3 + (t - 2) * 0.5); E.calm = t > 4;
+  // it comes down, calm, and lays its head before Popo
+  { const k = ease(clamp(t / 4.4, 0, 1)), a = t * 0.5; eelHeadTo(E, lerp(C.h0[0], 0, k) + Math.sin(a) * 0.2 * (1 - k), lerp(C.h0[1], 1.3, k) + Math.sin(T * 1.2) * 0.06, lerp(C.h0[2], -3.6, k)); E.face = k > 0.95 ? [0, -1] : null; }
+  // then it unfolds, tail first, into warm lanterns
+  if (t > 5.2) { const want = Math.min(N + 1, Math.floor((t - 5.2) / 4.6 * (N + 1)));
+    while (C.gone < want) { const i = N - 1 - C.gone; let p; if (i >= 0) { const sg = u.segs[i].g; sg.visible = false; sg.scale.setScalar(0.001); p = sg.position.clone(); } else { u.head.visible = false; u.head.scale.setScalar(0.001); u.gem.visible = false; p = u.head.position.clone(); }
+      C.gone++; for (let j = 0; j < (i < 0 ? 3 : PHONE ? 1 : 2); j++) { const l = MD.makeWarmLantern(); l.position.copy(p); ZG.add(l); C.lan.push({ m: l, vx: (Math.random() - 0.5) * 1.6, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.6 - 0.6, ph: Math.random() * 6, t: 0 }); }
+      try { if (C.gone % 3 === 0) SND('chime', { rate: 1 + Math.random() * 0.5, v: 0.3 }); } catch (e) {} } }
+  for (const L of C.lan) { L.t += dt; L.m.position.x += L.vx * dt; L.m.position.y += (L.t < 3 ? L.vy : L.vy - (L.t - 3) * 0.6) * dt; L.m.position.z += (L.vz - (L.t > 2 ? 1.6 : 0)) * dt; L.m.position.x += Math.sin(T * 1.4 + L.ph) * 0.004; }
+  if (t > 5.2 && !C.sang) { C.sang = true; try { SND('reveal', { rate: 1.2 }); } catch (e) {} fxLight(0, 2, -2, '#ffc070', 70, 1.2); }
+  if (C.gone <= N) eelPlace(E, dt); else { u.shadow.visible = false; for (const e of u.eyes) e.visible = false; u.eyeHalo.visible = false; }
+  P.yaw += angDiff(P.yaw, t < 10 ? Math.atan2(E.tr[0][0] - P.x, E.tr[0][2] - P.z) : Math.atan2(0 - P.x, -30 - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); camera.position.set(lerp(-3.8, -3.2, k), lerp(2.4, 1.7, k), lerp(-9.6, -9.0, k)); C.lk = C.lk || new THREE.Vector3(C.h0[0], C.h0[1], C.h0[2]); C.lk.lerp(C11P0.set(E.tr[0][0], E.tr[0][1], E.tr[0][2]), Math.min(1, dt * 3)); camera.lookAt(C.lk); fovOvr = 50 + pt * 10; C.focus = null; C.ap = 0.003; }
+  else if (t < 10.2) { k = ease((t - 4.6) / 5.6); c6Shot([3.6, 1.8, -9.6], [3.8, 2.0, -10.2], [0, 1.8, -3.0], k); fovOvr = 48 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else { k = ease((t - 10.2) / 5.8); camera.position.set(lerp(0.6, 0.5, k), lerp(2.6, 3.2, k), lerp(-2.6, -2.0, k)); camera.lookAt(0, lerp(2.2, 0.6, k), -20); fovOvr = 54 + pt * 12; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'The grey drains out of the paper dragon. Underneath, every fold is warm.'
+    : t < 10.2 ? 'Then it unfolds, crease by crease, into hundreds of little lanterns.' : 'HOTARU: Look, Popo! The lanterns are going home.');
+};
+C12END.win12 = C => {
+  if (C.lan) for (const L of C.lan) if (L.m.parent) L.m.parent.remove(L.m);
+  if (C.E && C.E.m && C.E.m.parent && C.E !== BOSS) C.E.m.parent.remove(C.E.m);
+  if (BOSS && BOSS.kind === 'pdragon') { if (BOSS.m.parent) BOSS.m.parent.remove(BOSS.m); BOSS = null; }
+  S.flags.c12win = 1; save(); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.win = Math.round(T); }); } catch (e) {}
+  P.model.position.set(P.x, 0, P.z); MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  loadZone('kamibi', [1.2, -12.2, 0], { quiet: true });
+};
+function c12TowerPeace() { for (const q of C12.posts) q.peace = true; }
+/* ---------- home: the lanterns come down, Kiku remembers, and Tora-Sen brings the grey buyer's ledger ---------- */
+function c12Home() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'home12', len: 50.2 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C12CAM.home12 = (C, dt) => {
+  const t = c12Map(C12HM, C.t), pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true;
+    P.x = 2.4; P.z = -12.6; P.y = 0; P.yaw = -0.2; P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw;
+    C.kiku = ENT.npcs.find(n => n.id === 'kiku'); C.kon = ENT.npcs.find(n => n.id === 'kon');
+    if (C.kon) c12NpcMove(C.kon, 0.4, -9.4, Math.PI / 2);
+    C.tora = MD.makeTora(); C.tora.position.set(-1.4, 0, -19.6); C.tora.rotation.y = 0; ZG.add(C.tora);
+    C.book = new THREE.Group(); const bm = new THREE.MeshStandardMaterial({ color: '#7a7882', roughness: 0.8 }), pg = new THREE.MeshStandardMaterial({ color: '#efe8d8', roughness: 0.9 });
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.46), bm), b2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.42), pg); b2.position.y = 0.01; C.book.add(b1, b2); C.book.position.set(0.32, 0.9, 0.3); C.tora.add(C.book);
+    C.lan = []; for (let i = 0; i < (PHONE ? 14 : 24); i++) { const l = MD.makeWarmLantern(); const x = (Math.random() - 0.5) * 12, z = -24 + Math.random() * 22; l.position.set(x, 9 + Math.random() * 8, z); ZG.add(l); C.lan.push({ m: l, x, z, y0: l.position.y, sp: 0.8 + Math.random() * 0.6, ph: Math.random() * 6, stop: 2.2 + Math.random() * 1.2 }); }
+    { const l = MD.makeWarmLantern(); l.position.set(3.1, 7, -9.8); ZG.add(l); C.kl = l; } }
+  // lanterns drift down to the stalls
+  for (const L of C.lan) { const y = Math.max(L.stop, L.y0 - t * L.sp); L.m.position.set(L.x + Math.sin(T * 0.8 + L.ph) * 0.2, y + Math.sin(T * 1.6 + L.ph) * 0.05, L.z); L.m.visible = L.m.position.distanceTo(camera.position) > 3; }
+  // one comes down to Kiku, and she remembers
+  if (C.kl) { const k = ease(clamp(t / 6, 0, 1)); C.kl.position.set(lerp(3.1, 2.6, k), lerp(7, 1.5, k), lerp(-9.8, -9.8, k)); if (t > 6.4) { const s = clamp((t - 6.4) / 0.6, 0, 1); C.kl.scale.setScalar(Math.max(0.001, 1 - s)); if (!C.pop) { C.pop = true; sparks(2.6, 1.5, -9.8, PHONE ? 16 : 30, '#ffe6a0', 5); try { SND('chime', { rate: 1.1 }); SND('reveal', { rate: 1.3, v: 0.5 }); } catch (e) {} fxLight(2.6, 1.6, -9.8, '#ffc070', 40, 0.6); } } }
+  if (C.kiku) { C.kiku.m.rotation.y += angDiff(C.kiku.m.rotation.y, t > 7 && C.kon ? Math.atan2(C.kon.x - C.kiku.x, C.kon.z - C.kiku.z) : -Math.PI / 2) * Math.min(1, dt * 3); }
+  if (C.kon) { const u = C.kon.m.userData; if (u.body) u.body.position.y = t > 9 && t < 13 ? Math.abs(Math.sin(T * 8)) * 0.16 : 0; C.kon.m.rotation.y += angDiff(C.kon.m.rotation.y, t > 16 ? Math.atan2(C.tora.position.x - C.kon.x, C.tora.position.z - C.kon.z) : Math.atan2(C.kiku.x - C.kon.x, C.kiku.z - C.kon.z)) * Math.min(1, dt * 3); }
+  // Tora-Sen walks up the street with the ledger
+  { const k = ease(clamp((t - 14) / 3.4, 0, 1)); C.tora.position.set(lerp(-1.4, -0.6, k), 0, lerp(-19.6, -13.8, k)); C.tora.rotation.y = t < 17.4 ? Math.atan2(0.8, 5.8) : C.tora.rotation.y + angDiff(C.tora.rotation.y, Math.atan2(P.x - C.tora.position.x, P.z - C.tora.position.z)) * Math.min(1, dt * 3); }
+  P.yaw += angDiff(P.yaw, t < 14 ? Math.atan2(2.4 - P.x, -9.8 - P.z) : Math.atan2(C.tora.position.x - P.x, C.tora.position.z - P.z)) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 6.4) { k = ease(t / 6.4); camera.position.set(lerp(-2.4, -2.0, k), lerp(1.4, 1.8, k), lerp(-16.4, -15.6, k)); camera.lookAt(1, lerp(5.2, 2.2, k), -9.4); fovOvr = 52 + pt * 10; C.focus = null; C.ap = 0.002; }
+  else if (t < 14) { k = ease((t - 6.4) / 7.6); c6Shot([-1.0, 1.3, -14.2], [-0.9, 1.25, -14.6], [1.6, 0.9, -9.6], k); fovOvr = 44 + pt * 20; C.focus = C.kiku ? C.kiku.m.position : null; C.ap = 0.005; }
+  else if (t < 18) { k = ease((t - 14) / 4); camera.position.set(lerp(-2.6, -2.4, k), 1.5, lerp(-11.2, -11.6, k)); camera.lookAt(C.tora.position.x, 1.0, C.tora.position.z); fovOvr = 46 + pt * 14; C.focus = C.tora.position; C.ap = 0.004; }
+  else if (t < 25) { k = ease((t - 18) / 7); c6Shot([-3.0, 1.4, -16.4], [-2.8, 1.35, -16.0], [0.8, 1.1, -13.2], k); fovOvr = 44 + pt * 16; C.focus = C.tora.position; C.ap = 0.006; }
+  else { k = ease((t - 25) / 5); camera.position.set(lerp(0.8, 0.6, k), lerp(1.3, 2.6, k), lerp(-17.8, -18.8, k)); camera.lookAt(1.0, lerp(1.4, 3.4, k), -8); fovOvr = 50 + pt * 14; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z - 0.5];
+  capt(t < 0.3 ? '' : t < 6.4 ? 'Warm lanterns drift down all over Kamibi Market. Each one finds its way home.'
+    : t < 9.4 ? 'KIKU: Oh! Kon! There you are, you little scamp!'
+      : t < 14 ? 'KON: She remembers! (Kon does three cartwheels, and falls over once.)'
+        : t < 18 ? 'Then someone comes up the street with a grey book. It is Tora-Sen.'
+          : t < 21.5 ? 'TORA-SEN: Found this in an empty paper coat. The grey buyer\'s ledger.'
+            : t < 25 ? 'TORA-SEN: The last page says where the memories were sent: the Archive of Bells.'
+              : t < 27.6 ? 'HOTARU: The Archive of Bells? Where\'s that?' : 'TORA-SEN: ...Where the scrolls point next. Don\'t fall behind.');
+};
+C12END.home12 = C => {
+  if (C.tora && C.tora.parent) C.tora.parent.remove(C.tora); if (C.lan) for (const L of C.lan) if (L.m.parent) L.m.parent.remove(L.m); if (C.kl && C.kl.parent) C.kl.parent.remove(C.kl);
+  S.flags.c12end = 1; save(); try { ptSet(d => { d.c12 = d.c12 || {}; d.c12.end = Math.round(T); }); } catch (e) {}
+  if (C12) C12.grey = 0;
+  ending12();
+};
+function ending12() {
+  ptChapter(12); tutHide(); refreshGates(); c12TailHud(null);
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end12').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch12'); } catch (e) {} }, 8500);
+}
+$('e12Title').onclick = () => { $('end12').classList.remove('show'); toTitle(); };
+$('e12Stay').onclick = () => { wake(); $('end12').classList.remove('show'); loadZone('kamibi', [0, -14, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
+$('eCh12').onclick = () => { wake(); startCh12(); };
+/* ---------- where to go next, and why ---------- */
+function ch12Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'kamibi' && z !== 'foxtower') return z === 'shiose' ? { x: -5.8, z: -10.5, n: 'Ama\'s boat' } : { x: -5.8, z: -10.5, n: 'Ama\'s boat', zone: 'shiose' };
+  if (!C12) return null;
+  if (z === 'kamibi') {
+    if (!f.c12mask) return { x: 1.6, z: -20.6, n: 'Kon' };
+    if (!f.c12kiku) return { x: 3.1, z: -9.8, n: 'Kiku' };
+    if (!f.c12up) return P.z < -1.4 ? { x: 0, z: -1.2, n: 'Broken bridge' } : { x: -3.2, z: 6.0, n: 'Grey buyer' };
+    if (!f.c12seen) { const q = C12.tail; if (q && !q.done) return { x: q.x, z: q.z, n: 'Grey buyer' }; return P.x < 12 ? { x: 12, z: 15, n: 'Hidden deck' } : { x: 21.2, z: 15, n: 'Hidden deck' }; }
+    return { x: 0, z: 29.6, n: 'Lantern Tower' };
+  }
+  if (BOSS && BOSS.kind === 'pdragon' && BOSS.alive) return { x: BOSS.x, z: BOSS.z, n: 'Paper Dragon' };
+  return null;
+}
+WHY.unshift(
+  [/^Ama's boat$/, () => 'ride Ama\'s boat from Shiose Cove up the coast to Kamibi Market'],
+  [/^Kon$/, () => 'say hello to Kon, the little paper fox by the market gate'],
+  [/^Kiku$/, () => 'talk to Kiku, the lantern-seller up the street'],
+  [/^Broken bridge$/, () => 'walk onto the broken bridge with the Fox Mask on, and the hidden planks appear'],
+  [/^Grey buyer$/, () => 'follow the grey buyer without being seen: hide behind the stalls when it looks back'],
+  [/^Hidden deck$/, () => 'cross the hidden planks from the east ledge and see what the grey buyer is up to'],
+  [/^Lantern Tower$/, () => 'climb the tower stair at the north end of the high lanes'],
+  [/^Paper Dragon$/, () => 'Bark by a lantern post to light it, then Shuriken the paper charm while the dragon is tangled']
+);
+PREV.ch12 = 'At Shiose Cove, Popo-Jijo walked the sea floor in Hotaru\'s bubble of air, calmed the Grey Eel and rang the great bell, so the tide went out and Isa sang again. In the pearls\' light: paper foxes and lanterns over the water. "Kamibi Market," said Tora-Sen. "Try to keep up."';
+STORY.push({ n: 12, t: 'The Paper Fox Market', done: 'c12end', now: 'Popo-Jijo has sailed up the coast to Kamibi Market, where the paper fox spirits trade memories by lantern light.',
+  tell: 'Ama rowed Popo-Jijo up the coast to Kamibi Market, where the paper fox spirits trade memories at night. A grey buyer had been paying far too much, and everyone who sold to it forgot more than they sold. Kiku the lantern-seller even forgot Kon\'s name. Kon lent Popo a Fox Mask that shows hidden things, and Popo followed the grey buyer through the high lanes without being seen, out to a hidden deck in the mist. There it gave the memories to a faceless doll on strings: Nanashi has been buying memories. The memories folded into the Grey Paper Dragon. On the Lantern Tower, Popo lit the lantern posts, tangled the dragon in their strings and calmed it, and it unfolded into lanterns that drifted home. Kiku remembered Kon. And Tora-Sen found the grey buyer\'s ledger. On its last page: the Archive of Bells.' });
+Object.assign(LOOKS, {
+  kamibi: { night: { stars: 1.4, moon: [Math.PI + 0.5, 0.42, 0.09], lit: 1, moonCol: '#e8e4ff', fill: 0.3, rim: 0.65 }, exp: 1.04, cloud: 0.15, cloudCol: '#2a2850', sunCol: '#d8d4ff', sunGlow: 0.25, sunSize: 0.0004, fog: 0.01, sunI: 1.3, hemi: 0.8, env: 0.9, rays: [1.1, 0.4, '#ffc890', 0.16], rim: ['#ffb070', 0.6], bloom: 0.45, lanterns: true, grade: { sat: 1.08, warm: 0.03 } },
+  foxtower: { night: { stars: 1.6, moon: [Math.PI + 0.3, 0.55, 0.1], lit: 1, moonCol: '#e8e4ff', fill: 0.3, rim: 0.7 }, exp: 1.2, cloud: 0.12, cloudCol: '#24224a', sunCol: '#d8d4ff', sunGlow: 0.25, sunSize: 0.0004, fog: 0.008, sunI: 1.4, hemi: 0.84, env: 0.9, rays: [1.1, 0.4, '#ffc890', 0.22], rim: ['#ffb070', 0.65], bloom: 0.72, lanterns: true, grade: { sat: 1.06, warm: 0.04 } }
+});
+MOODS[12] = { w: [1.02, 0.99, 0.97], c: [0.97, 0.98, 1.04], s: 1.04 };
+function ch12Tick(dt) {
+  if (!C12) return; C12.t += dt;
+  c12MaskTick(dt);
+  if (C12.id === 'kamibi') { c12HideTick(dt); c12TailTick(dt); }
+  else { c12PostTick(dt); c12BlotTick(dt); }
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C12.pend) { C12.pendT -= dt; if (C12.pendT <= 0) { const p = C12.pend; C12.pend = null; if (p === 'home') return c12Home(); } }
+  if (C12.id === 'kamibi') {
+    if (!f.c12met && C12.t > 0.3 && !CINE) { f.c12met = 1; save(); }
+    if (f.c12kiku && !f.c12up && P.z > 4.9 && P.x > -9.4 && P.x < 9.4) return c12BuyerSeen();
+    if (f.c12tail && !f.c12seen && P.x > 17.8 && Math.hypot(P.x - 21.4, P.z - 15) < 4) return c12Reveal();
+    if (!f.c12mask && P.z > -3.2 && T - C12.tipT > 10) { C12.tipT = T; toast('The bridge is broken. Maybe someone at the market knows another way across.'); }
+    if (!f.c12end && T - C12.hintT > 50) { C12.hintT = T;
+      toast(!f.c12mask ? 'Kon the little paper fox is by the market gate. Go and say hello!' : !f.c12kiku ? 'Talk to Kiku, the lantern-seller up the street on the right.' : !f.c12up ? 'Walk onto the broken bridge at the top of the street. The Fox Mask shows the hidden planks.'
+        : !f.c12tail ? 'Follow the grey buyer, and hide behind the stalls when it looks back.' : !f.c12seen ? 'Cross the hidden planks from the east ledge, out to the grey stall in the mist.' : !f.c12boss ? 'Climb the tower stair at the north end of the high lanes.' : 'Head back down to Kiku\'s stall.'); }
+  } else {
+    if (BOSS && BOSS.kind === 'pdragon' && BOSS.state === 'wait' && P.z > -9) return pdIntro();
+    if (f.c12boss && !f.c12win && C12.t > 0.6 && !CINE) return c12Finale();
+  }
+}
+window.__gC12 = { C12WP, get C12() { return C12; }, ch12Goal, startCh12, c12TailStart, c12Caught, c12Sees, c12Blocked, c12Bark, pdCast, pdDaze, pdBlots, gemHit, get BOSS() { return BOSS; } };
+function c12Fall() {
+  P.softFall = true;
+  if (S.zone === 'kamibi') toast(S.flags.c12mask ? 'Whoops! Fox-fire catches Popo and carries him back up out of the mist.' : 'The bridge is broken! Fox-fire catches Popo and carries him back. Maybe someone at the market knows another way across.');
+  else toast('Whoops! Fox-fire catches Popo and carries him back onto the roof.');
+}
+
+/* in the high lanes the stall blocks stand close: rather than squeeze the camera into a stall, lift it up over the roofs */
+function c12CamLift(tx, ty, tz, dist, pitch) {
+  let best = null;
+  for (let p = pitch + 0.08; p <= 1.46; p += 0.08) {
+    const ox = -Math.sin(camYaw) * Math.cos(p), oy = Math.sin(p), oz = -Math.cos(camYaw) * Math.cos(p); let hit = 1;
+    for (const s of Z.solids) { if (s.t !== 'b' || s.h < 1.6) continue; if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue; const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th; }
+    for (const s of Z.camOcc || []) { if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue; const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th; }
+    const d = dist * hit - 0.35; if (d >= 2.6) return [ox, oy, oz, d];
+    if (!best || d > best[3]) best = [ox, oy, oz, d];
+  }
+  return best && best[3] >= 1.7 ? best : null;
+}
 
 /* ================= Version 41.1: a Chapter 2 teaser after the Emberfang win =================
    Players were stopping at the Chapter 1 card. Before it, a short "next time": the storm swallows Mount Kumogami,
@@ -12067,7 +13527,7 @@ window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { ret
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
 
 window.__gC9 = { get C9() { return C9; }, STM, ch9Goal, startCh9, c9Bark, c9Restore, c9KiriWake, c9AllLit, c9Launch, kettleClonk, kettleStomp, kettleThrow, hitBoss9, kettleGem, talk9, c9ChimeBark, c9Ring, setupKettle, kettleIntro, get BOSS() { return BOSS; } };
-window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
+window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.C11 = window.__gC11; window.__g.C12 = window.__gC12; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
 /* ---- Version 40.4: teaching the shuriken for Emberfang. A coworker of Sean's found the dragon hard: players did not
@@ -12119,6 +13579,8 @@ function gemCueSrc() {
   if (pgLit()) return 'seal';
   { const B = BOSS; if (B && B.kind === 'heron' && B.alive && B.glow > 0 && B.y > 1.5 && B.state === 'fly') return 'heron'; }
   { const B = BOSS; if (B && B.kind === 'gkite' && B.alive && B.state === 'climb') return 'gkite'; }
+  { const B = BOSS; if (B && B.kind === 'eel' && B.alive && B.state === 'stuck') return 'eel'; }
+  { const B = BOSS; if (B && B.kind === 'pdragon' && B.alive && B.state === 'stuck') return 'pdragon'; }
   const B = BOSS; if (B && B.kind === 'dragon' && B.alive && B.stun <= 0 && B.state !== 'sleep' && B.state !== 'intro' && B.state !== 'die' && B.state !== 'stunned' && (B.glow > 0.5 || B.openT > 0)) return 'dragon';
   return null;
 }

@@ -150,7 +150,13 @@ export function makeVillager(kind) {
     tobi: { fur: '#a8865e', fur2: '#f2e8da', robe: '#3e6a5a', robe2: '#2a4a3e', ear: 'round', h: 0.84, headband: '#d8a83a', squirrel: true },
     clanA: { fur: '#8a6a4e', fur2: '#ece0cc', robe: '#b8322a', robe2: '#7a2420', ear: 'round', h: 0.8, squirrel: true },
     clanB: { fur: '#b89a72', fur2: '#f4ead8', robe: '#d8a83a', robe2: '#8a6a2a', ear: 'round', h: 0.78, squirrel: true }
+    ,isa: { turtle: true },
+    ama: { fur: '#7a5038', fur2: '#e2c49c', robe: '#4a7a6a', robe2: '#2e5248', ear: 'round', h: 0.86, hat: '#c8a870', otterTail: true, pole: true },
+    kon: { pfox: '#fbf3e2', s: 0.8, scarf: '#d8483a' }, kiku: { pfox: '#f2e6d0', apron: '#3a6ab8', lamp: '#ffb060' }, tsumugi: { pfox: '#e8e0d4', shawl: '#8a5a8a', cane: true },
+    koyomi: { pfox: '#f6eedc', band: '#d8483a' }, fuyu: { pfox: '#eef2f8', scarf: '#4a7ac8', lamp: '#8ab8ff' }
   }[kind];
+  if (P && P.turtle) return makeIsa();
+  if (P && P.pfox) return makeFoxSpirit(P);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const S = G.sph(14), S8 = G.sph(9);
   if (P.owl) {
@@ -1162,4 +1168,276 @@ export function makeWingKite() {
   const tail = []; let pv = root; for (let i = 0; i < 5; i++) { const sg = new THREE.Group(); sg.position.set(0, i ? 0 : 1.55, i ? -0.3 : -0.95); pv.add(sg); sg.add(part(G.box(), i % 2 ? gold : red, 0, 0, -0.14, 0.12, 0.01, 0.26)); tail.push(sg); pv = sg; }
   root.userData = { leaf: L, tail };
   return root;
+}
+
+
+/* ============ Chapter 11 ============ */
+// Isa: a very old sea turtle with a barnacled shell and a little straw hat, who sang the tide home every evening
+export function makeIsa() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const skin = mat('#8aa088'), skin2 = mat('#b8c8a8'), shell = mat('#6a7a52'), shell2 = mat('#8e9a62'), rim = mat('#4e5a3a'), S = G.sph(16), S8 = G.sph(9);
+  // the shell: a big dome with raised plates, and a pale belly plate underneath
+  add(body, part(S, shell, 0, 0.62, -0.05, 0.82, 0.5, 1.0), part(G.cyl(24), rim, 0, 0.42, -0.05, 0.86, 0.1, 1.04), part(S, skin2, 0, 0.36, -0.05, 0.74, 0.16, 0.9));
+  for (const [x, z, s] of [[0, 0.1, 0.3], [0, -0.42, 0.26], [0.42, -0.1, 0.22], [-0.42, -0.1, 0.22], [0.36, 0.38, 0.18], [-0.36, 0.38, 0.18], [0.3, -0.62, 0.17], [-0.3, -0.62, 0.17]]) {
+    const y = 0.62 + Math.sqrt(Math.max(0, 1 - (x * x) / 0.67 - (z + 0.05) * (z + 0.05) / 1)) * 0.46; body.add(part(G.cyl(6), shell2, x, y, z, s, 0.05, s, -(z + 0.05) * 0.5, 0, x * 0.6));
+  }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + 0.4; body.add(part(S8, mat('#dcd6c4'), Math.sin(a) * 0.62, 0.66 + Math.cos(a * 2) * 0.08, Math.cos(a) * 0.72 - 0.05, 0.06, 0.04, 0.06)); }
+  // four flippers, the front pair long and wing-like
+  const flips = [];
+  for (const s of [-1, 1]) {
+    const f = new THREE.Group(); f.position.set(s * 0.72, 0.38, 0.42); body.add(f); f.add(part(S, skin, s * 0.32, 0, 0.1, 0.48, 0.08, 0.2, 0, -s * 0.5, 0)); flips.push(f);
+    const b = new THREE.Group(); b.position.set(s * 0.6, 0.36, -0.7); body.add(b); b.add(part(S, skin, s * 0.16, 0, -0.08, 0.24, 0.07, 0.16, 0, s * 0.6, 0)); flips.push(b);
+  }
+  body.add(part(G.cone(6), skin, 0, 0.4, -1.08, 0.1, 0.3, 0.06, -Math.PI / 2));
+  // the head on a wrinkly neck: kind, sleepy eyes, a beak-like mouth and a straw hat
+  const head = new THREE.Group(); head.position.set(0, 0.62, 1.12); body.add(head);
+  add(head, part(S, skin, 0, -0.12, -0.24, 0.22, 0.2, 0.3, 0.4), part(S, skin, 0, 0, 0, 0.3, 0.26, 0.34), part(S8, skin2, 0, -0.1, 0.16, 0.22, 0.12, 0.2), part(G.box(), mat('#4a4a38'), 0, -0.1, 0.32, 0.2, 0.02, 0.04));
+  const lids = [];
+  for (const s of [-1, 1]) { head.add(part(S8, mat('#f4f0e4'), s * 0.17, 0.07, 0.2, 0.08, 0.08, 0.06), part(S8, mat('#1e1a16'), s * 0.18, 0.07, 0.25, 0.045, 0.05, 0.03));
+    const l = part(S8, skin, s * 0.17, 0.1, 0.2, 0.09, 0.05, 0.07); head.add(l); lids.push(l); }
+  const hat = new THREE.Group(); hat.position.set(0, 0.24, -0.02); hat.rotation.x = -0.15; head.add(hat);
+  add(hat, part(G.cone(18), mat('#d8c08a'), 0, 0.08, 0, 0.42, 0.18, 0.42), part(G.cyl(18), mat('#b8322a'), 0, 0.02, 0, 0.2, 0.05, 0.2));
+  root.add(blobShadow(1.0)); root.userData = { body, head, flips, lids, hat, h: 1.5 }; return root;
+}
+// the Grey Eel: a great sea eel coiled in the drowned shrine's bell, grey with Nanashi's quiet. Its body is a chain of segments the game lays along its path.
+export function makeEel() {
+  const root = new THREE.Group();
+  const skin = own('#8e8c96', { roughness: 0.45 }), belly = own('#c4c2ca', { roughness: 0.6 }), finM = own('#b4b2bc', { side: THREE.DoubleSide, roughness: 0.5, transparent: true, opacity: 0.92 }), ink = own('#4a4852');
+  const gemM = own('#b4b2bc', { side: THREE.DoubleSide, emissive: '#000000', roughness: 0.4 });
+  // the head: long and rounded, with a hinged jaw, whiskers and wide pale eyes
+  const head = new THREE.Group(); root.add(head);
+  add(head, part(G.sph(18), skin, 0, 0.05, 0, 0.55, 0.46, 0.9), part(G.sph(14), skin, 0, 0.02, 0.7, 0.36, 0.28, 0.42), part(G.sph(12), belly, 0, -0.16, 0.36, 0.42, 0.16, 0.6));
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.12, 0.1); head.add(jaw);
+  add(jaw, part(G.sph(14), belly, 0, -0.12, 0.42, 0.34, 0.14, 0.56), part(G.sph(10), mat('#6a3a44'), 0, -0.04, 0.4, 0.26, 0.06, 0.44));
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) jaw.add(part(G.cone(5), mat('#f4f0e8'), s * (0.12 + i * 0.05), 0.02, 0.72 - i * 0.16, 0.035, 0.09, 0.035));
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(s * 0.33, 0.2, 0.42); head.add(e); eyes.push(e);
+    e.add(part(G.sph(12), new THREE.MeshBasicMaterial({ color: '#dde6f2' }), 0, 0, 0, 0.13, 0.13, 0.08), part(G.sph(10), new THREE.MeshBasicMaterial({ color: '#2a2630' }), s * 0.02, 0, 0.06, 0.06, 0.08, 0.04));
+    head.add(part(G.cyl(5), ink, s * 0.5, -0.02, 0.86, 0.012, 0.9, 0.012, 0.4, 0, s * 1.2));
+    head.add(part(G.cone(6), finM, s * 0.42, 0.12, -0.2, 0.06, 0.36, 0.18, -0.5, 0, -s * 1.1));
+  }
+  const eyeHalo = halo('#dde6f2', 1.4, 0.2); eyeHalo.position.set(0, 0.24, 0.5); head.add(eyeHalo);
+  const crest = new THREE.Mesh(new THREE.ShapeGeometry((() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.1, 0.5, -0.7, 0.6); s.lineTo(-0.9, 0); s.lineTo(0, 0); return s; })()), finM);
+  crest.rotation.y = -Math.PI / 2; crest.position.set(0, 0.42, 0.1); head.add(crest);
+  // the body: a chain of rounded segments, thick behind the head and tapering to a fin-tipped tail, each with its own dorsal fin
+  const segs = [], fins = [], N = 18;
+  for (let i = 0; i < N; i++) {
+    const k = i / (N - 1), r = 0.46 * (1 - k * 0.72), sg = new THREE.Group(); root.add(sg);
+    sg.add(part(G.sph(12), skin, 0, 0, 0, r, r * 0.92, r * 1.5), part(G.sph(10), belly, 0, -r * 0.42, 0, r * 0.8, r * 0.5, r * 1.4));
+    if (i % 2 === 0) sg.add(part(G.sph(6), ink, 0, r * 0.75, 0, r * 0.25, r * 0.15, r * 0.6));
+    const fn = part(G.box(), finM, 0, r * 0.95, 0, 0.02, r * 0.9, r * 1.6); sg.add(fn); fins.push(fn);
+    if (i === N - 1) sg.add(part(G.cone(8), finM, 0, 0, -0.35, 0.05, 0.7, 0.4, -Math.PI / 2));
+    segs.push({ g: sg, r });
+  }
+  // the glowing fin: one tall fan fin just behind the head, its weak spot when its head is stuck
+  const gem = new THREE.Group(); root.add(gem);
+  const fsh = new THREE.Shape(); fsh.moveTo(-0.7, 0); fsh.quadraticCurveTo(-0.6, 0.9, 0.1, 1.25); fsh.quadraticCurveTo(0.5, 0.8, 0.7, 0); fsh.lineTo(-0.7, 0);
+  const fan = new THREE.Mesh(new THREE.ShapeGeometry(fsh), gemM); fan.rotation.y = Math.PI / 2; fan.position.y = 0.3; gem.add(fan);
+  for (let i = -2; i <= 2; i++) gem.add(part(G.cyl(4), ink, 0, 0.75, i * 0.22, 0.015, 0.95 - Math.abs(i) * 0.15, 0.015, i * 0.25, 0, 0));
+  const gemHalo = halo('#ffd27a', 2.6, 0); gemHalo.position.y = 0.8; gem.add(gemHalo);
+  const shadow = blobShadow(1.2); root.add(shadow);
+  root.userData = { head, jaw, eyes, eyeHalo, segs, fins, gem, gemM, gemHalo, skin, belly, finM, ink, shadow, mats: [skin, belly, finM, gemM], N };
+  return root;
+}
+// a clam on the sea floor that opens to give back a memory pearl
+export function makeClam() {
+  const root = new THREE.Group(), sh = own('#b8b2a8', { roughness: 0.6 }), in1 = mat('#f2e0e4'), S = G.sph(14);
+  const bot = new THREE.Group(); root.add(bot); add(bot, part(S, sh, 0, 0.12, 0, 0.55, 0.16, 0.48), part(S, in1, 0, 0.2, 0, 0.48, 0.06, 0.42));
+  for (let i = -3; i <= 3; i++) bot.add(part(G.box(), sh, i * 0.13, 0.14, 0.04, 0.03, 0.12, 0.84, 0, i * 0.14, 0));
+  const top = new THREE.Group(); top.position.set(0, 0.2, -0.42); root.add(top);
+  add(top, part(S, sh, 0, 0.06, 0.42, 0.55, 0.16, 0.48), part(S, in1, 0, 0.0, 0.42, 0.48, 0.06, 0.42));
+  for (let i = -3; i <= 3; i++) top.add(part(G.box(), sh, i * 0.13, 0.1, 0.44, 0.03, 0.12, 0.84, 0, i * 0.14, 0));
+  const pm = own('#f6f2ff', { emissive: '#d8c8ff', emissiveIntensity: 0.0, roughness: 0.15, metalness: 0.2 });
+  const pearl = part(G.sph(16), pm, 0, 0.32, 0, 0.18); root.add(pearl);
+  const h = halo('#e8e0ff', 1.8, 0); h.position.y = 0.32; root.add(h);
+  root.userData = { top, pearl, pm, halo: h, sh }; return root;
+}
+// a round seal stone set in the shrine path: a carved wave that glows sea-green while something heavy stands on it
+export function makeSealStone() {
+  const root = new THREE.Group(), st = mat('#7a8a8a'), st2 = mat('#5e6e70');
+  add(root, part(G.cyl(24), st2, 0, 0.06, 0, 1.05, 0.12, 1.05), part(G.cyl(24), st, 0, 0.14, 0, 0.92, 0.06, 0.92));
+  const gm = own('#5a7a7a', { emissive: '#000000', roughness: 0.5 });
+  for (let i = 0; i < 3; i++) root.add(part(G.torus(0.08, 20), gm, 0, 0.18, 0, 0.25 + i * 0.22, 0.25 + i * 0.22, 0.4, Math.PI / 2));
+  const h = halo('#8affd8', 2.6, 0); h.position.y = 0.4; root.add(h);
+  root.userData = { gm, halo: h }; return root;
+}
+// the great bronze bell of the drowned shrine, grey and dull until the end
+export function makeBell() {
+  const root = new THREE.Group(), bm = own('#8a8a86', { roughness: 0.45, metalness: 0.55 }), bm2 = own('#6e6e6a', { roughness: 0.5, metalness: 0.5 });
+  const pts = []; for (let i = 0; i <= 14; i++) { const k = i / 14; pts.push(new THREE.Vector2(0.9 + 0.35 * Math.pow(k, 3) + 0.08 * Math.sin(k * 3), 3.2 * (1 - k))); } pts.push(new THREE.Vector2(0.01, 3.25)); pts.reverse();
+  const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p.x, p.y)), 30); const bell = new THREE.Mesh(g, bm); root.add(bell);
+  bm.side = THREE.DoubleSide;
+  add(root, part(G.torus(0.06, 30), bm2, 0, 0.14, 0, 1.3, 1.3, 1.6, Math.PI / 2), part(G.torus(0.05, 30), bm2, 0, 1.4, 0, 1.0, 1.0, 1.4, Math.PI / 2), part(G.torus(0.05, 30), bm2, 0, 2.5, 0, 0.92, 0.92, 1.4, Math.PI / 2),
+    part(G.torus(0.12, 12), bm2, 0, 3.4, 0, 0.3, 0.3, 0.5));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; root.add(part(G.sph(6), bm2, Math.sin(a) * (0.97 - r * 0.02), 2.35 - r * 0.22, Math.cos(a) * (0.97 - r * 0.02), 0.06)); }
+  const tongue = new THREE.Group(); tongue.position.y = 2.8; root.add(tongue); tongue.add(part(G.cyl(6), bm2, 0, -1.1, 0, 0.04, 2.2, 0.04), part(G.sph(12), bm2, 0, -2.3, 0, 0.26));
+  root.userData = { bm, bm2, tongue }; return root;
+}
+// a little fish for the schools that swim round the drowned shrine
+export function makeFish(c, c2) {
+  const root = new THREE.Group(), m = mat(c), m2 = mat(c2 || '#ffffff');
+  add(root, part(G.sph(10), m, 0, 0, 0, 0.07, 0.09, 0.2), part(G.sph(8), m2, 0, -0.03, 0.02, 0.05, 0.05, 0.16), part(G.cone(4), m, 0, 0, -0.24, 0.07, 0.12, 0.02, -Math.PI / 2, 0, Math.PI / 2),
+    part(G.sph(6), mat('#14141a'), 0.05, 0.03, 0.12, 0.018), part(G.sph(6), mat('#14141a'), -0.05, 0.03, 0.12, 0.018));
+  return root;
+}
+// a little paper fox spirit, folded from white paper, with ink markings and a lantern-orange tail tip
+export function makePaperFox(tint) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const pp = own(tint || '#f6f0e4', { roughness: 0.85, side: THREE.DoubleSide, emissive: '#000000' }), ink = mat('#2a2226'), tip = mat('#ff9a3a', { emissive: '#ff7a1a', emissiveIntensity: 0.6 });
+  add(body, part(G.oct(), pp, 0, 0.42, 0, 0.22, 0.26, 0.34), part(G.cyl(4), pp, 0.1, 0.16, 0.14, 0.03, 0.32, 0.03), part(G.cyl(4), pp, -0.1, 0.16, 0.14, 0.03, 0.32, 0.03), part(G.cyl(4), pp, 0.1, 0.16, -0.16, 0.03, 0.32, 0.03), part(G.cyl(4), pp, -0.1, 0.16, -0.16, 0.03, 0.32, 0.03));
+  const head = new THREE.Group(); head.position.set(0, 0.66, 0.26); body.add(head);
+  add(head, part(G.oct(), pp, 0, 0, 0.06, 0.17, 0.15, 0.22), part(G.cone(4), pp, 0, -0.03, 0.26, 0.07, 0.16, 0.06, Math.PI / 2));
+  for (const s of [-1, 1]) { head.add(part(G.cone(3), pp, s * 0.1, 0.17, 0.0, 0.07, 0.2, 0.04, 0, 0, -s * 0.2)); head.add(part(G.box(), ink, s * 0.07, 0.04, 0.2, 0.06, 0.012, 0.012, 0, 0, s * 0.3)); head.add(part(G.box(), mat('#d8483a'), s * 0.11, -0.06, 0.17, 0.05, 0.012, 0.012, 0, 0, -s * 0.3)); }
+  const tail = new THREE.Group(); tail.position.set(0, 0.48, -0.3); body.add(tail);
+  add(tail, part(G.cone(4), pp, 0, 0.12, -0.18, 0.12, 0.5, 0.1, -1.0), part(G.sph(8), tip, 0, 0.3, -0.38, 0.07));
+  root.add(blobShadow(0.32)); root.userData = { body, head, tail, pp, h: 0.9 }; return root;
+}
+// a soap-bubble shell of air round Popo-Jijo while he walks the sea floor: clear in the middle, a soft pale rim at the edge, no glow
+export function makeAirBubble() {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uA: { value: 1 }, uT: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); f = pow(clamp(f,0.0,1.0), 2.6); vec3 c = mix(vec3(0.82,0.94,1.0), vec3(0.95,0.86,1.0), 0.5 + 0.5*sin(vW.y*5.0 + uT*1.3)); gl_FragColor = vec4(c, (0.025 + f*0.42) * uA); }',
+    transparent: true, depthWrite: false
+  });
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.88, 28, 18), m); s.position.y = 0.62; s.renderOrder = 7;
+  const g = new THREE.Group(); g.add(s);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false })); hl.scale.set(0.1, 0.06, 0.04); hl.position.set(-0.34, 1.18, 0.6); hl.rotation.z = 0.6; hl.renderOrder = 7; g.add(hl);
+  g.userData = { s, m, hl }; return g;
+}
+// a strand of kelp: stacked leaves that the game sways in the current
+export function makeKelp(h, c) {
+  const root = new THREE.Group(), m = mat(c || '#4a7a3a', { side: THREE.DoubleSide }), n = Math.max(3, Math.round(h / 0.6)), segs = [];
+  let par = root;
+  for (let i = 0; i < n; i++) { const g = new THREE.Group(); g.position.y = i ? 0.6 : 0; par.add(g); g.add(part(G.cyl(4), m, 0, 0.3, 0, 0.03, 0.6, 0.03), part(G.sph(6), m, 0.12, 0.35, 0, 0.16, 0.04, 0.07, 0, 0, 0.5), part(G.sph(6), m, -0.12, 0.2, 0, 0.14, 0.04, 0.06, 0, 0, -0.5)); segs.push(g); par = g; }
+  root.userData = { segs }; return root;
+}
+
+/* ============ Chapter 12 ============ */
+// the paper fox spirits of Kamibi Market: a paper fox with a little something of their own (a scarf, a shawl and cane, an apron, a lantern)
+export function makeFoxSpirit(P) {
+  const root = makePaperFox(P.pfox), u = root.userData, b = u.body;
+  if (P.s) root.scale.setScalar(P.s);
+  if (P.scarf) { const m = mat(P.scarf); add(b, part(G.torus(0.05, 16), m, 0, 0.56, 0.2, 0.17, 0.17, 0.2, Math.PI / 2 - 0.3), part(G.box(), m, 0.1, 0.42, 0.3, 0.07, 0.2, 0.02, 0.2, 0, 0.3)); }
+  if (P.shawl) { const m = mat(P.shawl); add(b, part(G.sph(10), m, 0, 0.5, 0.02, 0.26, 0.16, 0.34), part(G.box(), m, 0, 0.38, -0.08, 0.36, 0.1, 0.3)); }
+  if (P.cane) { const m = mat('#6a4a30'); b.add(part(G.cyl(5), m, 0.2, 0.3, 0.32, 0.018, 0.6, 0.018, 0.2, 0, -0.2)); b.add(part(G.sph(8), m, 0.26, 0.6, 0.38, 0.035)); }
+  if (P.apron) { const m = mat(P.apron); b.add(part(G.box(), m, 0, 0.36, 0.24, 0.26, 0.2, 0.02, -0.5)); b.add(part(G.box(), mat('#f4ecdc'), 0, 0.82, 0.3, 0.28, 0.035, 0.035)); }
+  if (P.band) { const m = mat(P.band); u.head.add(part(G.box(), m, 0, 0.09, 0.06, 0.3, 0.04, 0.3)); }
+  if (P.lamp) { const m = mat('#2a2226'); b.add(part(G.cyl(4), m, -0.2, 0.62, 0.2, 0.014, 0.6, 0.014, 0.3, 0, 0.2)); const l = part(G.sph(10), mat(P.lamp, { emissive: P.lamp, emissiveIntensity: 0.8 }), -0.26, 0.78, 0.38, 0.09, 0.12, 0.09); b.add(l); const h = halo(P.lamp, 0.9, 0.5); h.position.copy(l.position); b.add(h); }
+  if (P.grey) { u.pp.color.set('#c8c6cc'); }
+  return root;
+}
+// the Fox Mask Kon lends Popo: a little white paper fox face with red markings and a lantern-orange tassel, worn on the side of the head
+export function makeFoxMask() {
+  const root = new THREE.Group(), pp = own('#fbf6ea', { roughness: 0.7, side: THREE.DoubleSide, emissive: '#000000' }), red = mat('#d8483a'), ink = mat('#2a2226');
+  add(root, part(G.oct(), pp, 0, 0, 0, 0.17, 0.15, 0.08), part(G.cone(4), pp, 0, -0.06, 0.06, 0.05, 0.12, 0.04, Math.PI / 2 + 0.3));
+  for (const s of [-1, 1]) {
+    root.add(part(G.cone(3), pp, s * 0.1, 0.15, -0.01, 0.06, 0.16, 0.03, 0, 0, -s * 0.25), part(G.cone(3), red, s * 0.1, 0.15, 0.005, 0.03, 0.1, 0.02, 0, 0, -s * 0.25));
+    root.add(part(G.box(), ink, s * 0.065, 0.025, 0.07, 0.06, 0.012, 0.01, 0, 0, s * 0.35), part(G.box(), red, s * 0.1, -0.035, 0.065, 0.06, 0.012, 0.01, 0, 0, -s * 0.3));
+  }
+  root.add(part(G.sph(8), red, 0, 0.07, 0.075, 0.018));
+  const tas = new THREE.Group(); tas.position.set(0.15, -0.06, -0.02); root.add(tas);
+  add(tas, part(G.cyl(4), red, 0, -0.06, 0, 0.008, 0.12, 0.008), part(G.sph(8), mat('#ff9a3a', { emissive: '#ff7a1a', emissiveIntensity: 0.6 }), 0, -0.13, 0, 0.025, 0.04, 0.025));
+  const h = halo('#ffd8a0', 0.5, 0); root.add(h);
+  root.userData = { pp, tas, halo: h }; return root;
+}
+// a flat sight cone on the ground: what the grey buyer can see when it stops and looks back
+function sightFan(r, half) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); const n = 18;
+  for (let i = 0; i <= n; i++) { const t = -half + (2 * half) * i / n; s.lineTo(Math.sin(t) * r, Math.cos(t) * r); } s.lineTo(0, 0);
+  const g = new THREE.ShapeGeometry(s), fan = new THREE.Group();
+  const fm = new THREE.MeshBasicMaterial({ color: '#e8e2ff', transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
+  const inner = new THREE.Mesh(g, fm); inner.rotation.x = Math.PI / 2; inner.renderOrder = 2; fan.add(inner);
+  const em = new THREE.LineBasicMaterial({ color: '#f4f0ff', transparent: true, opacity: 0 });
+  const pts = [new THREE.Vector3(0, 0, 0)]; for (let i = 0; i <= n; i++) { const t = -half + (2 * half) * i / n; pts.push(new THREE.Vector3(Math.sin(t) * r, 0, Math.cos(t) * r)); } pts.push(new THREE.Vector3(0, 0, 0));
+  fan.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), em));
+  fan.position.y = 0.06; fan.userData = { fm, em }; return fan;
+}
+// the grey buyer: a tall stranger in a grey hooded coat and a wide hat, a blank paper face, and a satchel of stolen memory lanterns
+export function makeGreyBuyer() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const coat = own('#7a7882', { roughness: 0.9 }), coat2 = mat('#5e5c66'), face = own('#e8e6ea', { roughness: 0.8, emissive: '#000000' }), ink = mat('#2a2830');
+  add(body, part(G.cone(10), coat, 0, 0.78, 0, 0.42, 1.5, 0.38), part(G.cyl(10), coat2, 0, 0.06, 0, 0.44, 0.12, 0.4), part(G.sph(12), coat, 0, 1.46, 0, 0.26, 0.22, 0.24));
+  const head = new THREE.Group(); head.position.set(0, 1.66, 0.02); body.add(head);
+  add(head, part(G.sph(12), coat, 0, 0.02, -0.04, 0.22, 0.25, 0.22), part(G.sph(12), face, 0, -0.01, 0.06, 0.15, 0.18, 0.12));
+  head.add(part(G.box(), ink, -0.06, 0.02, 0.17, 0.06, 0.012, 0.01), part(G.box(), ink, 0.06, 0.02, 0.17, 0.06, 0.012, 0.01));
+  const hat = new THREE.Group(); hat.position.y = 0.2; head.add(hat);
+  add(hat, part(G.cone(16), mat('#8e8a80'), 0, 0.06, 0, 0.56, 0.2, 0.56), part(G.cyl(16), mat('#6e6a62'), 0, -0.02, 0, 0.5, 0.03, 0.5));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; hat.add(part(G.box(), mat('#5e5a54'), Math.sin(a) * 0.5, -0.1, Math.cos(a) * 0.5, 0.02, 0.14, 0.02)); }
+  // long sleeves, one holding a pole with a pale lantern out in front
+  for (const s of [-1, 1]) body.add(part(G.cone(8), coat, s * 0.32, 1.12, 0.12, 0.13, 0.62, 0.13, 0.5, 0, s * 0.25));
+  const lamp = new THREE.Group(); lamp.position.set(0.4, 0.95, 0.4); body.add(lamp);
+  const lampM = own('#dfe0ee', { emissive: '#8890c0', emissiveIntensity: 0.7 });
+  add(lamp, part(G.cyl(5), mat('#4a4652'), 0, 0.4, 0, 0.018, 1.0, 0.018), part(G.box(), mat('#4a4652'), 0, 0.9, 0.12, 0.018, 0.018, 0.26), part(G.sph(10), lampM, 0, 0.62, 0.24, 0.13, 0.18, 0.13));
+  const lh = halo('#c8ccff', 1.6, 0.4); lh.position.set(0, 0.62, 0.24); lamp.add(lh);
+  // the satchel on its back, stuffed with little dim lanterns
+  add(body, part(G.box(), mat('#5a564e'), 0, 1.0, -0.34, 0.5, 0.56, 0.26), part(G.box(), mat('#4a4640'), 0, 1.3, -0.34, 0.52, 0.06, 0.28));
+  const bag = [];
+  for (let i = 0; i < 5; i++) { const m = own('#d8d4cc', { emissive: '#000000' }); bag.push(m); body.add(part(G.sph(8), m, -0.18 + i * 0.09, 1.38 + (i % 2) * 0.06, -0.34 + (i % 3 - 1) * 0.06, 0.06, 0.08, 0.06)); }
+  const fan = sightFan(7.5, 32 * Math.PI / 180); root.add(fan);
+  root.add(blobShadow(0.5));
+  root.userData = { body, head, hat, lamp, lampM, lh, fan, bag, face, coat, h: 1.9 }; return root;
+}
+// Nanashi's puppet: a hollow grey paper doll on strings, with no face at all, that buys memories for its master
+export function makeNanashiPuppet() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 0.4;
+  const pp = own('#9a98a2', { roughness: 0.9, side: THREE.DoubleSide, emissive: '#000000', transparent: true, opacity: 1 }), ink = mat('#2a2830'), pale = own('#d4d2da', { side: THREE.DoubleSide, transparent: true, opacity: 1 });
+  add(body, part(G.cone(4), pp, 0, 0.7, 0, 0.5, 1.3, 0.34, 0, Math.PI / 4, 0), part(G.box(), pp, 0, 1.28, 0, 0.9, 0.12, 0.16), part(G.oct(), pale, 0, 1.62, 0, 0.24, 0.3, 0.12));
+  for (const s of [-1, 1]) { body.add(part(G.box(), pp, s * 0.5, 1.0, 0, 0.12, 0.6, 0.1, 0, 0, s * 0.2)); body.add(part(G.cyl(4), ink, s * 0.52, 2.8, 0, 0.006, 2.6, 0.006)); }
+  body.add(part(G.cyl(4), ink, 0, 3.1, 0, 0.006, 2.6, 0.006));
+  for (let i = 0; i < 7; i++) body.add(part(G.box(), pale, -0.36 + i * 0.12, 0.02, 0.18, 0.04, 0.26 + (i % 2) * 0.1, 0.01, 0.1 * (i - 3), 0, 0));
+  const glow = halo('#b8b4d8', 2.2, 0.25); glow.position.y = 1.4; body.add(glow);
+  root.add(blobShadow(0.6)); root.userData = { body, head: body, mats: [pp, pale], glow, h: 2.2 }; return root;
+}
+// the Grey Paper Dragon: a long dragon folded from grey paper, made of every memory the buyer collected.
+// Built like the Grey Eel (a head, a jaw, and a chain of segments the game lays along its flight path), with a paper charm on its back.
+export function makePaperDragon() {
+  const root = new THREE.Group();
+  const skin = own('#9c9aa4', { roughness: 0.85, side: THREE.DoubleSide }), belly = own('#cac8d0', { roughness: 0.85, side: THREE.DoubleSide }), finM = own('#b8b6c0', { side: THREE.DoubleSide, roughness: 0.8, transparent: true, opacity: 0.95 }), ink = own('#3a3842');
+  const gemM = own('#f0e8d4', { side: THREE.DoubleSide, emissive: '#000000', roughness: 0.6 });
+  // the head: a folded paper box with a long snout, a hinged jaw, horns swept back and a mane of paper strips
+  const head = new THREE.Group(); root.add(head);
+  add(head, part(G.oct(), skin, 0, 0.08, 0, 0.62, 0.48, 0.86), part(G.box(), skin, 0, 0.02, 0.62, 0.56, 0.32, 0.7), part(G.box(), belly, 0, -0.12, 0.6, 0.5, 0.1, 0.66),
+    part(G.oct(), skin, 0, 0.16, 0.96, 0.24, 0.12, 0.2), part(G.box(), ink, 0, 0.21, 0.4, 0.04, 0.03, 0.9));
+  for (const s of [-1, 1]) {
+    head.add(part(G.cone(4), belly, s * 0.24, 0.5, -0.4, 0.07, 0.7, 0.07, -1.0, 0, s * 0.25), part(G.cone(4), belly, s * 0.34, 0.4, -0.2, 0.05, 0.36, 0.05, -0.7, 0, s * 0.7));
+    head.add(part(G.cyl(4), ink, s * 0.5, -0.02, 1.2, 0.012, 1.3, 0.012, 1.1, 0, s * 0.9));
+    head.add(part(G.box(), ink, s * 0.36, 0.32, 0.28, 0.26, 0.03, 0.02, 0, s * 0.5, s * -0.3));
+  }
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.2; head.add(part(G.box(), i % 2 ? belly : finM, Math.sin(a) * 0.4, 0.3 + Math.cos(a) * 0.2, -0.52, 0.06, 0.5, 0.02, -0.5, 0, a)); }
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.16, 0.2); head.add(jaw);
+  add(jaw, part(G.box(), belly, 0, -0.08, 0.5, 0.48, 0.1, 0.78), part(G.box(), mat('#5a3a44'), 0, -0.02, 0.48, 0.38, 0.04, 0.66));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) jaw.add(part(G.cone(4), mat('#f4f0e8'), s * (0.18 - i * 0.02), 0.04, 0.82 - i * 0.16, 0.03, 0.08, 0.03));
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(s * 0.3, 0.24, 0.3); head.add(e); eyes.push(e);
+    e.add(part(G.sph(10), new THREE.MeshBasicMaterial({ color: '#e8e6f0' }), 0, 0, 0, 0.12, 0.12, 0.07), part(G.sph(8), new THREE.MeshBasicMaterial({ color: '#3a3448' }), s * 0.02, 0, 0.05, 0.055, 0.085, 0.04));
+  }
+  const eyeHalo = halo('#e8e6f0', 1.4, 0.2); eyeHalo.position.set(0, 0.26, 0.4); head.add(eyeHalo);
+  // the body: folded segments like a paper lantern pulled long, each with a paper spine sail; little clawed legs near the front and back
+  const segs = [], fins = [], N = 20;
+  for (let i = 0; i < N; i++) {
+    const k = i / (N - 1), r = 0.46 * (1 - k * 0.7), sg = new THREE.Group(); root.add(sg);
+    sg.add(part(G.oct(), i % 2 ? skin : belly, 0, 0, 0, r * 1.05, r * 1.0, r * 1.2), part(G.box(), ink, 0, 0, 0, r * 1.5, r * 1.42, 0.02, 0, 0, Math.PI / 4));
+    const fn = part(G.cone(3), finM, 0, r * 1.05, 0, 0.03, r * 1.1, r * 0.9, 0, 0, 0); sg.add(fn); fins.push(fn);
+    if (i === 3 || i === 12) for (const s of [-1, 1]) { sg.add(part(G.box(), skin, s * r * 1.1, -r * 0.6, 0.06, 0.08, r * 1.1, 0.1, 0, 0, s * 0.5)); for (let c = -1; c <= 1; c++) sg.add(part(G.cone(3), belly, s * r * 1.4, -r * 1.15, 0.16 + c * 0.06, 0.025, 0.1, 0.025, Math.PI / 2)); }
+    if (i === N - 1) for (let t = 0; t < 5; t++) sg.add(part(G.box(), t % 2 ? belly : finM, (t - 2) * 0.1, (t % 2) * 0.05, -0.55, 0.06, 0.02, 0.9, 0, (t - 2) * 0.22, 0));
+    segs.push({ g: sg, r });
+  }
+  // the paper charm on its back that holds all those memories folded up: its weak spot while it is tangled and dizzy
+  const gem = new THREE.Group(); root.add(gem);
+  add(gem, part(G.box(), gemM, 0, 0.55, 0, 0.36, 0.82, 0.02), part(G.box(), mat('#c8382c'), 0, 0.72, 0.015, 0.2, 0.2, 0.01), part(G.box(), mat('#2a2226'), 0, 0.4, 0.015, 0.03, 0.4, 0.01),
+    part(G.cyl(4), ink, 0, 0.1, 0, 0.008, 0.2, 0.008));
+  const gemHalo = halo('#ffd27a', 2.6, 0); gemHalo.position.y = 0.6; gem.add(gemHalo);
+  const shadow = blobShadow(1.2); root.add(shadow);
+  root.userData = { head, jaw, eyes, eyeHalo, segs, fins, gem, gemM, gemHalo, skin, belly, finM, ink, shadow, mats: [skin, belly, finM, gemM], N };
+  return root;
+}
+// a warm memory lantern, set free from the dragon, that drifts home to whoever it belongs to
+export function makeWarmLantern() {
+  const root = new THREE.Group(), m = own('#ffe6b0', { emissive: '#ff9a3a', emissiveIntensity: 0.7 }), rim = mat('#4a3426');
+  add(root, part(G.sph(10), m, 0, 0, 0, 0.16, 0.2, 0.16), part(G.cyl(8), rim, 0, 0.2, 0, 0.06, 0.03, 0.06), part(G.cyl(8), rim, 0, -0.2, 0, 0.06, 0.03, 0.06));
+  const h = halo('#ffc070', 1.3, 0.55); root.add(h);
+  root.userData = { m, halo: h }; return root;
 }

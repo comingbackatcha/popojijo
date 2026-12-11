@@ -1668,7 +1668,7 @@ function farTeaHouse(B, x, y, z, s) {
 function teahouse(F) {
   const landed = !!(F && F.c9land);
   const Z = {
-    id: 'teahouse', name: 'Kumo no Chaya', jp: '雲の茶屋', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    id: 'teahouse', name: 'Kumo no Chaya', jp: '雲の茶屋', song: 'ch9', amb: 'heights', kill: 'void', noLeap: true,
     noLeapHint: 'The sky between the decks is too wide to dash across. Look for a steam vent!',
     sky: landed ? { top: '#3a5aa8', mid: '#a8c8e8', bot: '#f4e8d0', fog: '#dce4ee', near: 50, far: 220 } : { top: '#2f5cb0', mid: '#93bfee', bot: '#fff1dc', fog: '#e6eef8', near: 55, far: 240 },
     light: { sky: '#fff4e4', ground: '#9aa0b8', hemi: 1.2, sun: '#fff0d0', sunI: 1.45, dir: [0.45, 0.55, -0.6] },
@@ -1743,7 +1743,7 @@ function teahouse(F) {
 function cloudroof(F) {
   const landed = !!(F && F.c9land);
   const Z = {
-    id: 'cloudroof', name: 'The Chime Roof', jp: '風鈴の屋根', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    id: 'cloudroof', name: 'The Chime Roof', jp: '風鈴の屋根', song: 'ch9', amb: 'heights', kill: 'void', noLeap: true,
     noLeapHint: 'The sky is too wide to dash across.',
     sky: { top: '#2a4ea4', mid: '#8ab6ea', bot: '#ffe8d4', fog: '#e4ecf8', near: 55, far: 240 },
     light: { sky: '#fff2e0', ground: '#9aa0b8', hemi: 1.2, sun: '#ffecd0', sunI: 1.5, dir: [-0.4, 0.5, 0.6] },
@@ -1818,7 +1818,7 @@ function ropeBridge(B, x0, z0, x1, z1, w) {
 function kitecliffs(F) {
   const windy = !!(F && F.c10hush);
   const Z = {
-    id: 'kitecliffs', name: 'Hayate Cliffs', jp: '疾風の崖', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    id: 'kitecliffs', name: 'Hayate Cliffs', jp: '疾風の崖', song: 'ch10', amb: 'heights', kill: 'void', noLeap: true,
     noLeapHint: 'The gorge is far too wide to dash across. Look for a gold launch pad!',
     sky: { top: '#2e62b8', mid: '#8ec0f0', bot: '#f6ecd8', fog: '#c8d8ea', near: 50, far: 200 },
     light: { sky: '#fff4e4', ground: '#8a9070', hemi: 1.2, sun: '#fff2d8', sunI: 1.45, dir: [0.5, 0.6, -0.45] },
@@ -1877,6 +1877,9 @@ function kitecliffs(F) {
   // the clan's carry kite: a big red kite on a post that flies travellers back to the village
   B.cyl('#4a3426', 2.6, 1.4, 41.4, 0.1, 2.8, 6); B.box('#b8322a', 2.6, 2.9, 41.4, 1.6, 1.2, 0.05); B.box('#ffd27a', 2.6, 2.9, 41.43, 0.9, 0.2, 0.05);
   Z.exits.push({ x0: 2.0, z0: 40.6, x1: 3.2, z1: 41.0, to: 'kitecliffs', at: [0, -11.2, Math.PI] });
+  // Chapter 11: a blue Clan kite that flies travellers down the coast to Shiose Cove
+  if (F && F.ch11) { B.cyl('#4a3426', -6.4, 1.4, 41.4, 0.1, 2.8, 6); B.box('#2a6aa8', -6.4, 2.9, 41.4, 1.6, 1.2, 0.05); B.box('#f2ecdc', -6.4, 2.9, 41.43, 0.9, 0.2, 0.05); S.push(circ(-6.4, 41.4, 0.16, 3));
+    Z.exits.push({ x0: -7.0, z0: 40.6, x1: -5.8, z1: 41.0, to: 'shiose', at: [-12.2, -18.6, 0.6], flag: 'ch11' }); }
   for (const x of [-4.6, 0.6]) { stoneLantern(B, x, 47.2, lights, 0.8); S.push(circ(x, 47.2, 0.32, 2)); }
   Z.npcs.push({ id: 'tobi', kind: 'tobi', name: 'Tobi', x: 1.6, z: -18.0, yaw: -Math.PI / 2 }, { id: 'kaze', kind: 'clanA', name: 'Kaze', x: 4.4, z: -21.4, yaw: -2.2 }, { id: 'momiji', kind: 'clanB', name: 'Momiji', x: -3.2, z: -21.0, yaw: 1.6 });
   Z.enemies.push(['crow', 16.2, -19.4], ['crow', 19.6, -13.6], ['wisp', -18.6, -15.4], ['wisp', -15.2, -12.6], ['wisp', -17.4, -10.8]);
@@ -1897,7 +1900,7 @@ function kitecliffs(F) {
 /* The Gale Summit: a round windswept summit above the clouds, where the Clan's great kite is tied. Its string has snapped, and the Grey Kite flies wild. */
 function galepeak(F) {
   const Z = {
-    id: 'galepeak', name: 'The Gale Summit', jp: '疾風の頂', song: 'cliffs', amb: 'heights', kill: 'void', noLeap: true,
+    id: 'galepeak', name: 'The Gale Summit', jp: '疾風の頂', song: 'ch10', amb: 'heights', kill: 'void', noLeap: true,
     noLeapHint: 'The sky is too wide to dash across.',
     sky: { top: '#24529e', mid: '#88b6e8', bot: '#fbe6cc', fog: '#d4e0f0', near: 55, far: 220 },
     light: { sky: '#fff2e0', ground: '#8a9070', hemi: 1.2, sun: '#ffecd0', sunI: 1.5, dir: [-0.4, 0.55, 0.6] },
@@ -1925,4 +1928,400 @@ function galepeak(F) {
   Z.static = B; Z.glows = lights;
   return Z;
 }
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak };
+/* ===================== Chapter 11: Shiose Cove and the Drowned Shrine ===================== */
+// a torii standing in the sea: the same red gate, started from a sunken base height y0
+function seaTorii(B, x, y0, z, s) {
+  for (const d of [-1.6, 1.6]) { B.cyl('#b8392b', x + d * s, y0 + 2 * s, z, 0.2 * s, 4 * s, 8); B.cyl('#2a1a1a', x + d * s, y0 + 0.2 * s, z, 0.26 * s, 0.4 * s, 8); }
+  B.box('#b8392b', x, y0 + 3.3 * s, z, 4.0 * s, 0.25 * s, 0.3 * s); B.box('#2a1a1a', x, y0 + 4.05 * s, z, 4.8 * s, 0.3 * s, 0.45 * s); B.box('#b8392b', x, y0 + 3.75 * s, z, 0.3 * s, 0.6 * s, 0.2 * s);
+}
+// a little shrine hall: stone base, red posts, white walls and a sweeping dark roof, built from base height y0
+function seaHall(B, x, y0, z, w, d, h, wall, roof) {
+  B.box('#8a8476', x, y0 + 0.3, z, w + 0.8, 0.6, d + 0.8);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.cyl('#a8392e', x + sx * w / 2, y0 + 0.6 + h / 2, z + sz * d / 2, 0.16, h, 8);
+  B.box(wall || '#ece4d2', x, y0 + 0.6 + h / 2, z, w - 0.2, h, d - 0.2);
+  B.box('#3a2a22', x, y0 + 0.6 + h * 0.4, z - d / 2 + 0.08, w * 0.34, h * 0.8, 0.08);
+  B.add(G.cone(4), roof || '#2e3a48', x, y0 + 0.6 + h + 0.9, z, w * 0.86, 1.8, d * 0.86, 0, Math.PI / 4, 0);
+  B.box('#c8a860', x, y0 + 0.6 + h + 1.82, z, 0.5, 0.12, d * 0.9);
+}
+// a bubble vent: a ring of pale stones round a crack in the sea floor, where fresh air bubbles up
+function ventRing(B, x, z) {
+  B.cyl('#5a6a68', x, 0.03, z, 0.95, 0.06, 18); B.cyl('#1e3238', x, 0.05, z, 0.5, 0.04, 14);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; B.sph(i % 2 ? '#9aa8a4' : '#b8c4c0', x + Math.cos(a) * 0.78, 0.1, z + Math.sin(a) * 0.78, 0.2, 0.14, 7); }
+}
+// a cluster of coral and anemones on a rock
+function coral(B, x, z, s, R) {
+  const C = ['#e86a7a', '#f0a050', '#c86ab8', '#ffd27a', '#6ac8b8', '#ff8a6a'];
+  B.sph('#5e6a6a', x, 0.1 * s, z, 0.7 * s, 0.4 * s, 8);
+  for (let i = 0; i < 5; i++) { const a = R() * 6.283, d = R() * 0.5 * s, c = C[Math.floor(R() * C.length)];
+    if (i % 2) { B.cyl(c, x + Math.cos(a) * d, 0.3 * s + 0.2, z + Math.sin(a) * d, 0.07 * s, 0.6 * s + R() * 0.4, 5); B.sph(c, x + Math.cos(a) * d, 0.62 * s + 0.4, z + Math.sin(a) * d, 0.14 * s, 0.1 * s, 6); }
+    else B.sph(c, x + Math.cos(a) * d, 0.3 * s, z + Math.sin(a) * d, 0.26 * s, 0.32 * s, 7); }
+}
+function shiose(F) {
+  const risen = !!(F && (F.c11end || F.c11rise));
+  const Z = {
+    id: 'shiose', name: 'Shiose Cove', jp: '潮瀬の入り江', song: 'ch11', amb: 'river', kill: 'water', noLeap: true,
+    noLeapHint: 'The sea is far too wide to dash across.',
+    sky: { top: '#3a74bc', mid: '#9ccaee', bot: '#fbeedc', fog: '#d2e2ee', near: 50, far: 210 },
+    light: { sky: '#fff4e6', ground: '#9a9478', hemi: 1.2, sun: '#fff0d8', sunI: 1.45, dir: [0.4, 0.55, 0.6] },
+    floors: [rect(-15, -26, 15, -9), rect(-1.1, -9.4, 1.1, 15.4), { t: 'c', x: 0, z: 17, r: 2.6 }],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -20, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1121), lights = [];
+  // the beach: a crescent of pale sand under the cliffs, wet and dark where the sea meets it
+  B.box('#e6d4a6', 0, -0.6, -17.5, 30.6, 1.2, 17); B.box('#d2bc8e', 0, 0.006, -9.7, 30.6, 0.012, 1.3); B.box('#c8b088', 0, risen ? -0.75 : -0.9, -6.8, 34, 0.5, 5);
+  if (risen) for (let i = 0; i < 18; i++) B.sph(i % 2 ? '#8a8070' : '#a89a86', -14 + R() * 28, -0.5, -7 + R() * 3, 0.3 + R() * 0.4, 0.18, 7);
+  for (let i = 0; i < 46; i++) { const x = -14 + R() * 28, z = -25 + R() * 15; B.sph(['#f4ece0', '#e8c8b8', '#d8d0c0', '#c8b8a0'][i % 4], x, 0.03, z, 0.06 + R() * 0.08, 0.03, 6); }
+  for (let i = 0; i < 9; i++) B.box('#dcc89c', -12 + i * 3 + R(), 0.008, -14 + R() * 6, 2.4, 0.01, 0.08, R() * 0.4 - 0.2);
+  // the cliffs of Hayate behind, and two rocky arms running out to sea round the cove
+  B.box('#6e665a', 0, 16, -30, 92, 34, 6);
+  for (let i = 0; i < 24; i++) { const x = -40 + i * 3.6 + R(); B.sph(i % 2 ? '#6a6256' : '#776e60', x, 1 + R() * 2, -26.8 - R(), 1 + R() * 1.4, 1.6 + R(), 8); }
+  for (const sx of [-1, 1]) { B.box('#7a7062', sx * 19, 5, -14, 7, 12, 26); for (let z = -2; z < 30; z += 3.2) { const r = 2.2 + R() * 2.4; B.sph(z % 2 ? '#7a7062' : '#6e665a', sx * (18 + R() * 3 + z * 0.12), -0.6, z, r, r * (0.8 + R() * 0.6), 9); } }
+  S.push(box(-15.6, -17.5, 0.5, 9, 3), box(15.6, -17.5, 0.5, 9, 3), box(0, -26.4, 16, 0.4, 3));
+  // a zigzag stair cut into the cliff, and the Clan's carry kite that flies travellers back up to Hayate Cliffs
+  for (let i = 0; i < 9; i++) { const up = i * 1.3; B.box('#8a8070', -12.4 + (i % 2 ? 1.6 : -1.6), 0.4 + up, -26.6, 3.2, 0.3, 1.2); }
+  B.cyl('#4a3426', -12.6, 1.5, -23.4, 0.1, 3, 6); B.box('#3e7ab8', -12.6, 3.0, -23.4, 1.6, 1.2, 0.05); B.box('#ffffff', -12.6, 3.0, -23.37, 0.9, 0.2, 0.05); S.push(circ(-12.6, -23.4, 0.16, 3));
+  Z.exits.push({ x0: -13.4, z0: -24.4, x1: -11.8, z1: -23.8, to: 'kitecliffs', at: [-4.6, 42.2, Math.PI * 0.5] });
+  // the fishing huts, boats pulled up on the sand and nets drying on racks
+  house(B, -9.5, -20.6, 4, 3.2, 0.3, { roof: '#4a6a7a', h: 2.4 }); S.push(circ(-9.5, -20.6, 2.4, 5));
+  house(B, 9.8, -21.4, 3.6, 3, -0.3, { roof: '#7a4a3a', h: 2.3 }); S.push(circ(9.8, -21.4, 2.2, 5));
+  for (const [x, z, ry, c] of [[-6.2, -12.6, 0.4, '#8a5a3a'], [11.8, -13.2, -0.6, '#5a6a8a']]) {
+    B.box(c, x, 0.3, z, 1.3, 0.5, 3.4, ry); B.box('#d8c8a8', x, 0.58, z, 1.0, 0.06, 3.0, ry); B.add(G.cone(4), c, x + Math.sin(ry) * 1.9, 0.32, z + Math.cos(ry) * 1.9, 0.6, 0.8, 0.3, Math.PI / 2, ry, Math.PI / 4);
+    B.box('#6a4a32', x - Math.cos(ry) * 1.1, 0.05, z + Math.sin(ry) * 1.1, 0.12, 0.08, 2.4, ry + 0.3); S.push(circ(x, z, 1.1, 1));
+  }
+  for (const [x, z, ry] of [[3.4, -23.6, 0], [-2.8, -24.2, 0.2]]) { for (const s of [-1, 1]) { B.cyl('#6a4a32', x + Math.cos(ry) * s * 1.3, 0.9, z - Math.sin(ry) * s * 1.3, 0.06, 1.8, 6); S.push(circ(x + Math.cos(ry) * s * 1.3, z - Math.sin(ry) * s * 1.3, 0.12, 2)); }
+    B.box('#6a4a32', x, 1.75, z, 2.8, 0.06, 0.06, ry); B.box('#7a8a7a', x, 1.2, z, 2.4, 1.0, 0.02, ry); }
+  // the pier: a long plank walk out over the water to a round landing, where divers go down
+  for (let z = -9.2, i = 0; z < 15.4; z += 0.5, i++) B.box(i % 2 ? '#8a6a4a' : '#7a5a40', 0, -0.04, z, 2.2, 0.08, 0.44);
+  for (let z = -8; z < 15; z += 2.4) for (const s of [-1, 1]) B.cyl('#4a3426', s * 1.15, -1.4, z, 0.12, 2.8, 6);
+  B.cyl('#7a5a40', 0, -0.06, 17, 2.6, 0.12, 24); B.cyl('#8a6a4a', 0, -0.0, 17, 2.45, 0.02, 24);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; B.cyl('#4a3426', Math.sin(a) * 2.45, -1.0, 17 + Math.cos(a) * 2.45, 0.13, 2.4, 6); }
+  for (const a of [0.9, -0.9, 2.2, -2.2]) { B.cyl('#4a3426', Math.sin(a) * 2.3, 0.4, 17 + Math.cos(a) * 2.3, 0.08, 0.8, 6); S.push(circ(Math.sin(a) * 2.3, 17 + Math.cos(a) * 2.3, 0.12, 1)); }
+  B.box('#8a8476', 1.6, 0.18, 15.9, 0.6, 0.36, 0.4); B.box('#5aa8a0', 1.6, 0.37, 15.9, 0.42, 0.02, 0.24);
+  for (const x of [-2.2, 2.2]) { stoneLantern(B, x, -10.4, lights, 0.75); S.push(circ(x, -10.4, 0.3, 2)); }
+  // the tide stones: painted marks that show where the evening tide should stand. The sea is far above them.
+  for (let i = 0; i < 5; i++) { const x = 4.4 + i * 2.2, z = -7.4 + i * 1.6, y = risen ? -0.2 : -0.6; B.cyl('#8a8070', x, y, z, 0.2, 2.0, 7); B.cyl('#f2ece0', x, y + 0.55, z, 0.21, 0.08, 7); }
+  // the shrine out at sea: only its torii and the tip of its roof show above the tide, until the tide song is sung
+  if (!risen) {
+    seaTorii(B, 0, -3.4, 38, 1.4); B.add(G.cone(4), '#2e3a48', 0, 0.2, 47, 4.6, 2.4, 3.8, 0, Math.PI / 4, 0); B.box('#c8a860', 0, 1.4, 47, 0.4, 0.12, 3.4);
+    B.add(G.cone(4), '#2e3a48', 6.6, -0.2, 44.6, 1.6, 1.2, 1.6, 0, Math.PI / 4, 0);
+    for (let i = 0; i < 10; i++) B.sph('#6a7a7a', -8 + R() * 18, -0.3, 36 + R() * 14, 0.4 + R() * 0.5, 0.2, 7);
+  } else {
+    // the risen island is its own piece, so the tide song can lift it out of the sea
+    const I = Z.c11isle = new Builder(), B = I;
+    B.cyl('#7e7466', 0, -1.2, 46, 10, 2.6, 26); B.cyl('#86a86a', 0, 0.1, 46, 9.6, 0.02, 26); B.cyl('#c8b8a0', 0, 0.12, 42, 1.2, 0.02, 12);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; B.sph(i % 2 ? '#6a6256' : '#776e60', Math.sin(a) * 9.8, -0.4, 46 + Math.cos(a) * 9.8, 1.2 + R(), 0.9, 8); }
+    seaTorii(B, 0, 0.1, 38.4, 1.4); seaHall(B, 0, 0.1, 47.6, 6, 4.4, 2.6); seaHall(B, 6.4, 0.1, 44.6, 2.4, 2.4, 2.2, '#e8dcc4');
+    for (const x of [-2.4, 2.4]) stoneLantern(B, x, 41.2, null, 0.8);
+    for (let i = 0; i < 12; i++) B.sph('#4a7a5a', -6 + R() * 12, 0.3, 42 + R() * 9, 0.3, 0.4, 6);
+  }
+  // far islands on the horizon
+  for (const [x, z, r] of [[-60, 110, 14], [40, 130, 20], [90, 90, 10], [-110, 70, 18]]) { B.sph('#5a6488', x, -4, z, r, r * 0.5, 12); B.sph('#6a7a5a', x, 2, z, r * 0.7, r * 0.3, 10); }
+  Z.npcs.push({ id: 'isa', kind: 'isa', name: 'Isa', x: 5.6, z: -11.4, yaw: 0.5 }, { id: 'ama', kind: 'ama', name: 'Ama', x: -4.8, z: -18.6, yaw: 0.9 });
+  S.push(circ(5.6, -11.4, 1.0, 1.4));
+  Z.enemies.push(['crow', -11.4, -15.4], ['crow', 12.4, -17.6]);
+  Z.signs.push({ x: -2.2, z: -11.4, yaw: Math.PI, text: 'Shiose Cove. Mind the tide. (The tide stones say it should have gone out hours ago.)' });
+  Z.c11dive = { x: 0, z: 18.2 };
+  if (F && F.ch12) { B.cyl('#4a3426', -4.7, 0.9, -10.6, 0.05, 1.8, 6); B.box('#2a2226', -4.7, 1.78, -10.45, 0.04, 0.04, 0.34); B.sph('#ffb860', -4.7, 1.55, -10.3, 0.16, 0.22, 10, { emissive: '#ff8a2a' }); lights.push([-4.7, 1.55, -10.3, '#ffae5a', 2.4, 1]); S.push(circ(-4.7, -10.6, 0.12, 2));
+    Z.exits.push({ x0: -6.4, z0: -10.4, x1: -5.0, z1: -9.9, to: 'kamibi', at: [0, -27.6, 0], flag: 'ch12' }); }
+  Z.exits.push({ x0: -0.9, z0: 17.6, x1: 0.9, z1: 18.8, to: 'seabed', at: [0, -21.4, 0], flag: 'c11bub' });
+  Z.water = { x: 0, z: 40, w: 220, d: 110, y: risen ? -0.9 : -0.42, color: '#2a7896' };
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Drowned Shrine: the shrine's front courtyard, under the tide. Popo walks the sea floor inside Hotaru's air bubble. */
+function seabed(F) {
+  const Z = {
+    id: 'seabed', name: 'The Drowned Shrine', jp: '沈みの社', song: 'ch11', amb: 'cave', kill: 'void', noLeap: true, under: true,
+    noLeapHint: 'Too far to dash underwater. Jump, and press jump again to kick upward.',
+    sky: { top: '#0c3850', mid: '#1a6680', bot: '#2a8890', fog: '#1d6478', near: 7, far: 62 },
+    light: { sky: '#9ae0ea', ground: '#2a4a4a', hemi: 1.15, sun: '#c8f4ff', sunI: 1.25, dir: [0.25, 1, 0.3] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 17 }, rect(-2.2, -24.4, 2.2, -16), rect(-1.4, 12, 1.4, 16.8)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -21.4, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1131), lights = [];
+  // the sea floor: pale sand with rippled ridges, and the old stone path up to the shrine
+  B.cyl('#c8b894', 0, -0.4, 0, 19, 0.8, 40); B.box('#c8b894', 0, -0.4, -20, 5, 0.8, 9);
+  for (let i = 0; i < 40; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 16; B.box('#b8a884', Math.cos(a) * d, 0.006, Math.sin(a) * d, 1.6 + R(), 0.01, 0.07, R() * 3); }
+  for (let z = -23, i = 0; z < 12; z += 1.1, i++) B.box(i % 3 ? '#9aa4a0' : '#8a9490', (R() - 0.5) * 0.2, 0.02, z, 2.2, 0.04, 0.95, (R() - 0.5) * 0.08);
+  // the rocky rim that walls in the courtyard
+  for (let i = 0; i < 52; i++) { const a = i / 52 * 6.283, x = Math.sin(a) * 18.2, z = Math.cos(a) * 18.2; if (Math.abs(x) < 3.4 && z < 0) continue; if (Math.abs(x) < 2.4 && z > 0) continue;
+    const r = 1.6 + R() * 1.4; B.sph(i % 2 ? '#4e5e60' : '#5a6a6a', x, r * 0.5, z, r, r * (1 + R()), 9); S.push(circ(Math.sin(a) * 17.6, Math.cos(a) * 17.6, 1.5, 6)); }
+  for (const s of [-1, 1]) { S.push(box(s * 2.7, -20.2, 0.4, 4.4, 6)); for (let z = -24; z < -16; z += 1.6) B.sph('#4e5e60', s * 3.2, 0.6, z, 1.1, 1.4, 8); }
+  // the way back up: an anchor chain and a rope to the pier far above
+  B.cyl('#c8b080', 0.6, 8, -23.6, 0.05, 16, 5); B.box('#5a5a60', 0.6, 0.3, -23.6, 1.0, 0.6, 0.2); B.add(G.torus(0.1, 14), '#5a5a60', 0.6, 0.6, -23.6, 0.4, 0.4, 0.4);
+  Z.exits.push({ x0: -1.4, z0: -24.4, x1: 1.4, z1: -23.8, to: 'shiose', at: [0, 15.8, Math.PI] });
+  // the sunken torii at the courtyard gate
+  seaTorii(B, 0, 0, -13, 1.1); S.push(circ(-1.76, -13, 0.26, 4), circ(1.76, -13, 0.26, 4));
+  // patch A: a garden of stone lanterns, west
+  for (const [x, z] of [[-10.6, -7.6], [-11.4, -3.6], [-6.2, -9.6]]) { stoneLantern(B, x, z, null, 0.9); S.push(circ(x, z, 0.34, 2)); }
+  // patch B: the old offering hall, east, fallen in and grown over with coral
+  B.box('#8a8476', 10.4, 0.2, 1.6, 6.4, 0.4, 5); for (const [x, z] of [[7.6, -0.4], [13.2, -0.4], [13.2, 3.6]]) { B.cyl('#a8392e', x, 1.2, z, 0.18, 2.4, 8); S.push(circ(x, z, 0.24, 3)); }
+  B.cyl('#a8392e', 7.6, 0.5, 3.6, 0.18, 1.0, 8); B.box('#3a3a40', 11.6, 0.3, 4.6, 2.6, 0.5, 0.3, 0.3); B.box('#e8dcc4', 13.4, 1.0, 1.6, 0.2, 1.6, 3.2); S.push(box(13.4, 1.6, 0.15, 1.6, 2));
+  B.add(G.cone(4), '#2e3a48', 15.4, 0.6, 5.2, 2.6, 1.2, 2.2, 0.5, Math.PI / 4, 0.3);
+  // patch C: the empty bell tower, north-west, its great bell gone
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { B.cyl('#a8392e', -7.6 + sx * 1.3, 2.0, 8.6 + sz * 1.3, 0.16, 4, 8); S.push(circ(-7.6 + sx * 1.3, 8.6 + sz * 1.3, 0.22, 4)); }
+  B.box('#3a2a22', -7.6, 4.0, 8.6, 3.2, 0.2, 0.3); B.add(G.cone(4), '#2e3a48', -7.6, 4.8, 8.6, 2.6, 1.2, 2.6, 0, Math.PI / 4, 0); B.box('#8a8476', -7.6, 0.15, 8.6, 3.4, 0.3, 3.4);
+  // the inner hall, north: two seal stones in the path hold its door shut
+  seaHall(B, 0, 0, 20.2, 10, 7.6, 3.4); S.push(box(-3.2, 16.6, 2.1, 0.6, 5), box(3.2, 16.6, 2.1, 0.6, 5), box(0, 20.2, 5.4, 3.4, 5));
+  B.box('#0e1a20', 0, 1.6, 16.42, 2.6, 3.2, 0.04);
+  Z.gates.push({ flag: 'c11seal', x: 0, z: 14.4, hw: 1.5, hd: 0.3, h: 2.6, style: 'seal' });
+  Z.exits.push({ x0: -1.4, z0: 15.6, x1: 1.4, z1: 16.6, to: 'bellhall', at: [0, -14.6, 0], flag: 'c11seal' });
+  Z.c11seals = [{ k: 'L', x: -2.8, z: 11.2 }, { k: 'R', x: 2.8, z: 11.2 }];
+  for (const x of [-4.6, 4.6]) { stoneLantern(B, x, 13.6, null, 0.9); S.push(circ(x, 13.6, 0.34, 2)); }
+  Z.c11patch = [{ k: 'A', x: -8.6, z: -6.0 }, { k: 'B', x: 9.6, z: 1.8 }, { k: 'C', x: -7.6, z: 8.6 }];
+  Z.c11clams = { A: [-7.0, -7.4], B: [9.0, 3.8], C: [-5.6, 9.4] };
+  Z.c11vents = [[0, -19.4], [-4.4, -6.8], [5.6, -3.2], [0, 4.6], [-11.4, 3.4], [11.6, 8.0], [0, 9.2]];
+  for (const [x, z] of Z.c11vents) ventRing(B, x, z);
+  // coral, sea rocks, shells and starfish all round the courtyard
+  for (const [x, z, s] of [[-13.4, -9.4, 1.2], [-4.4, -14.4, 0.9], [6.2, -12.6, 1.1], [13.6, -7.4, 1.3], [-14.6, 6.2, 1.1], [3.6, -8.2, 0.7], [-2.6, 6.6, 0.7], [13.2, 9.8, 1.0], [-11.6, 12.4, 1.2], [7.4, 12.8, 0.9], [-9.6, 0.4, 0.8], [15.0, 1.4, 0.9]]) { coral(B, x, z, s, R); S.push(circ(x, z, 0.55 * s, 1.4)); }
+  for (let i = 0; i < 30; i++) { const a = R() * 6.283, d = 4 + Math.sqrt(R()) * 12, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 1.6) continue;
+    if (i % 3 === 0) { for (let k = 0; k < 5; k++) { const q = k / 5 * 6.283; B.box('#f08a5a', x + Math.sin(q) * 0.12, 0.03, z + Math.cos(q) * 0.12, 0.08, 0.03, 0.22, q); } }
+    else B.sph(['#e8dcd0', '#d8b8c0', '#c8c0b0'][i % 3], x, 0.04, z, 0.12, 0.06, 6); }
+  // kelp and fish: the game sways the kelp and swims the fish
+  Z.c11kelp = []; for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = 12 + R() * 4.6, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 3.6 && (z < -10 || z > 10)) continue; Z.c11kelp.push([x, z, 2.4 + R() * 3.6]); }
+  for (const [x, z] of [[-3.6, -10.4], [3.8, -16.2], [-12.4, -1.2], [10.4, -5.8], [6.4, 7.4]]) Z.c11kelp.push([x, z, 2 + R() * 1.6]);
+  // only a few kelp sway (the ones near the path); the rest are drawn once as still fronds
+  Z.c11kelp = Z.c11kelp.filter((k, i) => { if (i < 7 || i >= Z.c11kelp.length - 5) return true; const [x, z, h] = k; for (let y = 0; y < h; y += 0.6) B.add(G.box(), i % 2 ? '#3a7a4a' : '#4a8a3a', x + Math.sin(y * 1.3 + i) * 0.12, y + 0.3, z, 0.22, 0.6, 0.06, 0, i, Math.sin(y + i) * 0.2); return false; });
+  Z.c11fish = [[-6, -2, 4.4, 2.2], [7, -8, 3.8, 2.6], [-2, 9, 5.6, 2.0], [10, 6, 4.8, 1.8]];
+  Z.enemies.push(['wisp', 11.2, -1.6], ['wisp', 7.2, 5.2], ['wisp', 12.2, 5.0], ['wisp', -10.4, 10.8], ['wisp', -4.6, 11.6]);
+  Z.signs.push({ x: 2.2, z: -15.4, yaw: Math.PI, text: 'Shiose Shrine. Each evening, the tide is sung home from here. The inner hall opens only while both seal stones are pressed at once.' });
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Bell Chamber: a round stone chamber under the inner hall, where the shrine's great bell hangs. Six dark holes in its wall. */
+function bellhall(F) {
+  const Z = {
+    id: 'bellhall', name: 'The Bell Chamber', jp: '鐘の間', song: 'ch11', amb: 'chamber', kill: 'void', noLeap: true, under: true,
+    noLeapHint: 'Too far to dash underwater.',
+    sky: { top: '#0a2a3e', mid: '#14506a', bot: '#1e6a7a', fog: '#174f62', near: 9, far: 54 },
+    light: { sky: '#8ad0e0', ground: '#1e3a40', hemi: 1.05, sun: '#b8ecff', sunI: 1.15, dir: [0.15, 1, 0.25] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 10.2 }, rect(-1.6, -17.4, 1.6, -9.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -14.6, 0], arena: { x: 0, z: 0, r: 9.6 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1141), lights = [];
+  B.cyl('#7a8480', 0, -0.4, 0, 11, 0.8, 44); B.cyl('#8a9490', 0, 0.01, 0, 10.4, 0.02, 44);
+  for (let k = 0; k < 4; k++) B.add(G.torus(0.02, 60), '#5a6a68', 0, 0.03, 0, 2.4 + k * 2.2, 2.4 + k * 2.2, 1, Math.PI / 2, 0, 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; B.box('#6a7470', Math.sin(a) * 5.6, 0.025, Math.cos(a) * 5.6, 0.08, 0.01, 7.6, a); }
+  // the round wall, with six dark holes where something long and grey lives
+  Z.c11holes = [];
+  for (const deg of [30, 90, 145, 215, 270, 330]) { const a = deg * Math.PI / 180; Z.c11holes.push({ x: Math.sin(a) * 10.5, z: Math.cos(a) * 10.5, a }); }
+  for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, x = Math.sin(a) * 11.2, z = Math.cos(a) * 11.2; if (Math.abs(x) < 2 && z < 0) continue;
+    B.box(i % 2 ? '#5e6866' : '#56605e', x, 4.4, z, 1.9, 8.8, 1.2, a); S.push(circ(Math.sin(a) * 10.9, Math.cos(a) * 10.9, 0.95, 9)); }
+  for (const h of Z.c11holes) { const ix = Math.sin(h.a) * 10.56, iz = Math.cos(h.a) * 10.56;
+    B.add(G.disc(), '#04080a', ix, 1.2, iz, 1.15, 1.25, 1, 0, h.a + Math.PI, 0, { basic: true }); B.add(G.torus(0.14, 20), '#8a8476', Math.sin(h.a) * 10.48, 1.2, Math.cos(h.a) * 10.48, 1.2, 1.3, 1.2, 0, h.a, 0);
+    for (let k = 0; k < 4; k++) B.sph('#4a7a5a', Math.sin(h.a + 0.12 * (k - 1.5)) * 10.4, 0.1, Math.cos(h.a + 0.12 * (k - 1.5)) * 10.4, 0.2, 0.3, 6); }
+  B.cyl('#3e4846', 0, 9.2, 0, 11.6, 0.6, 44);
+  B.box('#3a2a22', 0, 8.4, 0, 0.5, 0.5, 21); B.box('#3a2a22', 0, 8.4, 0, 21, 0.5, 0.5);
+  // the corridor down from the inner hall
+  B.box('#7a8480', 0, -0.4, -13.6, 3.6, 0.8, 8); for (const s of [-1, 1]) { B.box('#56605e', s * 2.2, 3, -13.6, 1, 6, 8); S.push(box(s * 2.0, -13.6, 0.3, 4, 6)); }
+  Z.exits.push({ x0: -1.6, z0: -17.4, x1: 1.6, z1: -16.9, to: 'seabed', at: [0, 13.2, Math.PI] });
+  Z.gates.push({ flag: 'fighting', invert: true, x: 0, z: -10.4, hw: 1.6, hd: 0.4, h: 2.6, style: 'seal' });
+  Z.c11vents = [[0, -13.4], [4.4, 4.4], [-4.4, 4.4], [4.4, -4.4], [-4.4, -4.4]];
+  for (const [x, z] of Z.c11vents) ventRing(B, x, z);
+  for (const x of [-1.2, 1.2]) { stoneLantern(B, x, -16.2, lights, 0.7); S.push(circ(x, -16.2, 0.28, 2)); }
+  for (let i = 0; i < 10; i++) { const a = R() * 6.283, d = 8.6 + R() * 1.2; coral(B, Math.sin(a) * d, Math.cos(a) * d, 0.6, R); }
+  Z.c11kelp = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + 0.3, d = 9.8; if (Math.abs(Math.sin(a) * d) < 2.4 && Math.cos(a) < 0) continue; Z.c11kelp.push([Math.sin(a) * d, Math.cos(a) * d, 2 + R() * 2]); }
+  Z.c11fish = [[0, 0, 7.4, 4.6]];
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+/* ===================== Chapter 12: Kamibi Market and the Lantern Tower ===================== */
+// a market stall facing direction ry: wooden counter in front, a paper screen behind, posts and a striped awning, goods and a lantern
+function kStall(B, x, z, w, d, ry, cloth, R, lights) {
+  const c = Math.cos(ry), s = Math.sin(ry), at = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
+  B.box('#5e4230', x, 0.04, z, w, 0.08, d, ry);
+  let p = at(0, d / 2 - 0.3); B.box('#7e5636', p[0], 0.48, p[1], w - 0.3, 0.96, 0.5, ry); B.box('#a8784a', p[0], 1.0, p[1], w - 0.1, 0.06, 0.66, ry);
+  p = at(0, -d / 2 + 0.06); B.box('#efe4cc', p[0], 1.15, p[1], w - 0.2, 2.1, 0.06, ry);
+  for (let i = -1; i <= 1; i++) { const q = at(i * (w - 0.3) / 3, -d / 2 + 0.1); B.box('#4a3426', q[0], 1.15, q[1], 0.05, 2.1, 0.03, ry); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = at(sx * (w / 2 - 0.12), sz * (d / 2 - 0.12)); B.cyl('#4a3426', q[0], 1.3, q[1], 0.07, 2.6, 6); }
+  p = at(0, 0.15); B.box('#5a3a2a', p[0], 2.62, p[1], w + 0.3, 0.08, d + 0.5, ry);
+  const n = Math.max(3, Math.round(w / 0.5));
+  for (let i = 0; i < n; i++) { const q = at(-w / 2 - 0.15 + (i + 0.5) * (w + 0.3) / n, d / 2 + 0.38); B.box(i % 2 ? cloth : '#f4ecdc', q[0], 2.42, q[1], (w + 0.3) / n, 0.36, 0.04, ry); }
+  // goods on the counter: masks, jars, folded paper, little lanterns
+  for (let i = 0; i < Math.round(w / 0.6); i++) { const q = at(-w / 2 + 0.45 + i * 0.6 + R() * 0.1, d / 2 - 0.3), k = R();
+    if (k < 0.3) { B.sph('#f6f0e4', q[0], 1.18, q[1], 0.15, 0.13, 8); B.box('#d8483a', q[0], 1.22, q[1], 0.16, 0.02, 0.02, ry); }
+    else if (k < 0.55) B.cyl(['#7a9a8a', '#c8a060', '#8a7aa8'][i % 3], q[0], 1.15, q[1], 0.11, 0.24, 8);
+    else if (k < 0.8) B.box(['#f2e6c8', '#e8c8c0', '#c8d8e8'][i % 3], q[0], 1.07, q[1], 0.3, 0.08, 0.22, ry + R() * 0.4);
+    else B.sph('#ffcf7a', q[0], 1.18, q[1], 0.1, 0.13, 8, { emissive: '#ff9a3a' }); }
+  const q = at(w / 2 + 0.05, d / 2 + 0.3); B.cyl('#2a2226', q[0], 2.2, q[1], 0.015, 0.3, 4); B.sph('#ffcf7a', q[0], 1.88, q[1], 0.22, 0.3, 10, { emissive: '#ff8a2a' });
+  if (lights) lights.push([q[0], 1.9, q[1], '#ffae5a', 2.2, 1]);
+}
+// a block of stalls between two market lanes: a raised wooden island with stalls facing out on both long sides
+function kBlock(B, cx, cz, w, d, R, lights, along) {
+  const cols = ['#c8403a', '#3a6a9a', '#d89a3a', '#4a8a5a', '#8a4a8a', '#c86a4a'];
+  B.box('#4e3828', cx, 0.1, cz, w, 0.2, d);
+  if (along === 'x') { const n = Math.max(1, Math.round(w / 2.6)), sw = w / n;
+    for (let i = 0; i < n; i++) { const x = cx - w / 2 + sw * (i + 0.5); kStall(B, x, cz + d / 4, sw, d / 2, 0, cols[Math.floor(R() * 6)], R, i % 2 ? null : lights); kStall(B, x, cz - d / 4, sw, d / 2, Math.PI, cols[Math.floor(R() * 6)], R, i % 2 ? lights : null); } }
+  else { const n = Math.max(1, Math.round(d / 2.6)), sd = d / n;
+    for (let i = 0; i < n; i++) { const z = cz - d / 2 + sd * (i + 0.5); kStall(B, cx + w / 4, z, sd, w / 2, Math.PI / 2, cols[Math.floor(R() * 6)], R, i % 2 ? null : lights); kStall(B, cx - w / 4, z, sd, w / 2, -Math.PI / 2, cols[Math.floor(R() * 6)], R, i % 2 ? lights : null); } }
+  CAMOCC.push({ x: cx, z: cz, hw: w / 2 + 0.2, hd: d / 2 + 0.3, y0: 2.4, h: 3.2 });
+}
+// a string of paper lanterns between two points, sagging in the middle (laid out as short straight pieces)
+function kString(B, x0, y0, z0, x1, y1, z1, n, R, lights, sag) {
+  const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), m = Math.max(6, Math.round(L / 0.45)); sag = sag == null ? 0.5 : sag;
+  const at = k => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * sag, z0 + (z1 - z0) * k];
+  for (let i = 0; i < m; i++) { const a = at(i / m), b = at((i + 1) / m); B.box('#2a2226', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0.02, 0.02, L / m + 0.02, ry); }
+  const cols = ['#ffcf7a', '#ffb07a', '#ffe0a0', '#ff9a8a'];
+  for (let i = 1; i <= n; i++) { const p = at(i / (n + 1)); const c = cols[Math.floor(R() * 4)]; B.box('#2a2226', p[0], p[1] - 0.12, p[2], 0.01, 0.2, 0.01, 0); B.sph(c, p[0], p[1] - 0.36, p[2], 0.17, 0.22, 10, { emissive: '#ff8a2a' }); if (lights && i % 2) lights.push([p[0], p[1] - 0.36, p[2], '#ffae5a', 1.6, 1]); }
+}
+// a stone lantern post with a fox face carved on it
+function kFoxPost(B, x, z, s) {
+  s = s || 1; B.box('#8a8476', x, 0.2 * s, z, 0.6 * s, 0.4 * s, 0.6 * s); B.box('#9a9486', x, 0.9 * s, z, 0.36 * s, 1.0 * s, 0.36 * s);
+  B.add(G.cone(3), '#9a9486', x - 0.12 * s, 1.52 * s, z, 0.1 * s, 0.24 * s, 0.06 * s); B.add(G.cone(3), '#9a9486', x + 0.12 * s, 1.52 * s, z, 0.1 * s, 0.24 * s, 0.06 * s);
+  B.box('#c8483a', x, 1.1 * s, z + 0.19 * s, 0.2 * s, 0.03 * s, 0.01 * s); B.sph('#ffcf7a', x, 1.62 * s, z, 0.16 * s, 0.16 * s, 8, { emissive: '#ff8a2a' });
+}
+// the misty drop below the market: soft mist banks, and far-off lanterns drifting in it
+function kMist(B, R, x0, z0, x1, z1, y) {
+  for (let i = 0; i < 18; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), r = 3 + R() * 5; B.sph(i % 2 ? '#3a3e66' : '#46487a', x, y - R() * 3, z, r, r * 0.3, 10); }
+  for (let i = 0; i < 12; i++) B.sph('#ffcf7a', x0 + R() * (x1 - x0), y + 1 + R() * 3, z0 + R() * (z1 - z0), 0.12, 0.15, 6, { emissive: '#ff8a2a' });
+}
+// stilts under a deck, going down into the mist
+function kStilts(B, x0, z0, x1, z1, step) {
+  for (let x = x0; x <= x1 + 0.01; x += step) for (const z of [z0, z1]) B.cyl('#3e2c20', x, -4, z, 0.16, 8, 6);
+  for (let z = z0 + step; z < z1 - 0.01; z += step) for (const x of [x0, x1]) B.cyl('#3e2c20', x, -4, z, 0.16, 8, 6);
+  B.box('#3e2c20', (x0 + x1) / 2, -0.35, z0, x1 - x0, 0.3, 0.2); B.box('#3e2c20', (x0 + x1) / 2, -0.35, z1, x1 - x0, 0.3, 0.2);
+}
+// the Lantern Tower: a tall pagoda of red wood and paper, every roof hung with lanterns
+function kTower(B, x, z, s, lights) {
+  B.box('#6a5a4a', x, 0.3 * s, z, 7 * s, 0.6 * s, 7 * s);
+  for (let i = 0; i < 5; i++) { const y = 0.6 * s + i * 3.2 * s, w = (6 - i * 0.8) * s;
+    B.box('#efe4cc', x, y + 1.3 * s, z, w * 0.8, 2.6 * s, w * 0.8); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.cyl('#a8392e', x + sx * w * 0.4, y + 1.3 * s, z + sz * w * 0.4, 0.14 * s, 2.6 * s, 6);
+    B.add(G.cone(4), '#2e2a3a', x, y + 2.9 * s, z, w * 0.85, 0.9 * s, w * 0.85, 0, Math.PI / 4, 0);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * 6.283 + Math.PI / 4; B.sph('#ffcf7a', x + Math.sin(a) * w * 0.58, y + 2.3 * s, z + Math.cos(a) * w * 0.58, 0.28 * s, 0.36 * s, 8, { emissive: '#ff8a2a' }); } }
+  B.cyl('#c8a860', x, 17.4 * s, z, 0.06 * s, 2.4 * s, 6); B.sph('#ffe0a0', x, 18.8 * s, z, 0.5 * s, 0.6 * s, 10, { emissive: '#ffb040' });
+  if (lights) lights.push([x, 18.8 * s, z, '#ffc070', 6 * s, 0]);
+}
+function kamibi(F) {
+  const Z = {
+    id: 'kamibi', name: 'Kamibi Market', jp: '紙火の市', song: 'ch12', amb: 'roofs', kill: 'void', noLeap: true,
+    noLeapHint: 'The mist is far too wide to dash across.',
+    sky: { top: '#080a24', mid: '#1c2052', bot: '#4a3a6a', fog: '#2a2a58', near: 30, far: 120 },
+    light: { sky: '#b8b0ff', ground: '#3a2a3a', hemi: 1.2, sun: '#d8d8ff', sunI: 0.9, dir: [-0.3, 0.75, 0.5] },
+    floors: [rect(-1.7, -31.6, 1.7, -24), rect(-6.2, -24.2, 6.2, -1.6), rect(-9.4, 4.4, 9.4, 24.4), rect(9.2, 13.8, 12.2, 16.2), { t: 'c', x: 21.4, z: 15, r: 4 }, rect(-1.8, 24.2, 1.8, 30)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -27.6, 0], moon: true, stars: true
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1211), lights = [];
+  // the dock where the boats tie up, on stilts over the misty water
+  for (let z = -31.4, i = 0; z < -24; z += 0.5, i++) B.box(i % 2 ? '#7a5a40' : '#6a4a32', 0, -0.04, z, 3.4, 0.08, 0.44);
+  kStilts(B, -1.6, -31.4, 1.6, -24.4, 1.4);
+  for (const sx of [-1, 1]) { S.push(box(sx * 1.85, -27.8, 0.12, 3.8, 1)); B.box('#4a3426', sx * 1.75, 0.45, -27.8, 0.08, 0.08, 7.2); for (let z = -31.2; z < -24; z += 1.6) B.cyl('#4a3426', sx * 1.75, 0.25, z, 0.06, 0.5, 6); }
+  S.push(box(0, -31.75, 1.8, 0.15, 1)); B.box('#4a3426', 0, 0.45, -31.7, 3.5, 0.08, 0.08);
+  // the boats: Ama's little boat that brought Popo, and another, already tied up
+  for (const [x, z, c] of [[-2.7, -29.8, '#8a5a3a'], [3.0, -26.4, '#5a3a4a']]) { B.box(c, x, -0.3, z, 1.2, 0.4, 3.2); B.box('#d8c8a8', x, -0.08, z, 0.9, 0.04, 2.8); B.add(G.cone(4), c, x, -0.28, z + 1.8, 0.6, 0.6, 0.3, Math.PI / 2, 0, Math.PI / 4); B.cyl('#4a3426', x, 0.6, z - 1.2, 0.04, 1.4, 5); B.sph('#ffcf7a', x, 1.35, z - 1.2, 0.14, 0.18, 8, { emissive: '#ff8a2a' }); }
+  // the market gate: a paper torii with fox statues either side
+  for (const sx of [-1, 1]) { B.cyl('#e8dcc4', sx * 2.4, 2.0, -23.2, 0.2, 4, 8); B.cyl('#2a2226', sx * 2.4, 0.2, -23.2, 0.26, 0.4, 8); S.push(circ(sx * 2.4, -23.2, 0.28, 4)); kFoxPost(B, sx * 3.6, -23.6, 1.1); S.push(circ(sx * 3.6, -23.6, 0.4, 2)); }
+  B.box('#e8dcc4', 0, 3.3, -23.2, 6.0, 0.25, 0.3); B.box('#2a2226', 0, 4.05, -23.2, 6.8, 0.3, 0.45); B.box('#e8dcc4', 0, 3.75, -23.2, 0.3, 0.6, 0.2); B.box('#c8483a', 0, 3.75, -23.05, 0.22, 0.4, 0.02);
+  CAMOCC.push({ x: 0, z: -23.2, hw: 3.4, hd: 0.3, y0: 3.15, h: 4.2 });
+  kString(B, -2.4, 3.6, -23.2, -5.8, 2.9, -20.6, 4, R, lights, 0.3); kString(B, 2.4, 3.6, -23.2, 5.8, 2.9, -20.6, 4, R, lights, 0.3);
+  // the lower market street: stalls both sides, strings of lanterns overhead
+  B.box('#5a4434', 0, -0.2, -12.9, 12.4, 0.4, 22.6); for (let z = -23.8, i = 0; z < -1.6; z += 0.55, i++) B.box(i % 2 ? '#6a4e38' : '#634834', 0, 0.006, z, 6.6, 0.012, 0.5);
+  kStilts(B, -6.2, -24.2, 6.2, -1.6, 3.1);
+  const cols = ['#c8403a', '#3a6a9a', '#d89a3a', '#4a8a5a', '#8a4a8a', '#c86a4a'];
+  for (const z of [-19.4, -14.6, -9.8, -5.0]) for (const sx of [-1, 1]) { if (sx < 0 && z === -5.0) continue; kStall(B, sx * 4.7, z, 2.6, 2.6, -sx * Math.PI / 2, cols[Math.floor(R() * 6)], R, lights); S.push(box(sx * 4.75, z, 1.35, 1.35, 3)); CAMOCC.push({ x: sx * 4.7, z, hw: 1.5, hd: 1.5, y0: 2.5, h: 3 }); }
+  for (const sx of [-1, 1]) { S.push(box(sx * 3.95, -24.35, 2.25, 0.15, 1.2)); B.box('#4a3426', sx * 3.95, 1.0, -24.3, 4.5, 0.06, 0.06); }
+  for (const sx of [-1, 1]) { S.push(box(sx * 6.35, -12.9, 0.15, 11.3, 1.2)); for (let z = -23.6; z < -1.6; z += 1.4) B.cyl('#4a3426', sx * 6.3, 0.5, z, 0.05, 1.0, 5); B.box('#4a3426', sx * 6.3, 1.0, -12.9, 0.06, 0.06, 22.4); }
+  for (const z of [-21.8, -17, -12.2, -7.4]) kString(B, -3.5, 2.8, z, 3.5, 2.8, z + 0.6, 5, R, lights, 0.45);
+  // the hidden corner stall (only the Fox Mask shows it), west at the top of the street
+  const HS = Z.c12hsB = new Builder(); kStall(HS, -4.7, -5.0, 2.6, 2.6, Math.PI / 2, '#6a8ac8', R, null); HS.sph('#bfe6ff', -3.4, 1.9, -3.8, 0.2, 0.28, 10, { emissive: '#6ab8ff' });
+  S.push(box(-4.75, -5.0, 1.35, 1.35, 3)); Z.c12hstall = { x: -4.7, z: -5.0 };
+  // the end of the street: a broken bridge over the mist gap
+  for (const sx of [-1, 1]) { S.push(box(sx * 3.9, -1.75, 2.3, 0.15, 1.2)); B.box('#4a3426', sx * 3.9, 1.0, -1.7, 4.6, 0.06, 0.06); for (let x = 1.6; x < 6.2; x += 1.1) B.cyl('#4a3426', sx * x, 0.5, -1.7, 0.05, 1.0, 5); }
+  for (const sx of [-1, 1]) { B.cyl('#4a3426', sx * 1.1, 0.7, -1.6, 0.12, 1.8, 6); B.cyl('#4a3426', sx * 1.1, 0.7, 4.4, 0.12, 1.8, 6); S.push(circ(sx * 1.1, -1.6, 0.16, 2), circ(sx * 1.1, 4.4, 0.16, 2));
+    B.box('#c8b080', sx * 1.1, 1.2, -1.0, 0.03, 0.03, 1.0, 0.3 * sx); B.box('#c8b080', sx * 1.1, 1.1, 3.9, 0.03, 0.03, 0.9, -0.3 * sx); }
+  B.box('#6a4a32', 0, -0.04, -1.2, 2.2, 0.08, 0.6); B.box('#6a4a32', 0.2, -0.1, -0.6, 1.4, 0.08, 0.5, 0.15); B.box('#6a4a32', 0, -0.04, 4.0, 2.2, 0.08, 0.6);
+  Z.c12bridges = [{ k: 1, x0: -1.0, z0: -1.8, x1: 1.0, z1: 4.6, ax: 'z' }, { k: 2, x0: 12.0, z0: 14.2, x1: 17.6, z1: 15.8, ax: 'x' }];
+  kMist(B, R, -20, -6, 20, 10, -6); kMist(B, R, -24, -34, -8, 30, -7); kMist(B, R, 8, -34, 26, 30, -7); kMist(B, R, -20, 26, 26, 44, -7);
+  // the upper lanes: a maze of stall blocks with narrow lanes between them
+  B.box('#5a4434', 0, -0.2, 14.4, 18.8, 0.4, 20); kStilts(B, -9.4, 4.4, 9.4, 24.4, 3.3);
+  for (let z = 4.6, i = 0; z < 24.4; z += 0.55, i++) B.box(i % 2 ? '#6a4e38' : '#634834', 0, 0.006, z, 18.6, 0.012, 0.5);
+  const blocks = [[-5.5, 8.0, 2.6, 1.6, 'x'], [0, 8.0, 3.6, 1.6, 'x'], [5.5, 8.0, 2.6, 1.6, 'x'], [-5.5, 12.3, 2.6, 2.2, 'x'], [0, 12.3, 3.6, 2.2, 'x'], [5.5, 12.3, 2.6, 2.2, 'x'],
+    [-5.5, 17.0, 2.6, 2.4, 'x'], [0, 17.0, 3.6, 2.4, 'x'], [5.5, 17.0, 2.6, 2.4, 'x'], [-5.5, 21.9, 2.6, 2.6, 'x'], [5.5, 21.9, 2.6, 2.6, 'x']];
+  Z.c12blocks = [];
+  for (const [x, z, w, d, al] of blocks) { kBlock(B, x, z, w, d, R, lights, al); S.push(box(x, z, w / 2, d / 2, 3)); Z.c12blocks.push([x, z, w / 2, d / 2]); }
+  // the edges of the upper lanes: rails and stall backs, leaving the bridge, the east ledge and the tower stair open
+  for (const sx of [-1, 1]) { const ex = sx * 9.55; if (sx < 0) S.push(box(ex, 14.4, 0.15, 10, 1.2)); else S.push(box(ex, 9.1, 0.15, 4.7, 1.2), box(ex, 20.3, 0.15, 4.1, 1.2));
+    for (let z = 4.8; z < 24.4; z += 1.3) { if (sx > 0 && z > 13.6 && z < 16.4) continue; B.cyl('#4a3426', ex, 0.5, z, 0.05, 1.0, 5); } }
+  B.box('#4a3426', -9.55, 1.0, 14.4, 0.06, 0.06, 20); B.box('#4a3426', 9.55, 1.0, 9.1, 0.06, 0.06, 9.4); B.box('#4a3426', 9.55, 1.0, 20.3, 0.06, 0.06, 8.2);
+  for (const sx of [-1, 1]) { S.push(box(sx * 5.4, 4.25, 4.0, 0.15, 1.2), box(sx * 5.9, 24.55, 3.9, 0.15, 1.2)); B.box('#4a3426', sx * 5.4, 1.0, 4.25, 8.0, 0.06, 0.06); B.box('#4a3426', sx * 5.9, 1.0, 24.55, 7.4, 0.06, 0.06); }
+  for (const [x, z] of [[-8.8, 5.2], [8.8, 5.2], [-8.8, 23.6], [8.8, 23.6], [-2.4, 23.8], [2.4, 23.8]]) { kFoxPost(B, x, z, 0.9); S.push(circ(x, z, 0.34, 2)); }
+  for (const z of [10.0, 14.6, 19.4]) kString(B, -9.4, 3.0, z, 9.4, 3.0, z, 9, R, lights, 0.6);
+  for (const x of [-8.0, -3.0, 3.0, 8.0]) kString(B, x, 3.1, 5.0, x, 3.1, 23.6, 7, R, null, 0.5);
+  // the east ledge, where the rail is broken and the mist starts
+  B.box('#5a4434', 10.7, -0.2, 15, 3.0, 0.4, 2.4); for (let x = 9.6; x < 12.2; x += 0.55) B.box('#6a4e38', x, 0.006, 15, 0.5, 0.012, 2.3);
+  for (const sz of [-1, 1]) { S.push(box(10.7, 15 + sz * 1.3, 1.5, 0.12, 1.2)); B.box('#4a3426', 10.7, 1.0, 15 + sz * 1.25, 3.0, 0.06, 0.06); B.cyl('#4a3426', 12.1, 0.5, 15 + sz * 1.0, 0.08, 1.0, 6); }
+  // the hidden deck, east, out in the mist: only the Fox Mask shows it (the game fades it in near Popo)
+  const H = Z.c12deck = new Builder();
+  H.cyl('#4e3a2c', 21.4, -0.2, 15, 4.1, 0.4, 24); for (let i = 0; i < 9; i++) H.box('#5e4636', 17.8 + i * 0.85, 0.006, 15, 0.78, 0.012, 7.0 - Math.abs(i - 4) * 0.9);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; H.cyl('#3e2c20', 21.4 + Math.sin(a) * 3.9, -4, 15 + Math.cos(a) * 3.9, 0.16, 8, 6); }
+  kStall.call(null, H, 23.2, 15, 2.8, 2.4, -Math.PI / 2, '#6e6c78', R, null);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; H.cyl('#4a4652', 21.4 + Math.sin(a) * 3.6, 0.5, 15 + Math.cos(a) * 3.6, 0.05, 1.0, 5); }
+  S.push(box(23.25, 15, 1.25, 1.45, 3));
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; if (Math.sin(a) < -0.86) continue; S.push(circ(21.4 + Math.sin(a) * 4.15, 15 + Math.cos(a) * 4.15, 0.5, 1.2)); }
+  Z.c12greyStall = { x: 23.2, z: 15 };
+  // the tower stair, north, and the Lantern Tower above the market
+  for (let i = 0; i < 9; i++) B.box('#6a5a4a', 0, -0.1 + i * 0.02, 24.6 + i * 0.6, 3.6, 0.2, 0.6);
+  for (const sx of [-1, 1]) { B.box('#4a3426', sx * 1.95, 0.9, 27.2, 0.12, 1.8, 5.6); S.push(box(sx * 2.0, 27.2, 0.15, 2.9, 2)); }
+  Z.gates.push({ flag: 'c12seen', x: 0, z: 26.0, hw: 1.8, hd: 0.3, h: 2.6, style: 'seal' });
+  Z.exits.push({ x0: -1.8, z0: 29.4, x1: 1.8, z1: 30.0, to: 'foxtower', at: [0, -14.6, 0], flag: 'c12seen' });
+  kTower(B, 0, 37, 1.25, lights);
+  // the far shore and the moonlit sea beyond the mist
+  for (const [x, z, r] of [[-70, 60, 16], [60, 90, 22], [90, -40, 14], [-90, -60, 18]]) { B.sph('#2a2c50', x, -6, z, r, r * 0.55, 12); B.sph('#3a3a5a', x, 1, z, r * 0.7, r * 0.3, 10); }
+  // the way home: Ama's boat at the dock goes back to Shiose Cove
+  Z.exits.push({ x0: -1.6, z0: -31.6, x1: 1.6, z1: -31.0, to: 'shiose', at: [-4.2, -12.0, Math.PI], flag: 'ch12' });
+  Z.npcs.push({ id: 'kon', kind: 'kon', name: 'Kon', x: 1.6, z: -20.6, yaw: Math.PI + 0.4 }, { id: 'kiku', kind: 'kiku', name: 'Kiku', x: 3.1, z: -9.8, yaw: -Math.PI / 2 },
+    { id: 'tsumugi', kind: 'tsumugi', name: 'Tsumugi', x: 3.1, z: -19.4, yaw: -Math.PI / 2 }, { id: 'koyomi', kind: 'koyomi', name: 'Koyomi', x: -3.1, z: -14.6, yaw: Math.PI / 2 },
+    { id: 'fuyu', kind: 'fuyu', name: 'Fuyu', x: -3.1, z: -5.0, yaw: Math.PI / 2, hidden: 1 });
+  Z.signs.push({ x: -1.4, z: -25.6, yaw: Math.PI, text: 'Kamibi Market. Opens at moonrise. Memories bought and sold, fairly folded.' }, { x: 2.6, z: 24.0, yaw: Math.PI, text: 'The Lantern Tower. Every memory traded at Kamibi is kept up here, safe and warm.' });
+  for (const g of lights) g[4] *= g[1] > 10 ? 0.8 : 0.5; // softer halos: the market has a great many lanterns
+  Z.static = B; Z.glows = lights;
+  Z.water = { x: 0, z: -44, w: 60, d: 36, y: -0.6, color: '#1c2a52' };
+  return Z;
+}
+/* The roof of the Lantern Tower: a round deck high above the market, three lantern posts strung to a tall centre pole */
+function foxtower(F) {
+  const Z = {
+    id: 'foxtower', name: 'The Lantern Tower', jp: '灯の塔', song: 'ch12', amb: 'roofs', kill: 'void', noLeap: true,
+    noLeapHint: 'Far too high to dash off the tower.',
+    sky: { top: '#060820', mid: '#181c4a', bot: '#3a2e5e', fog: '#24244e', near: 30, far: 130 },
+    light: { sky: '#b8b0ff', ground: '#3a2a3a', hemi: 1.15, sun: '#d8d8ff', sunI: 0.95, dir: [-0.3, 0.8, 0.4] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 9.9 }, rect(-1.6, -17.4, 1.6, -9.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -14.6, 0], arena: { x: 0, z: 0, r: 9.6 }, moon: true, stars: true
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1221), lights = [];
+  // the round roof deck, with a painted fox-fire ring
+  B.cyl('#5a4434', 0, -0.4, 0, 10.4, 0.8, 48); B.cyl('#6a4e38', 0, 0.01, 0, 9.9, 0.02, 48);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; B.box('#5e4632', Math.sin(a) * 5, 0.02, Math.cos(a) * 5, 0.06, 0.01, 9.8, a); }
+  for (let k = 0; k < 3; k++) B.add(G.torus(0.025, 64), k === 1 ? '#c8a860' : '#4a3628', 0, 0.03, 0, 3 + k * 3, 3 + k * 3, 1, Math.PI / 2, 0, 0);
+  // the eaves below the deck edge and a low rail all round, open only at the south stair
+  for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; B.add(G.cone(4), '#2e2a3a', Math.sin(a) * 10.9, -0.9, Math.cos(a) * 10.9, 1.6, 0.7, 1.2, 0, a + Math.PI / 4, 0); }
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, x = Math.sin(a) * 10.1, z = Math.cos(a) * 10.1; if (Math.abs(x) < 1.8 && z < 0) continue;
+    B.cyl('#a8392e', x, 0.55, z, 0.07, 1.1, 6); B.box('#a8392e', x, 1.1, z, 0.1, 0.08, 1.5, a + Math.PI / 2); S.push(circ(Math.sin(a) * 10.3, Math.cos(a) * 10.3, 0.75, 1.4)); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2; if (Math.cos(a) < -0.9) continue; B.sph('#ffcf7a', Math.sin(a) * 10.1, 1.35, Math.cos(a) * 10.1, 0.16, 0.2, 8, { emissive: '#ff8a2a' }); }
+  // the centre pole with its great lantern, and three lantern posts strung to it
+  B.cyl('#a8392e', 0, 3.4, 0, 0.22, 6.8, 10); B.cyl('#2a2226', 0, 0.2, 0, 0.5, 0.4, 12); S.push(circ(0, 0, 0.55, 7));
+  B.cyl('#2a2226', 0, 6.9, 0, 0.5, 0.1, 10); B.sph('#ffe0a0', 0, 7.6, 0, 0.75, 0.95, 12, { emissive: '#ffb040' }); B.cyl('#2a2226', 0, 8.6, 0, 0.5, 0.1, 10); lights.push([0, 7.6, 0, '#ffc070', 4.4, 0]);
+  Z.c12posts = [];
+  for (const deg of [0, 120, 240]) { const a = deg * Math.PI / 180, x = Math.sin(a) * 6.4, z = Math.cos(a) * 6.4;
+    B.cyl('#a8392e', x, 1.9, z, 0.14, 3.8, 8); B.cyl('#2a2226', x, 0.15, z, 0.3, 0.3, 8); B.box('#2a2226', x, 3.85, z, 0.7, 0.1, 0.12, a); S.push(circ(x, z, 0.3, 4));
+    kString(B, x, 3.8, z, 0, 6.6, 0, 5, R, null, 0.35);
+    Z.c12posts.push({ x, z, a }); }
+  // the stair down, south
+  B.box('#5a4434', 0, -0.4, -13.6, 3.6, 0.8, 8); for (let z = -17.2, i = 0; z < -9.8; z += 0.55, i++) B.box(i % 2 ? '#6a4e38' : '#634834', 0, 0.006, z, 3.2, 0.012, 0.5);
+  for (const s of [-1, 1]) { B.box('#efe4cc', s * 1.9, 1.3, -13.6, 0.12, 2.6, 7.6); B.box('#2e2a3a', s * 2.1, 2.8, -13.6, 0.9, 0.2, 8); S.push(box(s * 1.9, -13.6, 0.25, 3.8, 3)); }
+  Z.exits.push({ x0: -1.6, z0: -17.4, x1: 1.6, z1: -16.9, to: 'kamibi', at: [0, 27.6, Math.PI] });
+  Z.gates.push({ flag: 'fighting', invert: true, x: 0, z: -10.4, hw: 1.6, hd: 0.4, h: 2.6, style: 'seal' });
+  for (const x of [-1.2, 1.2]) { kFoxPost(B, x, -16.2, 0.8); S.push(circ(x, -16.2, 0.3, 2)); }
+  // far below: the market's lanterns in the mist, and the sea under the moon
+  for (let i = 0; i < 70; i++) { const a = R() * 6.283, r = 16 + R() * 40; B.sph('#ffcf7a', Math.sin(a) * r, -14 - R() * 6, Math.cos(a) * r - 30, 0.25, 0.3, 6, { emissive: '#ff8a2a' }); }
+  for (let i = 0; i < 16; i++) { const a = R() * 6.283, r = 20 + R() * 30, s = 4 + R() * 6; B.sph(i % 2 ? '#2a2c58' : '#34366a', Math.sin(a) * r, -10 - R() * 4, Math.cos(a) * r, s, s * 0.3, 10); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower };
