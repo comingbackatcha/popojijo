@@ -42,13 +42,20 @@ export function part(geo, material, x, y, z, sx, sy, sz, rx, ry, rz) {
 }
 function add(parent, ...kids) { kids.forEach(k => parent.add(k)); return parent; }
 
+/* Version 47.1: soft round textures drawn pixel by pixel. iPhones dither canvas gradients with coloured noise, and stretched
+   over a big glow that noise showed as pink, green and blue speckles. Smoothly blended pixels have no noise. */
+export function radTex(n, stops, v) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, h = n / 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const r = Math.min(1, Math.hypot(i + 0.5 - h, j + 0.5 - h) / h); let a = 0;
+    for (let k = 0; k < stops.length - 1; k++) { const [r0, a0] = stops[k], [r1, a1] = stops[k + 1]; if (r >= r0 && r <= r1) { const u = (r - r0) / Math.max(1e-6, r1 - r0), w = u * u * (3 - 2 * u); a = a0 + (a1 - a0) * w; break; } }
+    const o = (j * n + i) * 4; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = Math.round(a * 255); }
+  x.putImageData(im, 0, 0); return new THREE.CanvasTexture(c);
+}
 /* soft round shadow under characters */
 let SHADOW_TEX = null;
 export function blobShadow(r) {
   if (!SHADOW_TEX) {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); SHADOW_TEX = new THREE.CanvasTexture(c);
+    SHADOW_TEX = radTex(64, [[0, 0.42], [0.06, 0.42], [0.6, 0.2], [1, 0]], 0);
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, 2 * r), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.renderOrder = 1; return m;
@@ -56,9 +63,7 @@ export function blobShadow(r) {
 let HALO_TEX = null;
 export function haloTex() {
   if (HALO_TEX) return HALO_TEX;
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); HALO_TEX = new THREE.CanvasTexture(c); return HALO_TEX;
+  HALO_TEX = radTex(128, [[0, 1], [0.25, 0.55], [1, 0]], 255); return HALO_TEX;
 }
 export function halo(color, size, opacity) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color, transparent: true, opacity: opacity == null ? 0.8 : opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -137,6 +142,9 @@ export function makeStar() {
 
 /* ============ villagers ============ */
 export function makeVillager(kind) {
+  if (kind === 'fumi') return makeFumi();
+  if (kind === 'kamo') return makeKamo();
+  if (kind === 'tora') return makeTora();
   const P = {
     elder: { fur: '#a9a39a', fur2: '#8a847b', robe: '#5b4a7a', robe2: '#3f3358', ear: 'round', h: 1.0, beard: true, staff: true },
     gonta: { fur: '#c98d50', fur2: '#a86f3a', robe: '#e9e2d0', robe2: '#c9c0aa', ear: 'round', h: 1.25, wide: 1.3, headband: '#ffffff', apron: true },
@@ -1440,4 +1448,200 @@ export function makeWarmLantern() {
   add(root, part(G.sph(10), m, 0, 0, 0, 0.16, 0.2, 0.16), part(G.cyl(8), rim, 0, 0.2, 0, 0.06, 0.03, 0.06), part(G.cyl(8), rim, 0, -0.2, 0, 0.06, 0.03, 0.06));
   const h = halo('#ffc070', 1.3, 0.55); root.add(h);
   root.userData = { m, halo: h }; return root;
+}
+
+/* ============ Chapter 13: the Archive of Bells ============ */
+// one shared bell shape (a lathe), used by every small bell: the bridge bells, the floor bells of the Echo Doors, the memory bells
+let BELL13 = null;
+export function bell13Geo() {
+  if (BELL13) return BELL13;
+  const pts = []; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push(new THREE.Vector2(0.27 + 0.13 * Math.pow(k, 3) + 0.03 * Math.sin(k * 3), 0.9 * (1 - k))); }
+  pts.push(new THREE.Vector2(0.01, 0.93)); pts.reverse();
+  BELL13 = new THREE.LatheGeometry(pts, 20); BELL13.__shared = true; return BELL13;
+}
+// a small bronze bell hanging from its loop. userData.sw is the part that swings (its pivot is the loop), userData.m its metal.
+export function makeSmallBell(c, s, glow) {
+  const root = new THREE.Group(), m = own(c || '#b8904e', { roughness: 0.36, metalness: 0.62, side: THREE.DoubleSide, emissive: glow || '#000000', emissiveIntensity: glow ? 0.0 : 0 });
+  const dark = mat('#4a3a2a', { roughness: 0.6, metalness: 0.3 }), sw = new THREE.Group(); root.add(sw);
+  const b = new THREE.Mesh(bell13Geo(), m); b.position.y = -1.0; sw.add(b);
+  add(sw, part(G.torus(0.3, 10), dark, 0, -0.02, 0, 0.09, 0.09, 0.09), part(G.cyl(6), dark, 0, -0.06, 0, 0.05, 0.08, 0.05), part(G.torus(0.12, 18), dark, 0, -0.96, 0, 0.42, 0.42, 0.42, Math.PI / 2),
+    part(G.cyl(5), dark, 0, -0.5, 0, 0.018, 0.8, 0.018), part(G.sph(8), dark, 0, -0.92, 0, 0.08));
+  root.scale.setScalar(s || 1); root.userData = { m, sw, b }; return root;
+}
+// a floor bell for the Echo Doors: a little wooden frame, a bell hanging in it, and a coloured cord and floor disc that say which note it is
+export function makePadBell(col) {
+  const root = new THREE.Group(), wood = mat('#5a3e2a'), wood2 = mat('#6e4c32'), cm = own(col, { emissive: col, emissiveIntensity: 0.25, roughness: 0.5 });
+  for (const sx of [-1, 1]) add(root, part(G.box(), wood, sx * 0.46, 0.75, 0, 0.1, 1.5, 0.1), part(G.box(), wood2, sx * 0.46, 0.05, 0, 0.24, 0.1, 0.34));
+  add(root, part(G.box(), wood, 0, 1.52, 0, 1.12, 0.1, 0.14), part(G.cone(4), wood2, 0, 1.66, 0, 0.7, 0.18, 0.16, 0, Math.PI / 4, 0), part(G.box(), cm, 0, 1.52, 0.08, 0.5, 0.06, 0.02));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 28), own(col, { emissive: col, emissiveIntensity: 0.3, transparent: true, opacity: 0.55, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.03; disc.renderOrder = 2; root.add(disc);
+  const bell = makeSmallBell('#c49a56', 0.62); bell.position.y = 1.47; root.add(bell);
+  const h = halo(col, 1.6, 0); h.position.y = 0.95; root.add(h);
+  root.userData = { bell, sw: bell.userData.sw, bm: bell.userData.m, cm, disc, halo: h }; return root;
+}
+// the Bell Mallet: a short wooden mallet with a felt head and a red cord, carried across Popo-Jijo's back
+export function makeMallet() {
+  const root = new THREE.Group(), wood = mat('#8a5a34'), felt = own('#e8dcc4', { roughness: 0.9 }), cord = mat('#c8312b');
+  add(root, part(G.cyl(8), wood, 0, 0, 0, 0.022, 0.42, 0.022), part(G.cyl(12), felt, 0, 0.24, 0, 0.075, 0.13, 0.075, 0, 0, Math.PI / 2), part(G.cyl(12), wood, 0, 0.24, 0, 0.08, 0.04, 0.08, 0, 0, Math.PI / 2),
+    part(G.torus(0.3, 10), cord, 0, -0.2, 0, 0.04, 0.04, 0.04), part(G.box(), cord, 0, -0.27, 0.01, 0.012, 0.1, 0.012));
+  return root;
+}
+// Fumi, the hedgehog who keeps the Archive: round spectacles, a scroll satchel, quills with a tiny bell on one
+export function makeFumi() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const fur = mat('#c8a882'), face = mat('#f2e2c8'), quill = mat('#6a5444'), quill2 = mat('#8a7058'), robe = mat('#3e5a7a'), robe2 = mat('#2a3e58'), dark = mat('#1b1414'), S = G.sph(14), S8 = G.sph(9);
+  add(body, part(S, robe, 0, 0.38, 0, 0.3, 0.32, 0.28), part(G.cyl(14), robe2, 0, 0.12, 0, 0.32, 0.24, 0.3), part(G.torus(0.2), mat('#d8a83a'), 0, 0.42, 0, 0.3, 0.3, 0.5, Math.PI / 2));
+  for (const sx of [-1, 1]) add(body, part(S8, fur, sx * 0.12, 0.03, 0.08, 0.08, 0.05, 0.1), part(S8, fur, sx * 0.3, 0.42, 0.06, 0.07, 0.12, 0.07, 0, 0, sx * 0.4));
+  const head = new THREE.Group(); head.position.y = 0.78; body.add(head);
+  add(head, part(S, fur, 0, 0, 0, 0.26, 0.24, 0.24), part(S8, face, 0, -0.04, 0.12, 0.17, 0.15, 0.15), part(G.cone(10), face, 0, -0.06, 0.27, 0.07, 0.16, 0.07, Math.PI / 2, 0, 0),
+    part(S8, dark, 0, -0.06, 0.36, 0.035), part(S8, fur, -0.17, 0.16, 0.05, 0.06, 0.05, 0.03), part(S8, fur, 0.17, 0.16, 0.05, 0.06, 0.05, 0.03));
+  // the quills: a crown of soft cones round the back of the head and down the back
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const a = -1.9 + i / 8 * 3.8, y = 0.12 - r * 0.14, rr = 0.24 + r * 0.03;
+    head.add(part(G.cone(5), (i + r) % 2 ? quill : quill2, Math.sin(a) * rr * 0.9, y, -Math.cos(a) * rr * 0.75 - 0.04, 0.05, 0.22, 0.05, -1.1 - r * 0.2, 0, -Math.sin(a) * 0.8)); }
+  for (let i = 0; i < 7; i++) { const a = -1.2 + i / 6 * 2.4; body.add(part(G.cone(5), i % 2 ? quill : quill2, Math.sin(a) * 0.26, 0.5, -0.2 - Math.cos(a) * 0.06, 0.05, 0.22, 0.05, -1.3, 0, -Math.sin(a) * 0.6)); }
+  // spectacles: two gold rings and a bridge
+  const gold = mat('#d8b050', { metalness: 0.6, roughness: 0.3 }), glass = new THREE.MeshBasicMaterial({ color: '#eaf4ff', transparent: true, opacity: 0.25 });
+  for (const sx of [-1, 1]) add(head, part(S8, dark, sx * 0.085, 0.04, 0.21, 0.032), part(G.torus(0.12, 16), gold, sx * 0.085, 0.04, 0.235, 0.065, 0.065, 0.065), part(G.disc(), glass, sx * 0.085, 0.04, 0.236, 0.06));
+  head.add(part(G.box(), gold, 0, 0.05, 0.24, 0.04, 0.012, 0.012));
+  // a tiny bell tied to one quill
+  const tb = makeSmallBell('#e0b860', 0.11); tb.position.set(0.12, 0.2, -0.14); head.add(tb);
+  // the scroll satchel and a scroll under one arm
+  add(body, part(G.box(), mat('#8a5a34'), 0.22, 0.28, 0.08, 0.1, 0.18, 0.2, 0, 0, -0.1), part(G.cyl(10), mat('#efe4cc'), -0.28, 0.42, 0.14, 0.05, 0.34, 0.05, 0.3, 0, Math.PI / 2 - 0.3));
+  root.add(blobShadow(0.42)); root.userData = { body, head, bell: tb, h: 1.05 }; return root;
+}
+// Old Master Sen as a memory: a gold, see-through figure of a young ninja dog in a wide straw hat, a long scarf and a staff
+export function makeSenGhost() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const gm = new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), gm2 = gm.clone(); gm2.opacity = 0.35;
+  const S = G.sph(14), S8 = G.sph(9);
+  add(body, part(S, gm, 0, 0.62, 0, 0.3, 0.4, 0.28), part(G.cyl(12), gm2, 0, 0.34, 0, 0.34, 0.5, 0.32));
+  for (const sx of [-1, 1]) add(body, part(S8, gm, sx * 0.14, 0.08, 0.04, 0.09, 0.12, 0.11), part(S8, gm, sx * 0.3, 0.68, 0.06, 0.07, 0.16, 0.07, 0, 0, sx * 0.35));
+  const head = new THREE.Group(); head.position.y = 1.18; body.add(head);
+  add(head, part(S, gm, 0, 0, 0, 0.24, 0.22, 0.23), part(S8, gm, 0, -0.06, 0.2, 0.11, 0.08, 0.09));
+  for (const sx of [-1, 1]) head.add(part(G.cone(5), gm, sx * 0.15, 0.22, 0, 0.07, 0.16, 0.06, 0, 0, -sx * 0.3));
+  add(head, part(G.cone(20), gm2, 0, 0.26, 0, 0.62, 0.22, 0.62), part(G.cyl(6), gm, 0, 0.17, 0, 0.26, 0.04, 0.26));
+  const scarf = part(G.box(), gm2, 0.06, 0.92, -0.26, 0.1, 0.02, 0.7, 0.9, 0.2, 0); body.add(scarf);
+  const staff = part(G.cyl(6), gm, 0.42, 0.75, 0.1, 0.025, 1.6, 0.025, 0.1, 0, -0.08); body.add(staff);
+  const h = halo('#ffd890', 3.2, 0.35); h.position.y = 0.8; root.add(h);
+  root.userData = { body, head, scarf, mats: [gm, gm2], halo: h }; return root;
+}
+// the Grey Bell: the Archive's Great Bell, wrapped by Nanashi in grey cloth and thread. Four seals sit round its rim;
+// when one glows, a strike on it shakes the bell. userData: bell (the swinging body), rim seals, wrap strips, the clapper.
+export function makeGreyBell() {
+  const root = new THREE.Group(), sw = new THREE.Group(); root.add(sw);
+  const bm = own('#8a7a62', { roughness: 0.42, metalness: 0.58, side: THREE.DoubleSide, emissive: '#000000' }), bm2 = own('#5e5446', { roughness: 0.5, metalness: 0.5 });
+  const pts = []; for (let i = 0; i <= 16; i++) { const k = i / 16; pts.push(new THREE.Vector2(1.5 + 0.62 * Math.pow(k, 3) + 0.14 * Math.sin(k * 3), 4.6 * (1 - k))); } pts.push(new THREE.Vector2(0.01, 4.66)); pts.reverse();
+  const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), bm); sw.add(bell);
+  add(sw, part(G.torus(0.07, 36), bm2, 0, 0.22, 0, 2.18, 2.18, 2.6, Math.PI / 2), part(G.torus(0.06, 36), bm2, 0, 2.0, 0, 1.72, 1.72, 2.2, Math.PI / 2), part(G.torus(0.06, 36), bm2, 0, 3.7, 0, 1.56, 1.56, 2.0, Math.PI / 2),
+    part(G.torus(0.2, 14), bm2, 0, 4.9, 0, 0.5, 0.5, 0.8));
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.4; sw.add(part(G.disc(), mat('#4a4238'), Math.sin(a) * 1.62, 2.9, Math.cos(a) * 1.62, 0.36, 0.36, 1, 0, a, 0)); }
+  // the grey wrap: cloth strips wound round the bell, and loose threads trailing from them
+  const wrapM = own('#a8a6ae', { roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 1 }), thM = own('#c4c2ca', { roughness: 0.9, transparent: true, opacity: 0.9 }), wraps = [];
+  for (let i = 0; i < 6; i++) { const y = 0.7 + i * 0.66, r = 1.62 + 0.55 * Math.pow(1 - y / 4.6, 3) + 0.06; const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.05, 0.3, 32, 1, true), wrapM); w.position.y = y; w.rotation.z = (i % 2 ? 0.12 : -0.1); sw.add(w); wraps.push(w); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; const t = part(G.box(), thM, Math.sin(a) * 2.0, 0.4 - (i % 3) * 0.2, Math.cos(a) * 2.0, 0.04, 1.0 + (i % 3) * 0.4, 0.02, 0, a, 0.1); sw.add(t); wraps.push(t); }
+  // a faceless pale mask where the bell's crest should be: Nanashi's mark
+  const mask = part(G.oct(), own('#d4d2da', { roughness: 0.7, transparent: true, opacity: 1 }), 0, 3.2, 1.78, 0.42, 0.56, 0.1); sw.add(mask);
+  // the seals on the rim: dark until one glows, gold, for a strike
+  const seals = [];
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283; const sm = own('#6a6470', { emissive: '#ffb030', emissiveIntensity: 0, roughness: 0.4, metalness: 0.3 });
+    const s = part(G.cyl(16), sm, Math.sin(a) * 2.18, 0.55, Math.cos(a) * 2.18, 0.34, 0.1, 0.34, Math.PI / 2, a, 0); sw.add(s);
+    const h = halo('#ffc860', 2.2, 0); h.position.set(Math.sin(a) * 2.3, 0.6, Math.cos(a) * 2.3); sw.add(h); seals.push({ m: s, mat: sm, halo: h, a }); }
+  // the clapper inside, and the grey halo round it all
+  const tongue = new THREE.Group(); tongue.position.y = 4.2; sw.add(tongue); tongue.add(part(G.cyl(6), bm2, 0, -1.7, 0, 0.07, 3.4, 0.07), part(G.sph(12), bm2, 0, -3.5, 0, 0.42));
+  const glow = halo('#b8b4d8', 9, 0.25); glow.position.y = 2.4; root.add(glow);
+  const shadow = blobShadow(2.6); root.add(shadow);
+  root.userData = { sw, bell, bm, bm2, wraps, wrapM, thM, mask, seals, tongue, glow, shadow, gem: mask, head: mask }; return root;
+}
+// a memory bell: a tall frame of red lacquer with a bronze bell, a plaque, and a soft glow that wakes when it is rung
+export function makeMemoryBell(col) {
+  const root = new THREE.Group(), red = mat('#a8392e'), dark = mat('#2a1a1a'), gold = own('#e8c070', { emissive: col || '#ffc070', emissiveIntensity: 0.2, metalness: 0.5, roughness: 0.4 });
+  for (const sx of [-1, 1]) add(root, part(G.cyl(8), red, sx * 0.95, 1.5, 0, 0.09, 3.0, 0.09), part(G.cyl(8), dark, sx * 0.95, 0.1, 0, 0.13, 0.2, 0.13));
+  add(root, part(G.box(), red, 0, 2.9, 0, 2.3, 0.16, 0.2), part(G.box(), dark, 0, 3.16, 0, 2.7, 0.18, 0.3), part(G.box(), gold, 0, 2.62, 0.12, 0.5, 0.26, 0.03));
+  const bell = makeSmallBell('#c8a060', 1.35); bell.position.y = 2.82; root.add(bell);
+  const h = halo(col || '#ffc070', 4.4, 0); h.position.y = 1.7; root.add(h);
+  root.userData = { bell, sw: bell.userData.sw, bm: bell.userData.m, plate: gold, halo: h }; return root;
+}
+
+/* ============ Chapter 14: the Lighthouse Without a Light ============ */
+// Kamo, the old gull who keeps watch on Tomoshi Isle: a round white gull on a mooring post, grey wings, a knitted blue keeper's cap and a whistle on a cord
+export function makeKamo() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const wh = mat('#f4f2ee'), wh2 = mat('#e2e0dc'), gy = mat('#8a909c'), gy2 = mat('#5e6470'), beak = mat('#f0b830'), leg = mat('#e88a3a'), dark = mat('#1b1414'), cap = mat('#3a5a8a'), cap2 = mat('#2a4268'), wood = mat('#5a4030'), S = G.sph(14), S8 = G.sph(9);
+  // the mooring post, with a coil of rope
+  add(root, part(G.cyl(10), wood, 0, 0.42, 0, 0.2, 0.84, 0.2), part(G.cyl(10), mat('#4a3426'), 0, 0.86, 0, 0.22, 0.05, 0.22), part(G.torus(0.25, 16), mat('#c8b48a'), 0, 0.5, 0, 0.22, 0.22, 0.3, Math.PI / 2));
+  body.position.y = 0.88;
+  for (const sx of [-1, 1]) add(body, part(G.cyl(6), leg, sx * 0.07, 0.07, 0.02, 0.02, 0.14, 0.02), part(S8, leg, sx * 0.07, 0.01, 0.07, 0.05, 0.015, 0.07));
+  add(body, part(S, wh, 0, 0.36, -0.02, 0.27, 0.26, 0.34, -0.15), part(S, wh2, 0, 0.3, 0.1, 0.22, 0.2, 0.22), part(G.cone(8), gy2, 0, 0.36, -0.42, 0.13, 0.22, 0.06, -Math.PI / 2 - 0.4));
+  const wings = [];
+  for (const sx of [-1, 1]) { const w = new THREE.Group(); w.position.set(sx * 0.22, 0.46, -0.02); body.add(w); add(w, part(S, gy, sx * 0.04, -0.04, -0.08, 0.08, 0.17, 0.3, -0.2), part(S8, gy2, sx * 0.05, -0.1, -0.3, 0.05, 0.08, 0.14, -0.4)); w.userData.sx = sx; wings.push(w); }
+  const head = new THREE.Group(); head.position.set(0, 0.72, 0.1); body.add(head);
+  add(head, part(S, wh, 0, 0, 0, 0.18, 0.17, 0.18), part(G.cone(8), beak, 0, -0.03, 0.22, 0.045, 0.16, 0.05, Math.PI / 2), part(S8, mat('#d8402a'), 0, -0.06, 0.25, 0.018));
+  for (const sx of [-1, 1]) add(head, part(S8, dark, sx * 0.1, 0.03, 0.13, 0.03), part(S8, wh, sx * 0.105, 0.042, 0.152, 0.009), part(G.box(), gy2, sx * 0.1, 0.08, 0.12, 0.06, 0.012, 0.02, 0, 0, sx * 0.25));
+  // the knitted keeper's cap with a bobble, and the whistle
+  add(head, part(S, cap, 0, 0.1, -0.01, 0.17, 0.11, 0.17), part(G.torus(0.3, 20), cap2, 0, 0.07, 0, 0.17, 0.17, 0.2, Math.PI / 2), part(S8, mat('#e8e0d0'), 0, 0.22, -0.02, 0.05));
+  add(body, part(G.torus(0.08, 16), mat('#c8312b'), 0, 0.58, 0.04, 0.17, 0.17, 0.2, Math.PI / 2 - 0.3), part(G.cyl(8), mat('#d8b050', { metalness: 0.6, roughness: 0.3 }), 0, 0.46, 0.28, 0.025, 0.09, 0.025, 0.3));
+  root.add(blobShadow(0.36)); root.userData = { body, head, wings, h: 1.75 }; return root;
+}
+// the keeper's Storm Lantern: a little brass lantern with a glass chimney; userData.flame is the light inside, set by setFlame(on)
+export function makeStormLantern() {
+  const root = new THREE.Group(), brass = mat('#c89a48', { metalness: 0.6, roughness: 0.35 }), dark = mat('#3a2a1e');
+  const glass = new THREE.MeshStandardMaterial({ color: '#f4f0e0', transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false });
+  add(root, part(G.cyl(12), brass, 0, 0, 0, 0.1, 0.04, 0.1), part(G.cyl(12), glass, 0, 0.12, 0, 0.08, 0.2, 0.08), part(G.cyl(12), brass, 0, 0.24, 0, 0.09, 0.04, 0.09), part(G.cone(12), dark, 0, 0.3, 0, 0.07, 0.08, 0.07),
+    part(G.torus(0.12, 16), brass, 0, 0.38, 0, 0.06, 0.06, 0.06));
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.4; root.add(part(G.cyl(4), brass, Math.sin(a) * 0.088, 0.12, Math.cos(a) * 0.088, 0.008, 0.22, 0.008)); }
+  const fm = own('#ffd890', { emissive: '#ff9a2a', emissiveIntensity: 1.6 }), flame = new THREE.Group(); flame.position.y = 0.1; root.add(flame);
+  flame.add(part(G.cone(8), fm, 0, 0.03, 0, 0.035, 0.11, 0.035), part(G.sph(8), fm, 0, -0.01, 0, 0.03));
+  const h = halo('#ffb860', 0.7, 0.32); h.position.y = 0.11; root.add(h);
+  root.userData = { flame, halo: h, fm, setFlame(on) { flame.visible = on; h.visible = on; } }; return root;
+}
+// an old beacon brazier on the cliff path: a stone pillar and an iron bowl. userData.fire waits, hidden, until the beacon is lit
+export function makeBrazier() {
+  const root = new THREE.Group(), st = mat('#6a6a72'), st2 = mat('#56565e'), iron = mat('#2e2a2a', { metalness: 0.5, roughness: 0.5 });
+  add(root, part(G.box(), st2, 0, 0.1, 0, 0.9, 0.2, 0.9), part(G.cyl(8), st, 0, 0.6, 0, 0.26, 0.9, 0.26), part(G.cyl(8), st2, 0, 1.08, 0, 0.36, 0.1, 0.36));
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.3, 0.32, 16, 1, true), iron); bowl.position.y = 1.3; root.add(bowl); bowl.material.side = THREE.DoubleSide;
+  add(root, part(G.torus(0.06, 18), iron, 0, 1.46, 0, 0.55, 0.55, 0.55, Math.PI / 2), part(G.cyl(10), mat('#3a3030'), 0, 1.2, 0, 0.32, 0.08, 0.32));
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; root.add(part(G.box(), mat('#4a3a2e'), Math.sin(a) * 0.18, 1.3, Math.cos(a) * 0.18, 0.06, 0.06, 0.4, 0.3, a, 0)); }
+  const fire = new THREE.Group(); fire.position.y = 1.36; root.add(fire); fire.visible = false;
+  const fm = own('#ffe0a0', { emissive: '#ff8a2a', emissiveIntensity: 1.8 }), fm2 = own('#ff9a4a', { emissive: '#ff5a1a', emissiveIntensity: 1.4 }), tongues = [];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, t = part(G.cone(6), i % 2 ? fm : fm2, Math.sin(a) * 0.16, 0.26, Math.cos(a) * 0.16, 0.12, 0.55, 0.12); fire.add(t); tongues.push(t); }
+  const core = part(G.cone(8), fm, 0, 0.4, 0, 0.2, 0.85, 0.2); fire.add(core); tongues.push(core);
+  const h = halo('#ffb050', 4.2, 0.7); h.position.y = 0.4; fire.add(h);
+  root.userData = { fire, tongues, halo: h, fm }; return root;
+}
+// the Grey Moth: Nanashi's grey shape, drawn to the new light to smother it. Four soft grey wings, feathery feelers, and a pale face with no features
+export function makeGreyMoth() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd);
+  const fur = own('#a8a4b0', { roughness: 0.95 }), fur2 = own('#8a8694', { roughness: 0.95 }), S = G.sph(14), S8 = G.sph(9);
+  const wm = own('#c4c0cc', { roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.95, emissive: '#000000' }), wm2 = own('#9a96a6', { roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+  // body: a fuzzy thorax and a ringed abdomen
+  add(bd, part(S, fur, 0, 0, 0.25, 0.42, 0.4, 0.46), part(S, fur2, 0, -0.04, -0.4, 0.34, 0.32, 0.5), part(S, fur2, 0, -0.08, -0.95, 0.26, 0.24, 0.36), part(S8, fur, 0, -0.1, -1.3, 0.16, 0.15, 0.2));
+  for (let i = 0; i < 3; i++) bd.add(part(G.torus(0.16, 20), fur, 0, -0.05 - i * 0.03, -0.3 - i * 0.32, 0.3 - i * 0.04, 0.3 - i * 0.04, 0.3, 0, 0, 0));
+  bd.add(part(S, own('#d8d4de', { roughness: 0.95 }), 0, 0.08, 0.5, 0.36, 0.3, 0.24));
+  // the face: pale, smooth, featureless. Nanashi's mark
+  const mask = part(G.oct(), own('#dcdae2', { roughness: 0.7, transparent: true, opacity: 1, emissive: '#000000' }), 0, 0.12, 0.74, 0.3, 0.36, 0.08); bd.add(mask);
+  // feathery feelers
+  for (const sx of [-1, 1]) { const f = new THREE.Group(); f.position.set(sx * 0.14, 0.4, 0.7); f.rotation.set(-0.7, 0, sx * 0.5); bd.add(f); f.add(part(G.cyl(4), fur2, 0, 0.45, 0, 0.015, 0.9, 0.015));
+    for (let i = 0; i < 7; i++) for (const s2 of [-1, 1]) f.add(part(G.box(), fur, s2 * 0.07, 0.15 + i * 0.11, 0, 0.12 - i * 0.012, 0.012, 0.01, 0, 0, s2 * 0.5)); }
+  // the wings: shaped panels on pivots at the shoulders. Fore and hind on each side
+  const fore = new THREE.Shape(); fore.moveTo(0, 0.1); fore.bezierCurveTo(0.8, 0.9, 2.2, 1.2, 2.9, 0.7); fore.bezierCurveTo(3.1, 0.2, 2.6, -0.5, 1.8, -0.7); fore.bezierCurveTo(1.0, -0.6, 0.4, -0.3, 0, -0.1); fore.lineTo(0, 0.1);
+  const hind = new THREE.Shape(); hind.moveTo(0, 0); hind.bezierCurveTo(0.7, 0.1, 1.9, -0.2, 2.0, -0.9); hind.bezierCurveTo(1.9, -1.6, 0.9, -1.7, 0.3, -1.0); hind.lineTo(0, 0);
+  const band = new THREE.Shape(); band.absarc(0, 0, 0.42, 0, Math.PI * 2, false); const hole = new THREE.Path(); hole.absarc(0, 0, 0.3, 0, Math.PI * 2, true); band.holes.push(hole);
+  const gF = new THREE.ShapeGeometry(fore, 18), gH = new THREE.ShapeGeometry(hind, 18), gB = new THREE.ShapeGeometry(band, 20);
+  const wings = [];
+  for (const sx of [-1, 1]) for (const k of [0, 1]) {
+    const pv = new THREE.Group(); pv.position.set(sx * 0.3, 0.12, k ? -0.2 : 0.25); bd.add(pv);
+    const pl = new THREE.Group(); pl.rotation.x = -Math.PI / 2; pl.scale.set(sx, 1, 1); pv.add(pl);
+    const w = new THREE.Mesh(k ? gH : gF, k ? wm2 : wm); pl.add(w);
+    const r = new THREE.Mesh(gB, wm2); r.position.set(k ? 1.1 : 1.9, k ? -0.85 : 0.25, 0.01); r.scale.setScalar(k ? 0.8 : 1.1); pl.add(r);
+    pv.userData = { sx, k }; wings.push(pv);
+  }
+  const glow = halo('#b8b4d8', 8, 0.22); glow.position.y = 0.2; root.add(glow);
+  const shadow = blobShadow(2.2); root.add(shadow);
+  root.userData = { bd, wings, wm, wm2, fur, mask, glow, shadow, gem: mask, head: mask }; return root;
+}
+// a small white moth, the shape the Grey Moth was before Nanashi found it
+export function makeWhiteMoth() {
+  const root = new THREE.Group(), w = own('#fffaf0', { emissive: '#fff0c8', emissiveIntensity: 0.5, side: THREE.DoubleSide }), wings = [];
+  root.add(part(G.sph(8), mat('#f4ecdc'), 0, 0, 0, 0.05, 0.05, 0.14));
+  for (const sx of [-1, 1]) { const pv = new THREE.Group(); root.add(pv); pv.add(part(G.disc(), w, sx * 0.13, 0, 0.02, 0.14, 0.11, 1, -Math.PI / 2, 0, 0)); pv.userData.sx = sx; wings.push(pv); }
+  const h = halo('#fff0c8', 0.9, 0.6); root.add(h); root.userData = { wings, halo: h }; return root;
 }

@@ -303,7 +303,7 @@ SONGS.frost = SONGS.forest; SONGS.cliffs = SONGS.hero; // synth stand-ins while 
 SONGS.moonless = SONGS.forest; SONGS.falls = SONGS.dungeon; // and for Chapter 3
 SONGS.starfall = SONGS.dungeon; // a stand-in for Chapter 4 until its recording loads
 SONGS.peak = SONGS.dungeon; // and for Ember Peak
-SONGS.ch9 = SONGS.village; SONGS.ch10 = SONGS.hero; SONGS.ch11 = SONGS.forest; SONGS.ch12 = SONGS.village; // stand-ins while Chapters 9 to 12 load
+SONGS.ch9 = SONGS.village; SONGS.ch10 = SONGS.hero; SONGS.ch11 = SONGS.forest; SONGS.ch12 = SONGS.village; SONGS.ch13 = SONGS.forest; SONGS.ch14 = SONGS.village; // stand-ins while Chapters 9 to 14 load
 SONGS.inkvale = SONGS.forest; SONGS.festival = SONGS.village; SONGS.echo = SONGS.dungeon; SONGS.finale = SONGS.hero; // and for Chapter 5
 for (const k in SONGS) {
   const s = SONGS[k]; const m = parseMel(s.mel); s.ev = m.ev; s.len = s.chords.length * 16;
@@ -405,7 +405,7 @@ function musicTick() {
 const SONGK = { village: [84, 2, 1], forest: [70, 4, 0], hero: [126, 9, 0], peak: [92, 2, 0], frost: [72, 11, 0], cliffs: [112, 2, 1], starfall: [76, 2, 1], moonless: [66, 4, 0], falls: [144, 4, 0],
   inkvale: [68, 9, 0], festival: [100, 7, 1], echo: [120, 4, 0], finale: [80, 2, 1], winter: [76, 11, 0], steps: [80, 2, 1], sled: [146, 4, 0], sasanami: [88, 5, 1],
   // [tempo, root, major, the song's own scale for the glide flute, beats in a bar]
-  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]] };
+  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]], ch13: [84, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch14: [76, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17]] };
 const FIGHTK = { fight: 9, boss: 2, shogun: 4, oboro: 9, kage: 2, sora: 11, kaza: 7, jijo: 2, heron: 4 };
 const LIVE = { alert: 0, alertTo: 0, glide: 0, glideTo: 0, e: -1, D: null, src: null, ph: null, phAt: 0, last: 0 };
 function liveBus() {
@@ -500,6 +500,18 @@ function tone(t, D, type, f0, f1, dur, v, send) {
 }
 function metal(t, D, f, v, dur) { [1, 1.51, 2.27, 3.13].forEach((r, i) => tone(t, D, 'sine', f * r, f * r * 0.995, dur / (1 + i * 0.4), v / (1 + i), 0.35)); }
 const SFX = {
+  // Chapter 13: an in-tune bell note for the Echo Doors (p.f is its pitch; pure partials, no bend), a soft wooden thud for a wrong note,
+  // the Grey Bell's deep slam, and the hush of a silence ring
+  bnote: (t, D, p) => { const f = (p && p.f) || 440, v = (p && p.v) || 1; [[1, 0.13, 2.4], [2, 0.045, 1.4], [3, 0.018, 0.9], [4.0, 0.006, 0.5]].forEach(([r, a, d]) => { const o = osc('sine', f * r, t), g = AU.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); out(g, D, 0.45); o.start(t); o.stop(t + d + 0.05); });
+    sweepNoise(t, D, 5200, 3400, 0.03, 0.025 * v, 'bandpass', 2, 0.1); },
+  bthud: (t, D) => { tone(t, D, 'sine', 150, 150, 0.22, 0.12, 0.05); sweepNoise(t, D, 700, 300, 0.12, 0.1, 'lowpass', 1, 0.05); },
+  gslam: (t, D) => { tone(t, D, 'sine', 62, 62, 1.6, 0.55, 0.3); bell(t + 0.01, 98, 0.16, D, 3.4); sweepNoise(t, D, 1200, 120, 0.9, 0.4, 'lowpass', 1, 0.4); },
+  // Chapter 14: the grey gust, a flame catching and going out, and the lamp crank's ratchet
+  gust: (t, D) => { sweepNoise(t, D, 300, 1400, 0.5, 0.22, 'bandpass', 1.2, 0.3); sweepNoise(t + 0.4, D, 1400, 260, 0.9, 0.3, 'bandpass', 0.9, 0.35); },
+  flameOn: (t, D) => { sweepNoise(t, D, 200, 900, 0.35, 0.3, 'lowpass', 1, 0.3); tone(t, D, 'sine', 90, 140, 0.3, 0.18); for (let i = 0; i < 5; i++) sweepNoise(t + 0.2 + i * 0.07, D, 4000, 2500, 0.03, 0.05, 'bandpass', 5); },
+  flameOut: (t, D) => { sweepNoise(t, D, 1600, 200, 0.45, 0.28, 'lowpass', 1.5, 0.3); tone(t, D, 'sine', 160, 60, 0.3, 0.12); },
+  crank: (t, D) => { for (let i = 0; i < 6; i++) { sweepNoise(t + i * 0.06, D, 2400, 1200, 0.03, 0.12, 'bandpass', 6); tone(t + i * 0.06, D, 'square', 180 - i * 6, 120, 0.03, 0.04); } tone(t + 0.36, D, 'sine', 110, 70, 0.4, 0.4, 0.2); },
+  ghush: (t, D) => { sweepNoise(t, D, 400, 900, 0.7, 0.12, 'bandpass', 0.8, 0.3); },
   // Version 40 Moon Twin: a rising shimmer when the moon starts watching, a bright bell and breath of wind as the twin appears, a ringing double hit, and a stone plate settling
   twinrec: (t, D) => { for (let i = 0; i < 4; i++) tone(t + i * 0.06, D, 'sine', 660 * Math.pow(1.26, i), 660 * Math.pow(1.26, i) * 1.01, 0.35, 0.035, 0.3); sweepNoise(t, D, 1800, 5200, 0.4, 0.05, 'bandpass', 3, 0.3); },
   twin: (t, D) => { tone(t, D, 'sine', 1320, 1310, 0.9, 0.06, 0.8); tone(t + 0.02, D, 'sine', 1980, 1970, 0.7, 0.03, 0.6); tone(t, D, 'triangle', 440, 660, 0.25, 0.03, 0.2); sweepNoise(t, D, 600, 3000, 0.5, 0.1, 'bandpass', 1.4, 0.4); },
@@ -682,13 +694,17 @@ const REC = {
   ch9: { T: recTrack('score/z_ch9.mp3', 'ch9'), loop: [0.25, 67.75], gain: 1.7, lazy: true },
   ch10: { T: recTrack('score/z_ch10.mp3', 'ch10'), loop: [0.25, 58.431818], gain: 1.7, lazy: true },
   ch11: { T: recTrack('score/z_ch11.mp3', 'ch11'), loop: [0.25, 72.977273], gain: 1.8, lazy: true },
-  ch12: { T: recTrack('score/z_ch12.mp3', 'ch12'), loop: [0.25, 68.821429], gain: 1.7, lazy: true }
+  ch12: { T: recTrack('score/z_ch12.mp3', 'ch12'), loop: [0.25, 68.821429], gain: 1.7, lazy: true },
+  // Chapter 13: the Archive of Bells, celesta and koto over strings in F yo
+  ch13: { T: recTrack('score/z_ch13.mp3', 'ch13'), loop: [0.25, 91.678571], gain: 1.7, lazy: true },
+  // Chapter 14: the Lighthouse Without a Light, harp rocking like a boat and a turning vibes figure, in Eb yo
+  ch14: { T: recTrack('score/z_ch14.mp3', 'ch14'), loop: [0.25, 101.30263], gain: 1.7, lazy: true }
 };
 /* which recorded song each area plays, so the next one can be fetched and warmed up before the player arrives */
 function zoneSongOf(id) {
   const G = typeof window !== 'undefined' && window.__g, F = (G && G.S && G.S.flags) || {};
   return ({ village: F.ch6 && !F.ch7 ? 'winter' : F.ch5 && !F.fest0 ? 'festival' : F.ch3 && !F.ch3boss ? 'moonless' : 'village', inkvale: 'inkvale', echoes: 'inkvale', kseal: 'inkvale', mistwood: 'forest', rooftops: 'hero', peak: 'peak', pass: 'frost', cliffs: 'cliffs', summit: 'cliffs',
-    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', kitecliffs: 'ch10', galepeak: 'ch10' })[id] || null;
+    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', archive: 'ch13', bellstair: 'ch13', tomoshi: 'ch14', lamproom: 'ch14', kitecliffs: 'ch10', galepeak: 'ch10' })[id] || null;
 }
 function trackFetch(T) {
   if (T.state !== 'idle' || typeof fetch === 'undefined') return;
