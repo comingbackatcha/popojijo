@@ -480,6 +480,55 @@ function ambience(name) {
   AMB.nodes = { src, lfo, g };
 }
 
+/* ---------- Version 47.4: a talking cue ----------
+   Sean, Dec 16: the 47.3 murmur sounded like an old computer talking, so it is gone. Like many story games, a line now starts with
+   one short, soft sound and the rest of the line is silent: a plucked string (a koto-like pluck, made the way a real string rings,
+   so it sounds wooden and warm, not electronic) in the speaker's own register. Two notes of the yo scale, steady pitch, no bends.
+   A question steps up, a line that ends with "!" is a touch brighter, anything else settles down. Lines after the first are one note,
+   so tapping through a long talk stays calm. Shrines, boards and finds get a soft wood knock instead. */
+const VOICE = { g: null, pl: {} };
+const VOICE_WHO = [ // name start -> pitch Hz of that speaker's pluck
+  ['Elder Hoshimi', 262], ['Master Jijo', 220], ['Tora-Sen', 196], ['Ume', 330], ['Gonta', 247], ['Tetsu', 233], ['Kamo', 262],
+  ['Isa', 294], ['Nagi', 349], ['Kiri', 392], ['Kiku', 370], ['Fumi', 392], ['Fuyu', 330], ['Kazane', 311], ['Hotaru', 440],
+  ['Tobi', 466], ['Mochi', 494], ['Kon', 440]];
+const VOICE_THING = /shrine|board|you found|lantern boat|sign|scroll|stone|plaque|map|note|letter/i;
+function voicePluck(f) { // a plucked string, rung once into a buffer and kept (Karplus-Strong with a fractional delay, so it is in tune)
+  const c = AU.ctx, k = Math.round(f * 10); if (VOICE.pl[k]) return VOICE.pl[k];
+  const sr = c.sampleRate, len = Math.floor(sr * 1.6), b = c.createBuffer(1, len, sr), d = b.getChannelData(0);
+  const P = sr / f - 0.5, N = Math.floor(P), fr = P - N; let seed = 12345 + k;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff * 2 - 1; };
+  let lp = 0; for (let n = 0; n <= N + 1 && n < len; n++) { lp = lp * 0.55 + rnd() * 0.45; d[n] = lp; } // a soft, slightly muted pick
+  const decay = 0.9965 - Math.min(0.004, f / 200000);
+  for (let n = N + 2; n < len; n++) { const a = 0.5 * (d[n - N] + d[n - N - 1]), b2 = 0.5 * (d[n - N - 1] + d[n - N - 2]); d[n] = decay * ((1 - fr) * a + fr * b2); }
+  let pk = 0; for (let n = 0; n < len; n++) pk = Math.max(pk, Math.abs(d[n])); if (pk > 0) for (let n = 0; n < len; n++) d[n] /= pk;
+  for (let n = 0; n < 64; n++) d[n] *= n / 64; // no click at the start
+  return (VOICE.pl[k] = b);
+}
+function voiceNote(f, at, v, out) {
+  const c = AU.ctx, s = c.createBufferSource(), g = c.createGain(), lp = filt('lowpass', Math.min(4200, f * 7), 0.6), body = filt('peaking', 900, 1.2); body.gain.value = 3;
+  s.buffer = voicePluck(f); g.gain.setValueAtTime(v, at); g.gain.setTargetAtTime(0, at + 0.9, 0.18);
+  s.connect(lp); lp.connect(body); body.connect(g); g.connect(out); s.start(at); s.stop(at + 1.6);
+}
+function voiceStop() { const c = AU.ctx; if (!c || !VOICE.g) return; const g = VOICE.g; VOICE.g = null; try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.05); } catch (e) {} setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 600); }
+function voiceLine(name, text, first) {
+  const c = AU.ctx; if (!c || c.state !== 'running') return; voiceStop();
+  name = String(name || ''); text = String(text || '');
+  const t0 = c.currentTime + 0.015, D = AU.SFX, line = gn(1); line.connect(D.out); const snd = gn(0.22); line.connect(snd); snd.connect(D.send); VOICE.g = line;
+  let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  const who = VOICE_WHO.find(w => name.startsWith(w[0]));
+  if (!who && VOICE_THING.test(name)) { // a soft wood knock, twice
+    [[0, 0.075], [0.11, 0.05]].forEach(([dt, v]) => { const o = osc('sine', 740, t0 + dt), o2 = osc('sine', 1180, t0 + dt), g = c.createGain(); g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.linearRampToValueAtTime(v, t0 + dt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.12); o.connect(g); o2.connect(g); g.connect(line); o.start(t0 + dt); o2.start(t0 + dt); o.stop(t0 + dt + 0.15); o2.stop(t0 + dt + 0.15); });
+    return;
+  }
+  let base = who ? who[1] : 0; if (!base) { let k = 0; for (let i = 0; i < name.length; i++) k = (k * 31 + name.charCodeAt(i)) >>> 0; base = [247, 262, 294, 330, 349][k % 5]; }
+  const YO = [0, 2, 5, 7, 9, 12], up = r => base * Math.pow(2, YO[r] / 12);
+  const ask = /\?\s*$/.test(text), glad = /!\s*$/.test(text), v = 0.21 * Math.sqrt(Math.min(1, 300 / base));
+  if (first) { // two notes: the speaker "speaks up"
+    const a = ask ? [0, 2] : glad ? [2, 4] : [h % 2 ? 3 : 2, 0];
+    voiceNote(up(a[0]), t0, v, line); voiceNote(up(a[1]), t0 + 0.12, v * 0.85, line);
+  } else voiceNote(up(ask ? 2 : glad ? 3 : [0, 2, 3][h % 3]), t0, v * 0.8, line);
+}
+
 /* ---------- sound effects ---------- */
 function sfx(name, p) {
   const c = AU.ctx; if (!c || c.state !== 'running') return;

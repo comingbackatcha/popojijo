@@ -3360,10 +3360,10 @@ function eatRamen() {
 
 /* ---------------- talking ---------------- */
 let DLG = null;
-function say(pages, done) { DLG = { pages, i: 0, done }; MODE = 'dialog'; showDlg(); try { sfx('talk'); } catch (e) {} }
-function showDlg() { const p = DLG.pages[DLG.i]; $('dlgName').textContent = p[0]; $('dlgText').textContent = p[1]; $('dlg').classList.add('show'); const ch = $('dlgChoices'); ch.innerHTML = ''; if (p[2]) { p[2].forEach((o, i) => { const b = document.createElement('button'); b.textContent = o[0]; b.onclick = e => { e.stopPropagation(); closeDlg(); o[1](); }; ch.appendChild(b); }); } try { dlgPlace(); } catch (e) {} }
-function nextDlg() { if (!DLG) return; if (DLG.pages[DLG.i][2]) return; DLG.i++; if (DLG.i >= DLG.pages.length) closeDlg(); else { showDlg(); try { sfx('blip'); } catch (e) {} } }
-function closeDlg() { $('dlg').classList.remove('show'); for (const k of ['top', 'bottom', 'left', 'width', 'transform']) $('dlg').style[k] = ''; const d = DLG; DLG = null; if (MODE === 'dialog') MODE = 'play'; if (d && d.done) d.done(); }
+function say(pages, done) { DLG = { pages, i: 0, done }; MODE = 'dialog'; showDlg(); }
+function showDlg() { const p = DLG.pages[DLG.i]; $('dlgName').textContent = p[0]; $('dlgText').textContent = p[1]; $('dlg').classList.add('show'); const ch = $('dlgChoices'); ch.innerHTML = ''; if (p[2]) { p[2].forEach((o, i) => { const b = document.createElement('button'); b.textContent = o[0]; b.onclick = e => { e.stopPropagation(); closeDlg(); o[1](); }; ch.appendChild(b); }); } try { dlgPlace(); } catch (e) {} try { voiceLine(p[0], p[1], DLG.i === 0); } catch (e) {} }
+function nextDlg() { if (!DLG) return; if (DLG.pages[DLG.i][2]) return; DLG.i++; if (DLG.i >= DLG.pages.length) closeDlg(); else showDlg(); }
+function closeDlg() { try { voiceStop(); } catch (e) {} $('dlg').classList.remove('show'); for (const k of ['top', 'bottom', 'left', 'width', 'transform']) $('dlg').style[k] = ''; const d = DLG; DLG = null; if (MODE === 'dialog') MODE = 'play'; if (d && d.done) d.done(); }
 $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
@@ -5112,6 +5112,8 @@ function promptPlace() {
   if (now - PPL.t < 250) return; PPL.t = now;
   const ui = uiTaken(), R = popoRect(), pad = 6, H = innerHeight, W = innerWidth;
   if (R) ui.push({ left: R.x0 - pad, right: R.x1 + pad, top: R.y0 - pad, bottom: R.y1 + pad });
+  // Version 47.3: never under the training card, a tip, a whisper, a caption or the goal line either (they sit above the label)
+  for (const id of ['tut', 'toast', 'whisper', 'goalWhy', 'cap', 'chalT']) { const q = $(id); if (!q) continue; const cs = getComputedStyle(q); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) continue; const r = q.getBoundingClientRect(); if (r.width > 2 && r.height > 2) ui.push({ left: r.left - 8, right: r.right + 8, top: r.top - 8, bottom: r.bottom + 8 }); }
   e.style.bottom = ''; e.style.left = ''; const b = e.getBoundingClientRect(), w = b.width, h = b.height;
   const clear = (cx, top) => cx - w / 2 >= 6 && cx + w / 2 <= W - 6 && top >= 60 && top + h <= H - 6 && !hitAny({ left: cx - w / 2, right: cx + w / 2, top, bottom: top + h }, ui);
   if (clear(b.left + w / 2, b.top)) return;

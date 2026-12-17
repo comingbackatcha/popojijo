@@ -696,6 +696,22 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
 :root{color-scheme:only light}.lterr{margin-top:6px;font-size:10px;opacity:.55;letter-spacing:0;text-transform:none;max-width:80vw}.a2hs{display:none;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.92;line-height:1.4}.a2hs svg{width:18px;height:18px;flex:none;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}body.a2hsOn .a2hs{display:flex}
 @media (display-mode: standalone),(display-mode: fullscreen){body.a2hsOn .a2hs{display:none}}
 @media (pointer:coarse) and (orientation:portrait){.rotTip{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.9}.rotTip svg{width:18px;height:18px;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}
+/* Version 47.3 (players' feedback): on a phone the training card sits small at the top-left, under the hearts, instead of across the middle,
+   so it never covers the gold Talk label, the people you walk up to or the buttons. Drags pass through it; only Skip takes a tap. */
+@media (pointer:coarse){
+ #tut{left:calc(12px + env(safe-area-inset-left));right:auto;top:calc(140px + env(safe-area-inset-top));width:min(236px,62vw);padding:8px 12px 9px 12px;border-radius:12px;transform:translateX(-10px);pointer-events:none!important}
+ #tut.show{transform:none}
+ #tut .th{font-size:9px;letter-spacing:.16em;padding-right:52px}
+ #tut .tt{font-size:16px;margin:1px 0 2px}
+ #tut .tb2{font-size:13px;line-height:1.38}
+ #tut .td{margin-top:6px}#tut .td i{width:14px}
+ #tutSkip{pointer-events:auto;top:5px;right:5px;padding:6px 10px;font-size:12px;min-height:30px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ #tut{top:calc(60px + env(safe-area-inset-top));width:min(310px,37vw);padding:6px 10px 7px 11px}
+ #tut .th{padding-right:56px}
+ #tut .tt{font-size:15px;margin:0 0 1px}#tut .tb2{font-size:12.5px;line-height:1.35}
+}
 </style>
 </head>
 <body>
@@ -784,7 +800,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   <div class="hintline">New here? A short training starts with a New Adventure, and Controls shows every move for touch, keyboard and controller.</div>
   <div class="rotTip"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M20 8.5a9 9 0 0 1 0 7M18.6 15.2l1.4.3.3-1.4"/></svg>Tip: turn your phone sideways for a wider view.</div>
   <div class="a2hs" id="a2hs"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><rect x="4.5" y="10" width="15" height="11" rx="2"/></svg><span>Play it like an app: tap Share, then <b>Add to Home Screen</b>.</span></div>
-  <div class="privline">This version doesn't record your play. <span class="verTag">Version 47.2</span></div>
+  <div class="privline">This version doesn't record your play. <span class="verTag">Version 47.4</span></div>
 </div>
 
 <div id="stam" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="18" class="sb"/><circle cx="22" cy="22" r="18" class="sf"/></svg></div>
@@ -798,7 +814,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   <div class="row"><label>Sounds</label><input id="mSfx" type="range" min="0" max="1" step="0.05"></div>
   <div class="menuBtns" style="margin-top:14px"><button class="big" id="mResume">Resume</button><button class="big ghost" id="mSound">Sound: On</button><button class="big ghost" id="mStory">Story so far</button><button class="big ghost" id="mCtl">Controls</button><button class="big ghost" id="mOpt">Options</button><button class="big ghost" id="mPhoto">Photo mode</button><button class="big ghost" id="mRamen">Eat ramen</button><button class="big ghost" id="mGfx">Graphics: High</button><button class="big ghost" id="mAssist">Assist: Off</button><button class="big ghost" id="mChal" style="display:none">Leave challenge</button><button class="big ghost" id="mTitle">Title screen</button></div>
   
-  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 47.2</div>
+  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 47.4</div>
 </div></div>
 
 <div class="ov" id="story"><div class="card">
