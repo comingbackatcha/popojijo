@@ -168,9 +168,27 @@ function wrapTex() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function makeHero() {
+/* Version 48: Tora-Sen as a playable hero (Chapter 17). The same rig as Popo-Jijo, so every move and pose works, but with
+   orange striped fur, a pale tiger mask with eye holes, upright pointed ears, a slate-blue gi and Sen's half of the medallion. */
+const TORA_O = new THREE.Color('#e2a060'), TORA_P = new THREE.Color('#f6ead6'), TORA_S = new THREE.Color('#2a2024');
+function toraTint(f) { return (c, x, y, z, u, v) => { f(c, x, y, z, u, v); const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  const pale = THREE.MathUtils.smoothstep(l, 0.86, 0.95); const o = TORA_O.clone().multiplyScalar(0.9 + 0.2 * l); o.lerp(TORA_P, pale);
+  const st = Math.sin(y * 34 + Math.sin(x * 11 + z * 7) * 1.6 + Math.abs(x) * 6); const k = THREE.MathUtils.smoothstep(st, 0.62, 0.8) * (1 - pale) * 0.85;
+  c.copy(o).lerp(TORA_S, k); }; }
+function toraMaskTex() {
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fbf5ea'); g.addColorStop(1, '#ece0cc'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#2a2024';
+  // three brow stripes and two sweeping stripes on each cheek, like the tiger mask in the story art
+  for (const [cx, w, r] of [[W / 2 - 22, 12, 0.28], [W / 2, 13, 0], [W / 2 + 22, 12, -0.28]]) { x.save(); x.translate(cx, 6); x.rotate(r); x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(w / 2, 0); x.lineTo(1.5, 42); x.lineTo(-1.5, 42); x.fill(); x.restore(); }
+  for (const s of [-1, 1]) for (const [yy, len] of [[62, 54], [86, 46]]) { x.save(); x.translate(W / 2 + s * 118, yy); x.scale(s, 1); x.beginPath(); x.moveTo(0, -7); x.quadraticCurveTo(-len * 0.6, -2, -len, 4); x.quadraticCurveTo(-len * 0.6, 4, 0, 7); x.fill(); x.restore(); }
+  x.strokeStyle = '#b8322a'; x.lineWidth = 3; x.beginPath(); x.moveTo(8, H - 3); x.lineTo(W - 8, H - 3); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { t, c, x };
+}
+export function makeHero(opt) {
+  const tora = !!(opt && opt.tora);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const giTex = clothTex('#23252f', '#5a5e70', 4);
+  const giTex = tora ? clothTex('#2f4058', '#7a96b8', 4) : clothTex('#23252f', '#5a5e70', 4);
   const M = {
     gi: cloth('#ffffff', giTex, '#6a7088'), gi2: cloth('#34363f', null, '#8a90a8'), pants: cloth('#9a9ca6', giTex, '#5a6074'), lining: std('#0b0b0e', { roughness: 0.95, side: THREE.DoubleSide }),
     sash: cloth('#b8231f', null, '#ff8a70'), sash2: cloth('#8e1714', null, '#e0604a'),
@@ -180,8 +198,9 @@ export function makeHero() {
     scab: std('#141418', { roughness: 0.3, metalness: 0.3 }), grip: std('#ffffff', { map: wrapTex(), roughness: 0.8 }), gold: std('#c9a24a', { roughness: 0.3, metalness: 1 }),
     glint: new THREE.MeshBasicMaterial({ color: '#ffffff' })
   };
+  if (tora) { M.iris.color.set('#b0701c'); M.lid.color.set('#3a2a1c'); M.gi2.color.set('#1c2230'); M.pants.color.set('#c8ccd4'); M.band.color.set('#b8322a'); }
   const fur = [];
-  const furPart = (geo, cf, o) => { const f = furry(geo, cf, o); fur.push(...f.userData.furMats); return f; };
+  const furPart = (geo, cf, o) => { const f = furry(geo, tora ? toraTint(cf) : cf, o); fur.push(...f.userData.furMats); return f; };
   const creamFn = (c, x, y, z) => { c.copy(CREAM).lerp(CREAM2, THREE.MathUtils.clamp(0.5 + z * 1.4 - y * 0.6, 0, 1)); };
   const bodyFn = (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(APRICOT, 0.45 + 0.2 * hn(x, y, z)); };
 
@@ -229,10 +248,11 @@ export function makeHero() {
   kat.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), M.gold, 0, 0.455, 0));
   // ---------- tail: a fluffy plume that curls up over the back ----------
   const tail = new THREE.Group(); tail.position.set(0, 0.32, -0.2); body.add(tail);
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.1, -0.1), new THREE.Vector3(0, 0.24, -0.1), new THREE.Vector3(0, 0.3, 0.02)]);
-  const tg = new THREE.TubeGeometry(curve, 16, 0.09, 12, false);
+  const curve = tora ? new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.12, -0.2), new THREE.Vector3(0.05, -0.1, -0.42), new THREE.Vector3(0.08, 0.08, -0.56), new THREE.Vector3(0.06, 0.2, -0.5)]) : new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.1, -0.1), new THREE.Vector3(0, 0.24, -0.1), new THREE.Vector3(0, 0.3, 0.02)]);
+  const tg = new THREE.TubeGeometry(curve, tora ? 28 : 16, tora ? 0.05 : 0.09, 12, false);
   const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { /* taper the tip */ const v = tg.attributes.uv.getX(i); const k = 1 - Math.pow(v, 2) * 0.55; tp.setX(i, tp.getX(i) * k); }
-  const tailFur = furPart(tg, (c, x, y, z, u) => c.copy(CREAM).lerp(APRICOT, 0.4 + u * 0.35), { len: 0.1, dens: [34, 8], droop: 0.035 }); tail.add(tailFur);
+  const tailFur = tora ? furry(tg, (c, x, y, z, u) => { c.copy(TORA_O); if (Math.sin(u * 44) > 0.45 || u > 0.9) c.lerp(TORA_S, 0.85); }, { len: 0.03, dens: [40, 8], droop: 0.01 }) : furPart(tg, (c, x, y, z, u) => c.copy(CREAM).lerp(APRICOT, 0.4 + u * 0.35), { len: 0.1, dens: [34, 8], droop: 0.035 });
+  if (tora) fur.push(...tailFur.userData.furMats); tail.add(tailFur);
   // ---------- head: big, round, very fluffy ----------
   const head = new THREE.Group(); head.position.y = 0.99; body.add(head);
   const skull = furPart(new THREE.SphereGeometry(0.36, 40, 30), (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(HONEY, THREE.MathUtils.smoothstep(y - z * 0.5, -0.05, 0.25) * 0.38);
@@ -268,14 +288,21 @@ export function makeHero() {
     e.add(mesh(new THREE.SphereGeometry(0.008, 10, 8), M.glint, -s * 0.008 + 0.012, 0.02, 0.044));
   }
   // wispy brows: longer strands that hang over the top of each eye, like his
-  for (const s of [-1, 1]) { const br = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(CREAM2).lerp(TANL, 0.18 + 0.2 * hn(x, y, z)), { len: 0.06, dens: [12, 9], droop: 0.025, shells: Math.max(8, SHELLS - 6), lenFn: (x, y, z) => (0.55 + 0.9 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.04, 0.02) });
+  if (!tora) for (const s of [-1, 1]) { const br = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(CREAM2).lerp(TANL, 0.18 + 0.2 * hn(x, y, z)), { len: 0.06, dens: [12, 9], droop: 0.025, shells: Math.max(8, SHELLS - 6), lenFn: (x, y, z) => (0.55 + 0.9 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.04, 0.02) });
     br.position.set(s * 0.13, 0.1, 0.265); br.scale.set(1.35, 0.45, 0.7); br.rotation.z = -s * 0.2; head.add(br); }
   // a messy topknot that sticks up out of the headband
   const top = furPart(new THREE.SphereGeometry(0.15, 22, 14), (c, x, y, z) => c.copy(CREAM2).lerp(HONEY, 0.12 + 0.25 * hn(x, y, z)), { len: 0.13, dens: [22, 14], droop: 0.012, lenFn: (x, y, z) => (0.45 + 1.0 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.08, 0.06) });
-  top.position.set(0, 0.27, 0.03); top.scale.set(1.25, 0.75, 1.15); head.add(top);
+  top.position.set(0, 0.27, 0.03); top.scale.set(1.25, 0.75, 1.15); if (!tora) head.add(top);
   // floppy ears, cream at the root and tan at the tips; they sit out to the side and hang down past the cheeks
   const earL = new THREE.Group(), earR = new THREE.Group(); earL.position.set(-0.25, 0.29, 0.0); earR.position.set(0.25, 0.29, 0.0);
-  for (const [e, s] of [[earL, -1], [earR, 1]]) {
+  if (tora) for (const [e, s] of [[earL, -1], [earR, 1]]) {
+    // upright pointed tiger ears; an inner pivot cancels the swing the game gives ears that have no floppy rest pose
+    e.position.y = 0.3; const inner = new THREE.Group(); inner.rotation.z = s * 0.7; e.add(inner);
+    const eg = new THREE.ConeGeometry(0.1, 0.2, 16, 6); eg.translate(0, 0.1, 0); const ep = eg.attributes.position; for (let i = 0; i < ep.count; i++) ep.setZ(i, ep.getZ(i) * 0.45); eg.computeVertexNormals();
+    const ear = furry(eg, (c, x, y, z) => { c.copy(TORA_O); if (z > 0.01) c.lerp(TORA_P, THREE.MathUtils.smoothstep(y, 0.0, 0.08) * 0.85); if (z < -0.01) c.lerp(TORA_S, THREE.MathUtils.smoothstep(y, 0.05, 0.16) * 0.8); if (y > 0.16) c.lerp(TORA_S, 0.6); }, { len: 0.03, dens: [14, 12], droop: 0.004, shells: 8 });
+    fur.push(...ear.userData.furMats); inner.add(ear); head.add(e);
+  }
+  else for (const [e, s] of [[earL, -1], [earR, 1]]) {
     // a soft triangle: a sphere drawn up to a rounded point, the tip folding forward
     const eg = new THREE.SphereGeometry(0.1, 20, 16); const ep = eg.attributes.position;
     // long, soft and heavy: a spaniel-like leaf that stays wide most of the way down and ends in a round, full tip
@@ -296,6 +323,8 @@ export function makeHero() {
   band.add(bt1, bt2);
   // ---------- collar: black leather with silver star spikes and the paw medallion ----------
   const collar = new THREE.Group(); collar.position.set(0, 0.63, 0.02); body.add(collar);
+  let toraMed = null;
+  if (!tora) {
   { const cb = new THREE.CylinderGeometry(0.212, 0.218, 0.05, 40, 1, true); const lm = M.leather.clone(); lm.side = THREE.DoubleSide; collar.add(mesh(cb, lm, 0, 0, 0, 1.06, 1, 0.95, -0.18)); }
   for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.48; const sp = mesh(new THREE.ConeGeometry(0.014, 0.05, 8), M.silver, Math.sin(a) * 0.238, -0.005 + Math.abs(i - 2.5) * 0.004, Math.cos(a) * 0.222); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a), 0.15, Math.cos(a)).normalize()); collar.add(sp); }
   const sg = starGeo();
@@ -306,12 +335,27 @@ export function makeHero() {
   const med = mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 32), [M.silver, M.medal, M.silver], 0, -0.06, 0.235, 1, 1, 1, Math.PI / 2 - 0.15);
   med.material = [M.silver, M.medal, M.silver]; collar.add(med);
   collar.add(mesh(new THREE.TorusGeometry(0.02, 0.006, 6, 12), M.silver, 0, -0.005, 0.225));
+  } else {
+    // a red cord with Sen's half of the medallion, gold and warm, the flat edge where Popo's half will one day fit
+    collar.add(mesh(new THREE.TorusGeometry(0.215, 0.012, 6, 40), M.sash, 0, 0, 0, 1.06, 0.95, 1, Math.PI / 2 - 0.18));
+    const mg = new THREE.CylinderGeometry(0.075, 0.075, 0.022, 24, 1, false, 0, Math.PI);
+    toraMed = mesh(mg, std('#ffd27a', { emissive: '#a8701c', emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.28 }), 0, -0.08, 0.24, 1, 1, 1, Math.PI / 2 - 0.15, 0, Math.PI / 2); collar.add(toraMed);
+    // the pale tiger mask over the eyes, cut out round them
+    const R = 0.405, p0 = Math.PI / 2 - 1.05, pl = 2.1, t0 = 0.72, tl = 0.92, mt = toraMaskTex();
+    const ex = 0.128 / 1.06, ey = 0.025 / 0.96, ez = 0.3 / 0.86, el = Math.hypot(ex, ey, ez);
+    const th = Math.acos(ey / el), ph = Math.atan2(ez, ex);
+    for (const sgn of [-1, 1]) { const phi = sgn < 0 ? Math.PI - ph : ph; const u = (phi - p0) / pl, v = (th - t0) / tl; mt.x.globalCompositeOperation = 'destination-out'; mt.x.beginPath(); mt.x.ellipse(u * 256, v * 128, 21, 15, sgn * 0.18, 0, 7); mt.x.fill(); }
+    mt.x.globalCompositeOperation = 'source-over'; mt.t.needsUpdate = true;
+    const mm = std('#ffffff', { map: mt.t, alphaTest: 0.5, roughness: 0.42, side: THREE.DoubleSide });
+    const mask = mesh(new THREE.SphereGeometry(R, 40, 16, p0, pl, t0, tl), mm, 0, 0, 0.012, 1.06, 0.96, 0.86); head.add(mask);
+    M.mask = mm;
+  }
 
   const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false }));
   shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.025; root.add(shadowDisc);
   root.traverse(o => { if (o.isMesh && o !== shadowDisc) o.castShadow = true; });
   const solid = Object.values(M).concat([bandTM]);
-  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: [M.band, bandTM] };
+  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: tora ? [] : [M.band, bandTM], tora, toraMed };
   return root;
 }
 // fur sways a little: call every frame

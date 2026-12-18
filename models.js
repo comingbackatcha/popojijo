@@ -145,6 +145,7 @@ export function makeVillager(kind) {
   if (kind === 'fumi') return makeFumi();
   if (kind === 'kamo') return makeKamo();
   if (kind === 'tora') return makeTora();
+  if (kind === 'kaji') return makeKaji();
   const P = {
     elder: { fur: '#a9a39a', fur2: '#8a847b', robe: '#5b4a7a', robe2: '#3f3358', ear: 'round', h: 1.0, beard: true, staff: true },
     gonta: { fur: '#c98d50', fur2: '#a86f3a', robe: '#e9e2d0', robe2: '#c9c0aa', ear: 'round', h: 1.25, wide: 1.3, headband: '#ffffff', apron: true },
@@ -1800,4 +1801,82 @@ export function makeKogarashi() {
   const glow = halo('#c8c4dc', 7, 0.2); glow.position.y = 1.8; root.add(glow);
   const shadow = blobShadow(1.6); root.add(shadow);
   root.userData = { bd, rings, lm, lm2, mask, maskM, glow, shadow, gem: mask, head: mask }; return root;
+}
+
+/* ============ Version 48: Chapters 17 and 18 ============ */
+/* a paper chochin lantern on a short cord: grey and dark until lit, then warm and glowing. setLit(0..1) */
+export function makeShipLantern(s, col) {
+  const root = new THREE.Group(); s = s || 1;
+  const paper = own('#c8c2b8', { roughness: 0.85, emissive: '#000000', side: THREE.DoubleSide }), cap = mat('#2a2226'), ink = mat('#3a2a26');
+  const L = new THREE.Group(); root.add(L);
+  add(L, part(G.sph(14), paper, 0, 0, 0, 0.26 * s, 0.34 * s, 0.26 * s), part(G.cyl(10), cap, 0, 0.31 * s, 0, 0.14 * s, 0.07 * s, 0.14 * s), part(G.cyl(10), cap, 0, -0.31 * s, 0, 0.14 * s, 0.07 * s, 0.14 * s));
+  for (let i = -2; i <= 2; i++) L.add(part(G.torus(0.02, 20), ink, 0, i * 0.1 * s, 0, 0.255 * s * Math.cos(i * 0.36), 0.255 * s * Math.cos(i * 0.36), 0.255 * s, Math.PI / 2));
+  root.add(part(G.cyl(4), cap, 0, 0.5 * s, 0, 0.006, 0.36 * s, 0.006));
+  const h = halo(col || '#ffb060', 2.4 * s, 0); root.add(h);
+  const lit = new THREE.Color(col || '#ffb060');
+  root.userData = { L, paper, halo: h, k: 0, setLit(k) { this.k = k; paper.emissive.copy(lit).multiplyScalar(0.95 * k); paper.color.set('#c8c2b8').lerp(new THREE.Color('#fff0d8'), k); h.material.opacity = 0.75 * k; } };
+  return root;
+}
+/* Kaji, the ghost ship's old cat captain: a faded, see-through tabby in a captain's coat, holding a lantern that will not light */
+export function makeKaji() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const gm = (c, e) => own(c, { transparent: true, opacity: 0.8, emissive: e || '#24324a', emissiveIntensity: 0.6, roughness: 0.6, depthWrite: true });
+  const fur = gm('#a8b4c8'), fur2 = gm('#dce4ee'), coat = gm('#2a3654', '#121a2e'), gold = gm('#d8b860', '#4a3a10'), dk = mat('#141820'), S = G.sph(14), S8 = G.sph(9);
+  add(body, part(G.cone(14), coat, 0, 0.42, 0, 0.4, 0.86, 0.34), part(S, coat, 0, 0.72, 0, 0.3, 0.24, 0.26));
+  for (let i = 0; i < 3; i++) body.add(part(S8, gold, 0, 0.62 - i * 0.12, 0.3 - i * 0.02, 0.03));
+  for (const s of [-1, 1]) body.add(part(S8, coat, s * 0.34, 0.6, 0.04, 0.11, 0.18, 0.11, 0, 0, s * 0.4), part(S8, fur, s * 0.4, 0.45, 0.08, 0.075));
+  const head = new THREE.Group(); head.position.y = 1.05; body.add(head);
+  add(head, part(S, fur, 0, 0, 0, 0.3, 0.27, 0.27), part(S8, fur2, 0, -0.08, 0.22, 0.13, 0.1, 0.1), part(S8, dk, 0, -0.04, 0.32, 0.035, 0.03, 0.03));
+  for (const s of [-1, 1]) { head.add(part(G.cone(4), fur, s * 0.17, 0.27, 0, 0.09, 0.18, 0.07, 0, 0, -s * 0.25));
+    head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#cfe4ff' }), s * 0.11, 0.03, 0.245, 0.045, 0.05, 0.025));
+    for (const y of [-0.04, -0.08]) head.add(part(G.box(), fur2, s * 0.26, y, 0.2, 0.18, 0.006, 0.006, 0, s * 0.3, s * (y + 0.06) * 2)); }
+  // a captain's cap with a gold band and a little anchor badge
+  add(head, part(G.cyl(16), coat, 0, 0.24, 0, 0.27, 0.1, 0.27), part(G.cyl(16), coat, 0, 0.19, 0.1, 0.3, 0.02, 0.24), part(G.torus(0.06, 20), gold, 0, 0.2, 0, 0.27, 0.27, 0.3, Math.PI / 2), part(G.box(), gold, 0, 0.25, 0.27, 0.06, 0.06, 0.01));
+  // the tail, curled like a question mark
+  for (let i = 0; i < 6; i++) body.add(part(S8, fur, Math.sin(i * 0.5) * 0.1, 0.2 + i * 0.12, -0.36 - Math.sin(i * 0.6) * 0.12, 0.07, 0.08, 0.07));
+  // the old lantern on a stick, unlit
+  const lan = makeShipLantern(0.6); lan.position.set(0.48, 0.9, 0.22); body.add(lan, part(G.cyl(4), mat('#4a3a2a'), 0.44, 0.9, 0.2, 0.02, 0.9, 0.02, 0, 0, -0.3));
+  const glow = halo('#9ac0ff', 1.8, 0.25); glow.position.y = 0.8; root.add(glow);
+  root.add(blobShadow(0.45)); root.userData = { body, head, lantern: lan, glow, mats: [fur, fur2, coat, gold], h: 1.3 }; return root;
+}
+/* Ikari, the Anchor of Forgetting: a huge grey ghost anchor on a chain that goes up into the fog, with a lantern caught in its crown */
+export function makeIkari() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd);
+  const ir = own('#7c7a86', { roughness: 0.55, metalness: 0.6, emissive: '#000000' }), ir2 = own('#5e5c68', { roughness: 0.7, metalness: 0.5 }), rust = mat('#5a4a44');
+  // the shank, stock and ring
+  add(bd, part(G.cyl(12), ir, 0, 2.2, 0, 0.26, 3.6, 0.26), part(G.box(), ir2, 0, 3.6, 0, 2.6, 0.24, 0.3), part(G.sph(10), ir2, -1.32, 3.6, 0, 0.2), part(G.sph(10), ir2, 1.32, 3.6, 0, 0.2));
+  bd.add(part(G.torus(0.16, 28), ir, 0, 4.4, 0, 0.5, 0.5, 0.5));
+  // the crown: a big curved arm with a fluke at each end
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.22, 10, 32, Math.PI), ir); arc.rotation.z = Math.PI; arc.position.y = 1.0; bd.add(arc);
+  for (const s of [-1, 1]) { const f = part(G.cone(4), ir2, s * 1.5, 1.35, 0, 0.42, 0.9, 0.16, 0, 0, s * 0.25); bd.add(f); }
+  for (let i = 0; i < 10; i++) bd.add(part(G.sph(6), rust, (Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 3, 0.22, 0.08 + Math.random() * 0.06));
+  // the lantern caught where the shank meets the crown: dim and grey until it is struck
+  const lanM = own('#c0b8b0', { emissive: '#000000', roughness: 0.6 });
+  const lan = part(G.sph(14), lanM, 0, 0.55, 0.32, 0.34, 0.42, 0.34); bd.add(lan);
+  const lanH = halo('#ffb060', 3.2, 0.15); lanH.position.set(0, 0.55, 0.5); bd.add(lanH);
+  // the chain up into the fog
+  const chain = new THREE.Group(); chain.position.y = 4.4; bd.add(chain);
+  for (let i = 0; i < 16; i++) { const l = part(G.torus(0.12, 16), ir2, 0, 0.5 + i * 0.5, 0, 0.32, 0.42, 0.32, 0, i % 2 ? Math.PI / 2 : 0, 0); chain.add(l); }
+  const mist = own('#b8b6c4', { transparent: true, opacity: 0.22, depthWrite: false }); bd.add(part(G.sph(12), mist, 0, 2.2, 0, 2.2, 3.2, 1.4));
+  const glow = halo('#c8c4dc', 9, 0.18); glow.position.y = 2; root.add(glow);
+  const shadow = blobShadow(2.2); root.add(shadow);
+  root.userData = { bd, arc, lan, lanM, lanH, chain, ir, ir2, glow, shadow, mist, gem: lan, head: lan }; return root;
+}
+/* a floating shard of mirror with a cold rim of light */
+export function makeMirrorShard() {
+  const root = new THREE.Group(), s = new THREE.Shape(); s.moveTo(0, 0.9); s.lineTo(0.42, 0.1); s.lineTo(0.22, -0.8); s.lineTo(-0.3, -0.6); s.lineTo(-0.46, 0.3); s.lineTo(0, 0.9);
+  const gm = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }); gm.translate(0, 0, -0.025);
+  const m = own('#d8e4f4', { metalness: 1, roughness: 0.06, emissive: '#2a3a5a', emissiveIntensity: 0.5 }); const sh = new THREE.Mesh(gm, m); root.add(sh);
+  const h = halo('#bcd4ff', 2.2, 0.4); root.add(h);
+  root.userData = { sh, m, halo: h }; return root;
+}
+/* a page of one of Sen's scrolls, fluttering */
+export function makeScrollPage() {
+  const root = new THREE.Group(), c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = '#f4ead2'; x.fillRect(0, 0, 64, 96); x.fillStyle = '#2a2420'; for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) if ((i * 7 + j * 3) % 5) x.fillRect(46 - i * 12, 8 + j * 10, 6, 6);
+  x.fillStyle = '#b8322a'; x.fillRect(6, 74, 12, 12);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const pg = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.62), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.8, emissive: '#806a40', emissiveIntensity: 0.35 })); root.add(pg);
+  const h = halo('#ffe0a0', 1.3, 0.55); root.add(h);
+  root.userData = { pg, halo: h }; return root;
 }

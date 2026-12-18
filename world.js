@@ -2803,6 +2803,7 @@ function harusono(F) {
   const S = Z.solids, B = new Builder(), R = rng(1601), lights = [], RK = { emissive: '#05060a' };
   const lawn = won ? '#7aa860' : '#8a8a7a', lawn2 = won ? '#6a9854' : '#7e7e70', path = '#b8ae9a', wall = '#d8d0c0', roof = '#4a4a52';
   Z.water = { x: 0, z: 0, w: 260, d: 260, y: -14, color: '#4a6a88' };
+  if (F.ch17) { Z.floors.push(rect(4.6, -26.6, 7.6, -24.6)); Z.exits.push({ x0: 7.0, z0: -26.6, x1: 7.6, z1: -24.6, to: 'chochinmaru', at: [0, 9.4, Math.PI], flag: 'ch17' }); B.box('#6e5644', 6.2, -0.16, -25.6, 3.2, 0.3, 2.0); B.sph('#ffb060', 7.3, 0.9, -24.7, 0.16, 0.2, 8, { emissive: '#a85a20' }); }
   B.geo(mountainRing(80, 180, 38, 31, 5), won ? '#8a9ab8' : '#8a8a98');
   // the island under the garden, and the sea
   B.box('#5a5458', 0, -7.4, -2.6, 30, 14, 34, 0, RK); B.cyl('#5a5458', 0, -7.4, -25.6, 5.8, 14, 22, RK);
@@ -2886,4 +2887,197 @@ function ichiboku(F) {
   return Z;
 }
 
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku };
+/* ================= Chapter 17: The Ghost Ship of Lanterns (提灯丸) =================
+   Chochinmaru, a great old lantern ship adrift in the night mist, every lantern on it dark. Three masts, a helm, a stern door
+   wrapped in grey mist. The masts, sails, lantern lines and the stone Popo are built by the game (they light up). */
+export const C17S = { masts: [[0, 6.4], [0, -0.4], [0, -7.2]], mastYaw: [Math.PI / 2, -Math.PI / 2, Math.PI / 2], foot: [[1.25, 6.4], [-1.25, -0.4], [1.25, -7.2]],
+  rails: [[-3.55, 3.2], [3.55, -3.8], [-3.55, -10.4]], helm: [0, -12.4], statue: [-1.6, 9.6], door: [0, -14.1] };
+function chochinmaru(F) {
+  const won = !!F.c17win;
+  const Z = {
+    id: 'chochinmaru', name: 'The Lantern Ship', jp: '提灯丸', song: 'ch17', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'Nothing out there but dark water. Stay on the deck.',
+    sky: won ? { top: '#141c38', mid: '#3a3e64', bot: '#c88a60', fog: '#5a5468', near: 30, far: 140 } : { top: '#0c1020', mid: '#1e2538', bot: '#4a5266', fog: '#3e4658', near: 16, far: 88 },
+    light: { sky: won ? '#ffd8b0' : '#9aa6c8', ground: '#1a1c24', hemi: 1.05, sun: won ? '#ffc890' : '#b8c6ee', sunI: won ? 1.0 : 0.85, dir: [0.4, 0.7, -0.35] },
+    floors: [rect(-4.15, -14.3, 4.15, 11.4), { t: 'c', x: 0, z: 11.6, r: 2.9 }, rect(-1.3, -16.4, 1.3, -14.0)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, 9.4, Math.PI]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1701), lights = [], RK = { emissive: '#04050a' };
+  const hull = '#241c1e', hull2 = '#30262a', plank = '#3e322c', plank2 = '#362b26', rail = '#2a201c', trim = '#8a6a3a';
+  Z.water = { x: 0, z: 0, w: 300, d: 300, y: -3.2, color: won ? '#2a3a58' : '#182236' };
+  B.geo(mountainRing(110, 220, 30, 41, 5), won ? '#3a3a5a' : '#262a3a');
+  // the hull: dark planks, a gold trim line, a curved bow and a tall stern castle
+  B.box(hull, 0, -1.6, -1.4, 9.0, 3.2, 26.4, 0, RK); B.cyl(hull, 0, -1.6, 11.6, 3.4, 3.2, 22, RK); B.box(hull2, 0, -3.0, -1.4, 7.2, 1.0, 25, 0, RK);
+  for (const sx of [-1, 1]) { B.box(trim, sx * 4.52, -0.5, -1.4, 0.06, 0.12, 26.2); B.box(hull2, sx * 4.4, -1.4, -1.4, 0.24, 0.5, 26.2); }
+  for (let z = -14.2, i = 0; z < 11.4; z += 0.6, i++) B.box(i % 2 ? plank : plank2, 0, 0.012, z, 8.3, 0.02, 0.56);
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI - Math.PI / 2; B.box(i % 2 ? plank : plank2, Math.sin(a) * 1.4, 0.012, 11.6 + Math.cos(a) * 1.4, 1.5, 0.02, 0.55, a); }
+  B.cyl(plank, 0, 0.008, 11.6, 2.85, 0.02, 24);
+  // rails down both sides (low, the deck's edge) and round the bow
+  for (const sx of [-1, 1]) { B.box(rail, sx * 4.3, 0.9, -1.4, 0.14, 0.1, 25.4); B.box(rail, sx * 4.3, 0.5, -1.4, 0.08, 0.06, 25.4);
+    for (let z = -14; z <= 11.2; z += 1.7) B.cyl(rail, sx * 4.3, 0.45, z, 0.06, 0.9, 6); S.push(box(sx * 4.45, -1.4, 0.15, 12.9, 1.2)); }
+  for (let i = 0; i <= 14; i++) { const a = -Math.PI / 2 + i / 14 * Math.PI, x = Math.sin(a) * 3.05, z = 11.6 + Math.cos(a) * 3.05; B.cyl(rail, x, 0.45, z, 0.06, 0.9, 6); if (i < 14) { const a2 = a + Math.PI / 14, mx = (x + Math.sin(a2) * 3.05) / 2, mz = (z + 11.6 + Math.cos(a2) * 3.05) / 2; B.box(rail, mx, 0.9, mz, 0.7, 0.1, 0.1, a + Math.PI / 28); } }
+  // the bowsprit pointing out into the mist, with a carved tiger-fish head
+  B.add(G.cyl(8), hull2, 0, 1.0, 16.2, 0.22, 4.4, 0.22, Math.PI / 2 - 0.35, 0, 0); B.sph(trim, 0, 1.7, 18.0, 0.36, 0.3, 8);
+  // the stern castle: a two-storey cabin across the back, its door wrapped in grey mist until the ship remembers
+  B.box(hull2, 0, 1.7, -17.4, 9.2, 3.4, 5.6, 0, RK); B.box(hull, 0, 3.6, -17.2, 9.8, 0.3, 6.2); B.box(hull2, 0, 4.8, -18.0, 6.4, 2.2, 3.8, 0, RK); B.box(hull, 0, 6.0, -18.0, 7.0, 0.26, 4.4);
+  for (const sx of [-1, 1]) { B.box('#ffd890', sx * 2.6, 1.9, -14.58, 1.1, 0.8, 0.04, 0, { emissive: won ? '#ff9a3a' : '#1a1410' }); B.box('#ffd890', sx * 1.6, 4.9, -16.08, 0.9, 0.6, 0.04, 0, { emissive: won ? '#ff9a3a' : '#1a1410' }); }
+  S.push(box(-3.0, -15.2, 1.6, 0.9, 4)); S.push(box(3.0, -15.2, 1.6, 0.9, 4));
+  for (const sx of [-1, 1]) { B.cyl(trim, sx * 1.5, 1.4, -14.7, 0.14, 2.8, 8); S.push(circ(sx * 1.5, -14.7, 0.2, 4)); } B.box(trim, 0, 2.95, -14.7, 3.4, 0.2, 0.3);
+  CAMOCC.push({ x: 0, z: -15.6, hw: 4.6, hd: 2.2, y0: 2.4, h: 7.4 });
+  Z.gates.push({ flag: 'c17t3', x: 0, z: -14.4, hw: 1.3, hd: 0.25, h: 2.8, style: 'veil' });
+  Z.exits.push({ x0: -1.1, z0: -16.4, x1: 1.1, z1: -16.0, to: 'tomo', at: [0, -6.8, 0], flag: 'c17t3' });
+  // the helm: a big wheel on a post before the stern castle
+  { const [hx, hz] = C17S.helm; B.cyl(hull2, hx, 0.6, hz, 0.22, 1.2, 8); B.add(G.torus(0.06, 24), trim, hx, 1.5, hz + 0.1, 0.7, 0.7, 0.7, 0, 0, 0);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI; B.add(G.box(), trim, hx, 1.5, hz + 0.1, 0.05, 1.6, 0.05, 0, 0, a); } B.cyl(trim, hx, 1.5, hz + 0.1, 0.12, 0.12, 10); S.push(circ(hx, hz, 0.4, 2)); }
+  // hatches, coils of rope, barrels and crates along the deck
+  for (const [x, z] of [[2.2, 2.8], [-2.2, -4.2], [2.4, -10.2]]) { B.box('#2a2220', x, 0.08, z, 1.4, 0.16, 1.2); for (let i = 0; i < 4; i++) B.box('#4a3a30', x - 0.5 + i * 0.33, 0.17, z, 0.06, 0.02, 1.2); }
+  for (const [x, z] of [[-3.4, 7.8], [3.3, 0.6], [-3.4, -7.4], [3.4, -12.6]]) { B.cyl('#5a4a34', x, 0.3, z, 0.36, 0.6, 12); B.cyl('#3a2e22', x, 0.62, z, 0.38, 0.05, 12); S.push(circ(x, z, 0.4, 1)); }
+  for (const [x, z, r] of [[3.2, 8.4, 0.4], [-3.2, 2.0, 0.44], [3.2, -6.0, 0.4]]) { B.cyl('#5a3e2a', x, 0.5, z, r, 1.0, 10); B.cyl('#3a2a1e', x, 0.5, z, r * 1.04, 0.08, 10); S.push(circ(x, z, r + 0.05, 1.2)); }
+  for (const [x, z] of [[-3.3, -1.4], [3.3, 5.2]]) { B.box('#4a3a2a', x, 0.35, z, 0.7, 0.7, 0.7, R()); S.push(box(x, z, 0.4, 0.4, 1)); }
+  // a few dark sea stacks out in the mist, and floating mist banks
+  for (let i = 0; i < 14; i++) { const a = R() * 6.283, r = 44 + R() * 60, rr = 2 + R() * 5; B.cone(i % 2 ? '#1e2028' : '#262832', Math.sin(a) * r, -3.2 + rr * 1.2, Math.cos(a) * r, rr, rr * 2.6, 7, R(), RK); }
+  if (!won) for (let i = 0; i < 16; i++) { const a = R() * 6.283, r = 14 + R() * 22; B.sph('#5a6274', Math.sin(a) * r, -2 + R() * 2, Math.cos(a) * r, 5 + R() * 5, 1.2, 8, { basic: true }); }
+  if (!won) Z.enemies.push(['wisp', -2.4, 2.8], ['wisp', 2.6, -3.2], ['lantern', -2.2, -10.6]);
+  Z.npcs.push({ id: 'kaji', kind: 'kaji', name: 'Captain Kaji', x: 1.7, z: -11.4, yaw: 2.6 });
+  if (won) Z.npcs.push({ id: 'tora17', kind: 'tora', name: 'Tora-Sen', x: -1.4, z: 8.2, yaw: Math.PI - 0.5 });
+  /* the three masts themselves are built in main.js (their lanterns light up); here only their feet block the way */
+  C17S.masts.forEach(([mx, mz], i) => { const d = Math.sin(C17S.mastYaw[i]); S.push(circ(mx, mz, 0.3, 9)); S.push(circ(mx + d * 1.5, mz + 1.1, 0.16, 1.6)); });
+  for (const [rx, rz] of C17S.rails) S.push(circ(rx, rz, 0.14, 1.8));
+  if (F.c17end) { Z.exits.push({ x0: -1.0, z0: 14.4, x1: 1.0, z1: 14.6, to: 'harusono', at: [0, -36.6, 0], flag: 'c17end' }); Z.floors.push(rect(-0.8, 13.6, 0.8, 14.6)); }
+  Z.signs.push({ x: -1.6, z: -13.4, yaw: Math.PI, text: 'Chochinmaru. A ship of lanterns. On a clear night you could see her from three islands away.' });
+  if (won) for (let i = 0; i < 6; i++) lights.push([(i % 2 ? 1 : -1) * 3.8, 2.2, -12 + i * 4.4, '#ffb060', 2.0, 0]);
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The stern deck: a round raised deck behind the stern castle, three cargo hatches, the great dark stern lantern, and the
+   anchor chain running down into the sea. Ikari's arena. In Tora's memory: a ruined shrine on a hill, long ago, in the rain. */
+export const C17T = { hatches: [[-4.4, -1.4], [4.4, -1.4], [0, 4.4]], lamp: [0, 8.2] };
+function tomo(F) {
+  const mem = !!F.c17memOn, won = !!F.c17win;
+  const Z = {
+    id: 'tomo', name: 'The Stern Deck', jp: '艫', song: 'ch17', amb: mem ? 'rain' : 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'Over the rail is only the sea.',
+    sky: mem ? { top: '#22283a', mid: '#4a4e60', bot: '#b89a70', fog: '#6a6a74', near: 20, far: 100 } : won ? { top: '#141c38', mid: '#3a3e64', bot: '#c88a60', fog: '#5a5468', near: 30, far: 130 } : { top: '#0c1020', mid: '#1e2538', bot: '#4a5266', fog: '#3a4254', near: 16, far: 80 },
+    light: mem ? { sky: '#d8c8a8', ground: '#2a2820', hemi: 1.1, sun: '#ffd8a0', sunI: 0.9, dir: [-0.4, 0.6, -0.5] } : { sky: won ? '#ffd8b0' : '#9aa6c8', ground: '#1a1c24', hemi: 1.05, sun: won ? '#ffc890' : '#b8c6ee', sunI: won ? 1.0 : 0.85, dir: [0.4, 0.7, -0.35] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 8.6 }, rect(-1.2, -9.8, 1.2, -8.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -6.8, 0], arena: { x: 0, z: 0, r: 8.3 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1711), lights = [], RK = { emissive: '#04050a' };
+  Z.water = { x: 0, z: 0, w: 300, d: 300, y: mem ? -30 : -3.2, color: won ? '#2a3a58' : '#182236' };
+  if (mem) {
+    // the ruined shrine on its hill: mossy flagstones, a broken hall at the back, a fallen torii, cedars dripping with rain
+    B.geo(mountainRing(70, 160, 24, 17, 5), '#4a4e58'); B.box('#3a3e34', 0, -6, 0, 30, 12, 30);
+    B.cyl('#7a7a6a', 0, 0.004, 0, 8.6, 0.012, 40); for (let i = 0; i < 40; i++) { const a = R() * 6.283, r = R() * 8; B.box(i % 2 ? '#8a8a78' : '#6e6e60', Math.sin(a) * r, 0.01, Math.cos(a) * r, 0.9, 0.02, 0.7, R()); }
+    B.box('#4a3a2e', 0, 1.6, 9.6, 8, 3.2, 3.4, 0, RK); B.add(G.cone(4), '#3a3a3e', 0, 4.2, 9.6, 6.4, 1.8, 3.2, 0.1, Math.PI / 4, 0.06); B.box('#2a2020', 0, 1.3, 7.86, 2.4, 2.6, 0.1);
+    for (const sx of [-1, 1]) { B.cyl('#4a3a2e', sx * 3.6, 1.6, 7.9, 0.16, 3.2, 8); } S.push(box(0, 9.6, 4.1, 1.8, 4)); CAMOCC.push({ x: 0, z: 9.6, hw: 4.2, hd: 2, y0: 2.6, h: 5.8 });
+    B.add(G.cyl(8), '#8a3a2a', -2.2, 0.22, -7.6, 0.2, 3.4, 0.2, 0, 0.4, Math.PI / 2); B.box('#8a3a2a', 1.4, 0.3, -7.2, 4.2, 0.24, 0.3, 0.5); B.cyl('#8a3a2a', 2.6, 1.6, -8.4, 0.2, 3.2, 8); S.push(circ(2.6, -8.4, 0.28, 3));
+    for (const [x, z] of [[-7.6, 3.4], [7.4, 2.6], [-6.4, -5.2], [6.8, -4.8], [-4.4, 8.6], [5.2, 8.2]]) { cedar(B, x, z, 0.8, R); S.push(circ(x, z, 0.4, 4)); }
+    for (let i = 0; i < 40; i++) { const a = R() * 6.283, r = 6 + R() * 2.4; B.grass(Math.sin(a) * r, Math.cos(a) * r, '#5a6a48', 0.8); }
+    for (const [x, z] of [[-3.2, 6.6], [3.2, 6.6]]) { stoneLantern(B, x, z, null, 0.8); S.push(circ(x, z, 0.36, 2)); }
+    lights.push([0, 2.2, 7.4, '#ffd080', 1.6, 0]);
+    Z.static = B; Z.glows = lights; return Z;
+  }
+  B.geo(mountainRing(110, 220, 30, 41, 5), won ? '#3a3a5a' : '#262a3a');
+  B.cyl('#241c1e', 0, -1.6, 0, 9.2, 3.2, 40, RK); B.cyl('#30262a', 0, -3.0, 0, 7.8, 1.0, 32, RK);
+  for (let i = 0; i < 16; i++) { const x = -8.1 + i * 1.08; const w = 2 * Math.sqrt(Math.max(0, 8.6 * 8.6 - x * x)); B.box(i % 2 ? '#3e322c' : '#362b26', x, 0.012, 0, 1.04, 0.02, w); }
+  B.add(G.torus(0.012, 64), '#8a6a3a', 0, 0.02, 0, 8.6, 8.6, 8.6, Math.PI / 2);
+  // a rail round the edge, with a gap at the front where the stairs come up from the main deck
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, x = Math.sin(a) * 9.0, z = Math.cos(a) * 9.0; if (z < -8 && Math.abs(x) < 1.5) continue;
+    B.cyl('#2a201c', x, 0.45, z, 0.06, 0.9, 6); B.box('#2a201c', x, 0.92, z, 1.3, 0.1, 0.12, a); S.push(circ(x, z, 0.7, 1.2)); }
+  // the great stern lantern on its tall post, dark until the end, and the anchor chain hawse at the back
+  { const [lx, lz] = C17T.lamp; B.cyl('#30262a', lx, 3.0, lz + 0.6, 0.3, 6.0, 10); S.push(circ(lx, lz + 0.6, 0.4, 6)); B.box('#30262a', lx, 6.1, lz, 0.3, 0.3, 1.6); }
+  B.cyl('#5a5a62', 6.2, 0.2, 5.6, 0.5, 0.4, 12); S.push(circ(6.2, 5.6, 0.55, 1));
+  for (let i = 0; i < 10; i++) B.add(G.torus(0.04, 12), '#4a4a52', 6.2 + i * 0.35, 0.1 - i * 0.3, 5.6 + i * 0.3, 0.18, 0.18, 0.18, Math.PI / 2 * (i % 2), 0, 0);
+  for (let i = 0; i < 12; i++) { const a = R() * 6.283, r = 40 + R() * 60, rr = 2 + R() * 5; B.cone(i % 2 ? '#1e2028' : '#262832', Math.sin(a) * r, -3.2 + rr * 1.2, Math.cos(a) * r, rr, rr * 2.6, 7, R(), RK); }
+  if (!mem) Z.exits.push({ x0: -1.0, z0: -9.8, x1: 1.0, z1: -9.4, to: 'chochinmaru', at: [0, -13.2, 0], flag: 'c17boss' });
+  if (won) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; lights.push([Math.sin(a) * 8.6, 1.6, Math.cos(a) * 8.6, '#ffb060', 1.6, 0]); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* Chapter 18: Kagamijima, the island of mirrors. A still lake like polished silver, five little islets where a misted mirror
+   stands on each (Popo's bark raises stepping stones to them out of the lake), and on the north isle the Mirror Hall. */
+export const C18S = { shore: [0, 13.2], anchors: [[-7, 6.6], [7.4, -0.6], [-7.4, -8.2], [7, -15.6], [-2.6, -21.4]], isleR: 2.3, isleRs: [2.3, 3.4, 2.3, 3.4, 2.3], hall: [0, -31], hallR: 5.2, door: [0, -26.6], tora: [-1.8, 16.2],
+  shards: [[0, 5.8], [5.0, -2.9], [-5.0, -2.9]] };
+function kagamijima(F) {
+  const won = !!F.c18win;
+  const Z = {
+    id: 'kagamijima', name: 'Kagamijima', jp: '鏡島', song: 'ch18', amb: 'wind', kill: 'water', noLeap: true,
+    noLeapHint: 'The lake is deep and cold. Bark beside the water to raise the stepping stones.',
+    sky: won ? { top: '#3e5a90', mid: '#c0b8d8', bot: '#ffd8a8', fog: '#e0d4dc', near: 40, far: 190 } : { top: '#4a6694', mid: '#aab8d4', bot: '#eadfd4', fog: '#c4cede', near: 30, far: 170 },
+    light: { sky: won ? '#fff0d8' : '#e4ecff', ground: '#3e4454', hemi: 1.05, sun: won ? '#ffe0b0' : '#f4f0ff', sunI: 1.15, dir: [-0.35, 0.62, -0.55] },
+    floors: [rect(-7, 13.2, 7, 22), { t: 'c', x: 0, z: 13.2, r: 4.2 }, rect(-1.0, 22, 1.0, 26.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, 18.5, Math.PI]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1801), lights = [], RK = { emissive: '#05060a' };
+  Z.water = { x: 0, z: -6, w: 320, d: 320, y: -0.32, color: won ? '#c8c4e0' : '#b4c6e4', mirror: true };
+  B.geo(mountainRing(90, 200, 40, 23, 5), won ? '#8a84a8' : '#7c88a8');
+  // the far shore: pale cliffs and a ring of tall white crystal spires standing up out of the lake
+  for (let i = 0; i < 18; i++) { const a = R() * 6.283, r = 38 + R() * 46, rr = 1.2 + R() * 2.6; B.cone(i % 3 ? '#dfe8f6' : '#c4d0e6', Math.sin(a) * r, -0.3 + rr * 2.2, Math.cos(a) * r - 6, rr, rr * 5, 6, R(), { metalness: 0.5, roughness: 0.18, emissive: '#1a2438' }); }
+  for (let i = 0; i < 10; i++) { const a = R() * 6.283, r = 20 + R() * 12, rr = 0.4 + R() * 0.7; const x = Math.sin(a) * r, z = Math.cos(a) * r - 6; if (Math.abs(x) < 9 && z > -34 && z < 14) continue; B.cone('#e8f0fc', x, -0.3 + rr * 2.2, z, rr, rr * 5, 6, R(), { metalness: 0.6, roughness: 0.12, emissive: '#22304a' }); }
+  // the south shore: smooth white pebbles, pale reeds, two stone lanterns and a floating torii out in the shallows
+  B.box('#cfcfc8', 0, -0.2, 17.6, 14.4, 0.4, 9.2, 0, RK); B.cyl('#cfcfc8', 0, -0.2, 13.2, 4.2, 0.4, 28, RK);
+  for (let i = 0; i < 90; i++) { const x = (R() - 0.5) * 13.6, z = 13.6 + R() * 8.2; B.sph(i % 3 ? '#e6e4dc' : '#bdbab2', x, 0.02, z, 0.08 + R() * 0.12, 0.45, 6); }
+  for (let i = 0; i < 26; i++) { const sx = R() < 0.5 ? -1 : 1, x = sx * (6.6 + R() * 0.8), z = 13.6 + R() * 8; B.grass(x, z, '#a8b098', 1.1); }
+  for (const sx of [-1, 1]) { stoneLantern(B, sx * 3.0, 14.8, lights, 0.9); S.push(circ(sx * 3.0, 14.8, 0.36, 2)); }
+  { const tz = 9.4; for (const sx of [-1, 1]) B.cyl('#c8402e', sx * 1.9, 1.6, tz, 0.17, 4.2, 10); B.box('#c8402e', 0, 3.4, tz, 5.2, 0.3, 0.36); B.box('#2a2222', 0, 3.75, tz, 5.8, 0.26, 0.44); B.box('#c8402e', 0, 2.7, tz, 4.2, 0.18, 0.22); }
+  // the little pier where the ship's boat ties up
+  B.box('#8a7060', 0, -0.02, 24.1, 2.0, 0.12, 4.2); for (const sx of [-1, 1]) for (let z = 22.4; z <= 26; z += 1.2) B.cyl('#5a4638', sx * 0.92, -0.4, z, 0.09, 1.2, 6);
+  // five islets, each with a round stone dais where a misted mirror stands (the mirrors are built in main.js)
+  C18S.anchors.forEach(([x, z], ai) => { const ir = C18S.isleRs[ai]; Z.floors.push({ t: 'c', x, z, r: ir });
+    B.cyl('#c8c6c0', x, -0.25, z, ir + 0.1, 0.5, 26, RK); B.cyl('#a4a6ac', x, 0.06, z, 1.3, 0.12, 20); B.add(G.torus(0.03, 32), '#d8c080', x, 0.13, z, 1.3, 1.3, 1.3, Math.PI / 2);
+    for (let i = 0; i < 5; i++) { const a = R() * 6.283, r = ir - 0.3; B.sph('#b8b6b0', x + Math.sin(a) * r, 0.05, z + Math.cos(a) * r, 0.2 + R() * 0.2, 0.6, 6); }
+    S.push(circ(x, z, 0.55, 3)); });
+  // the north isle and the Mirror Hall: an eight-sided pavilion with a silver roof and a tall mirrored door
+  { const [hx, hz] = C18S.hall; Z.floors.push({ t: 'c', x: hx, z: hz, r: C18S.hallR }, rect(-1.2, hz + C18S.hallR - 0.4, 1.2, hz + C18S.hallR + 1.6));
+    B.cyl('#c8c6c0', hx, -0.25, hz, C18S.hallR + 0.1, 0.5, 30, RK); B.box('#c8c6c0', 0, -0.25, hz + C18S.hallR + 0.6, 2.6, 0.5, 2.2);
+    B.cyl('#e4e2dc', hx, 0.25, hz - 0.6, 3.9, 0.5, 8, { roughness: 0.4 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + Math.PI / 8; B.cyl('#f2f0ea', hx + Math.sin(a) * 3.5, 2.4, hz - 0.6 + Math.cos(a) * 3.5, 0.2, 4.0, 10); }
+    B.cyl('#aab4c8', hx, 2.4, hz - 0.6, 3.3, 4.0, 8, { metalness: 0.7, roughness: 0.15, emissive: '#1a2234' });
+    B.cone('#c8d0e0', hx, 5.6, hz - 0.6, 4.6, 2.4, 8, Math.PI / 8, { metalness: 0.75, roughness: 0.2, emissive: '#141a28' }); B.cone('#e8ecf4', hx, 7.2, hz - 0.6, 1.0, 1.4, 8, Math.PI / 8, { metalness: 0.8, roughness: 0.15 }); B.sph('#ffe0a0', hx, 8.05, hz - 0.6, 0.26, 1, 10, { emissive: '#c08a30' });
+    B.box('#2a2a34', 0, 1.6, hz + 2.75, 2.2, 3.0, 0.12); B.box('#d8c080', 0, 3.2, hz + 2.8, 2.8, 0.22, 0.2);
+    S.push(circ(hx, hz - 0.6, 3.6, 6)); CAMOCC.push({ x: hx, z: hz - 0.6, hw: 4.4, hd: 4.4, y0: 3.4, h: 9 });
+    for (const sx of [-1, 1]) { stoneLantern(B, hx + sx * 2.6, hz + 4.0, lights, 0.9); S.push(circ(hx + sx * 2.6, hz + 4.0, 0.36, 2)); }
+    Z.gates.push({ flag: 'c18open', x: 0, z: -27.0, hw: 1.2, hd: 0.25, h: 3.0, style: 'veil' });
+    Z.exits.push({ x0: -0.9, z0: -27.9, x1: 0.9, z1: -27.3, to: 'kagaminoma', at: [0, -7.2, 0], flag: 'c18open' }); }
+  Z.npcs.push({ id: 'tora18', kind: 'tora', name: 'Tora-Sen', x: C18S.tora[0], z: C18S.tora[1], yaw: Math.PI - 0.3 });
+  Z.signs.push({ x: 2.2, z: 19.6, yaw: Math.PI, text: 'Kagamijima. The lake shows you as you are. Some travellers do not like that.' });
+  if (won) for (const [x, z] of C18S.anchors) lights.push([x, 1.6, z, '#ffe0a8', 1.8, 0]);
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Mirror Hall: a round hall walled with tall mirrors, a polished floor and an open roof to the moon. Nanashi waits here.
+   The fight against Kage-Tora: three floating mirror shards fire beams of grey light; a bark breaks a shard that has just fired. */
+function kagaminoma(F) {
+  const won = !!F.c18win;
+  const Z = {
+    id: 'kagaminoma', name: 'The Mirror Hall', jp: '鏡の間', song: 'ch18', amb: 'chamber', kill: 'void', noLeap: true,
+    noLeapHint: 'Only mirrors that way.',
+    sky: won ? { top: '#1e2a50', mid: '#5a5a80', bot: '#e0b890', fog: '#5a5a74', near: 30, far: 120 } : { top: '#0e1428', mid: '#2a3454', bot: '#7a88a8', fog: '#3e4868', near: 22, far: 100 },
+    light: { sky: won ? '#ffe8d0' : '#c8d8ff', ground: '#22242e', hemi: 1.0, sun: won ? '#ffd8a8' : '#d8e4ff', sunI: 1.0, dir: [0.25, 0.85, 0.3] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 8.8 }, rect(-1.2, -10.2, 1.2, -8.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -7.2, 0], arena: { x: 0, z: 0, r: 8.4 }, camR: 8.8, camWall: 8.9
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1811), lights = [], RK = { emissive: '#04050a' };
+  B.box('#1a1c26', 0, -3, 0, 60, 6, 60, 0, RK);
+  // the floor: dark polished stone like still water, with a ring of gold and the two halves of a medallion inlaid at the centre
+  B.cyl('#20242e', 0, 0.004, 0, 8.8, 0.012, 48, { metalness: 0.6, roughness: 0.12 });
+  for (let i = 0; i < 3; i++) B.add(G.torus(0.01, 64), '#c8a860', 0, 0.02, 0, 3 + i * 2.6, 3 + i * 2.6, 3 + i * 2.6, Math.PI / 2);
+  B.add(G.cyl(32), '#a88a48', 0, 0.02, 0, 1.2, 0.01, 1.2, 0, 0, 0, { metalness: 0.8, roughness: 0.3 }); B.box('#20242e', 0, 0.026, 0, 0.06, 0.01, 2.4);
+  // sixteen tall mirror panels round the wall, in dark frames, with a gap at the south door
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + Math.PI / 16, x = Math.sin(a) * 9.6, z = Math.cos(a) * 9.6; if (z < -8.5 && Math.abs(x) < 2.6) continue;
+    B.box('#2a2834', x, 3.2, z, 3.5, 6.4, 0.3, a); B.box('#b8c4dc', x - Math.sin(a) * 0.17, 3.2, z - Math.cos(a) * 0.17, 3.0, 5.8, 0.04, a, { metalness: 1, roughness: 0.04, emissive: '#18203a' });
+    B.box('#c8a860', x - Math.sin(a) * 0.2, 6.25, z - Math.cos(a) * 0.2, 3.1, 0.12, 0.06, a); S.push(circ(x, z, 1.8, 7)); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = Math.sin(a) * 9.4, z = Math.cos(a) * 9.4; if (z < -8.5 && Math.abs(x) < 2) continue; B.cyl('#3a3644', x, 3.3, z, 0.26, 6.6, 10); B.sph('#ffd890', x, 6.9, z, 0.2, 1, 8, { emissive: '#a87020' }); }
+  // a high ring beam and the open roof
+  B.add(G.torus(0.04, 64), '#2a2834', 0, 6.8, 0, 9.6, 9.6, 9.6, Math.PI / 2);
+  B.box('#2a2834', 0, 3.4, -9.9, 3.2, 0.3, 0.6); for (const sx of [-1, 1]) B.cyl('#3a3644', sx * 1.5, 1.7, -9.8, 0.2, 3.4, 10);
+  Z.exits.push({ x0: -1.0, z0: -10.2, x1: 1.0, z1: -9.8, to: 'kagamijima', at: [0, -24.6, Math.PI], flag: 'c18boss' });
+  if (won) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; lights.push([Math.sin(a) * 8.4, 2.4, Math.cos(a) * 8.4, '#ffd8a0', 1.8, 0]); }
+  else for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.4; lights.push([Math.sin(a) * 8.4, 2.4, Math.cos(a) * 8.4, '#a8c0ff', 1.6, 0]); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku, chochinmaru, tomo, kagamijima, kagaminoma };
