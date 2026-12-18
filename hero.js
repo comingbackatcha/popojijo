@@ -38,7 +38,8 @@ function strandTex() {
 export const EAR_REST = 2.25, EAR_YAW = 1.35;
 export const FURNIGHT = { uFill: { value: 0 }, uNRim: { value: new THREE.Color('#9fb4ff') }, uNRimK: { value: 0 }, uWet: { value: 0 },
   // Version 42: Popo-Jijo's own rim light, a kicker from the sun (or moon) side that outlines his fur in every shot
-  uHRim: { value: new THREE.Color('#ffe6c0') }, uHRimK: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) } };
+  uHRim: { value: new THREE.Color('#ffe6c0') }, uHRimK: { value: 0 }, uSunV: { value: new THREE.Vector3(0, 1, 0) },
+  /* Version 47.8: how hard the breeze ruffles the fur (0 still air, about 1 in a gust) */ uBlow: { value: 0 } };
 const TUFT = 0.2; // tufts per strand-density unit: the old density counted single strands
 
 /* one fur shell material: MeshStandardMaterial with the shell offset, strand cut-out, root shadow and a soft rim of light */
@@ -52,7 +53,7 @@ function furMat(o, k, n) {
     Object.assign(sp.uniforms, m.userData.fur, FURNIGHT);
     const B = !!o.bend;
     // all the outer shells of a part draw in one call: each copy reads its shell from aShell
-    sp.vertexShader = 'attribute float aFurLen; uniform float uShell; uniform float uLen; uniform float uDroop; uniform float uWind; uniform float uWet; varying vec2 vFurUv; varying float vShell;\n#ifdef USE_INSTANCING\nattribute float aShell;\n#endif\n' + (B ? 'uniform vec3 uBend;\n' : '') + sp.vertexShader
+    sp.vertexShader = 'attribute float aFurLen; uniform float uShell; uniform float uLen; uniform float uDroop; uniform float uWind; uniform float uWet; uniform float uBlow; varying vec2 vFurUv; varying float vShell;\n#ifdef USE_INSTANCING\nattribute float aShell;\n#endif\n' + (B ? 'uniform vec3 uBend;\n' : '') + sp.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float fShell = uShell;
         #ifdef USE_INSTANCING
@@ -73,7 +74,11 @@ function furMat(o, k, n) {
         // wet fur lies flat and hangs: shorter shells, more droop
         transformed += fN * uLen * aFurLen * fShell * (1.0 - 0.42 * uWet);
         transformed.y -= uDroop * aFurLen * fShell * fShell * (1.0 + 1.6 * uWet);
-        transformed.x += sin(uWind + position.y * 9.0) * 0.006 * fShell * fShell * (1.0 - 0.7 * uWet);`);
+        transformed.x += sin(uWind + position.y * 9.0) * 0.006 * fShell * fShell * (1.0 - 0.7 * uWet);
+        // Version 47.8: the breeze ruffles the fur in soft travelling waves, harder in a gust
+        { float fw = fShell * fShell * (1.0 - 0.7 * uWet) * uBlow;
+          transformed.x += sin(uWind * 1.9 + position.y * 14.0 + position.z * 11.0) * 0.011 * fw;
+          transformed.z += sin(uWind * 1.45 + position.x * 12.0 + position.y * 6.0) * 0.007 * fw; }`);
     sp.fragmentShader = 'uniform vec2 uDens; uniform sampler2D uTex; uniform vec3 uRim; uniform float uFill; uniform vec3 uNRim; uniform float uNRimK; uniform float uWet; uniform vec3 uHRim; uniform float uHRimK; uniform vec3 uSunV; varying vec2 vFurUv; varying float vShell;\n' + sp.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         // strands lean as they grow, so the tufts look combed down and back; wet, they clump into fewer, thicker points

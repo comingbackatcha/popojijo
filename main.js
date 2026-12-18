@@ -608,7 +608,7 @@ function bark() {
     const kx = (e.x - P.x) / (d || 1), kz = (e.z - P.z) / (d || 1); hit++;
     if (e.kind === 'moth') { mothScatter(e); continue; }
     if (e.kind === 'straw') continue;
-    e.alert = Math.max(e.alert, 3); e.flash = 0.15;
+    e.alert = Math.max(e.alert, 3); e.flash = 0.15; /* Version 47.8 */ e.hr = 0.8; e.hrBig = 0; e.hrx = kx; e.hrz = kz;
     if (e.kind === 'samurai') { if (e.st !== 'stagger') { e.st = 'stagger'; e.stT = 0.25; e.kx = kx * 2.5; e.kz = kz * 2.5; } }
     else if (e.kind === 'fox') { e.st = 'rest'; e.stT = -0.4; e.hitDone = true; e.kx = kx * 6; e.kz = kz * 6; }
     else if (e.kind === 'crow' || e.kind === 'wisp') { e.dive = 0; e.cd = Math.max(e.cd || 0, 2.2); e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
@@ -1177,6 +1177,7 @@ function hurtEnemy(e, dmg, fromX, fromZ, kind) {
   e.kx = dx / d * 7; e.kz = dz / d * 7; inkHit(e.x, (e.m.userData.hy || 1), e.z, dx / d, dz / d, kind);
   burst(e.x, (e.m.userData.hy || 1), e.z, 10, '#ffe6a0', 5, 0.35, 0.35, 1); sparks(e.x, (e.m.userData.hy || 1), e.z, PHONE ? 10 : 16, '#fff0c0', 6); if (kind === 'lunge') punch(3, 0.004);
   const big = kind === 'lunge' || kind === 'cleave' || kind === 'cleaveFull' || kind === 'crit' || kind === 'fin'; HIT(big ? 'heavy' : 'hit', big ? 0.9 : 1, 1, 'hit'); rumble(big ? 'heavy' : 'hit'); shake(0.12, big ? 0.25 : 0.12); hitstop(big ? 0.07 : 0.045);
+  /* Version 47.8: the foe reacts to the hit (squash, lean back, spring up) */ e.hr = 1; e.hrBig = big ? 1 : 0; e.hrx = dx / d; e.hrz = dz / d;
   if (e.hp <= 0) {
     e.dead = true; ZG.remove(e.m); inkBlot(e.x, e.z, 1.9, 0.8); HIT('poof', 0.9, 1, 'kill'); rumble('kill'); if (e.brk) { ZG.remove(e.brk); e.brk = null; }
     // the last foe of a real exchange goes down in a moment of slow motion
@@ -1366,7 +1367,7 @@ function updateEnemies(dt) {
     if (e.shy && !CALM.told) { CALM.told = true; tipOnce('calm', "While Hotaru's light is at work, the moon's creatures keep their distance.", 0.3); }
     if (e.ward) { const w = e.ward.userData; w.flash = Math.max(0, (w.flash || 0) - dt); w.m.opacity = 0.13 + Math.sin(e.t * 3) * 0.03 + w.flash * 1.4; w.wire.material.opacity = 0.35 + w.flash * 2; w.h.material.opacity = 0.3 + w.flash; e.ward.rotation.y += dt * 0.6; }
     if (e.passive) { const u = e.m.userData; u.body.rotation.z = Math.sin(e.t * 1.3) * 0.02 + (e.flash > 0 ? Math.sin(e.t * 60) * 0.05 : 0); if (u.halo) u.halo.material.opacity = S.flags.tut_cleave || !TUT.on ? 0.2 + Math.sin(e.t * 3) * 0.1 : 0.35 + Math.sin(e.t * 4) * 0.15; continue; }
-    if (e.practice) { e.alert = 0; e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.pow(0.02, dt); e.kz *= Math.pow(0.02, dt); e.m.position.x = e.x; e.m.position.z = e.z; if (e.m.position.y < 0.05) e.m.position.y = Math.sin(e.t * 2.2) * 0.12 + 0.12; e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(P.x - e.x, P.z - e.z)) * Math.min(1, dt * 3); continue; }
+    if (e.practice) { hitReact(e, dt); e.alert = 0; e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.pow(0.02, dt); e.kz *= Math.pow(0.02, dt); e.m.position.x = e.x; e.m.position.z = e.z; if (e.m.position.y < 0.05) e.m.position.y = Math.sin(e.t * 2.2) * 0.12 + 0.12; e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(P.x - e.x, P.z - e.z)) * Math.min(1, dt * 3); continue; }
     const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), hidden = P.smoke > 0 || MODE !== 'play';
     if (!hidden && !e.shy && d < (e.kind === 'lantern' ? 9 : 7.5)) e.alert = Math.max(e.alert, 3);
     if (hidden || e.shy) e.alert = Math.min(e.alert, 0.5);
@@ -1414,8 +1415,9 @@ function updateEnemies(dt) {
     else if (e.kind === 'fox') foxTick(e, dt, dx, dz, d, hidden);
     else if (e.kind === 'moth') { mothTick(e, dt, dx, dz, d, hidden); if (e.dead) continue; }
     if (e.kind !== 'crow' && e.kind !== 'moth' && !e.gone) { const r = pushOut(e.x, e.z, e.r, L); e.x = r[0]; e.z = r[1]; }
-    e.m.position.set(e.x, 0, e.z);
-    const fl = e.flash > 0 ? 1 : 0; (e.m.userData.mats || []).forEach(mm => { if (mm.emissive) { if (fl) mm.emissive.setRGB(1, 1, 1); else if (!mm.userData.e0) mm.userData.e0 = mm.emissive.clone(); else if (e.kind !== 'lantern' || mm !== e.m.userData.fireM) mm.emissive.copy(mm.userData.e0); } });
+    e.m.position.set(e.x, 0, e.z); hitReact(e, dt);
+    /* Version 47.8: the white hit flash fades out instead of snapping off */
+    const fk = clamp(e.flash / 0.12, 0, 1); (e.m.userData.mats || []).forEach(mm => { if (!mm.emissive) return; if (!mm.userData.e0) mm.userData.e0 = mm.emissive.clone(); if (e.kind === 'lantern' && mm === e.m.userData.fireM) { if (fk > 0) mm.emissive.lerp(_hrW, fk); } else { mm.emissive.copy(mm.userData.e0); if (fk > 0) mm.emissive.lerp(_hrW, fk); } });
   }
   ENT.enemies = ENT.enemies.filter(e => !e.dead);
   // shots
@@ -1672,6 +1674,25 @@ function breakFoe(e) {
     g.userData = { ring, stars, rm }; ZG.add(g); e.brk = g;
   }
   tipOnce('finish', 'Its balance is broken! Press ' + actText('a') + ' close by for a finishing blow.', 0.05);
+}
+/* ---- Version 47.8: foes react to hits. A hit squashes the foe down and leans it back away from the blow, then it springs
+   up with one small overshoot; a foe that is dizzy (barked at, stunned or with its balance broken) sways in a slow circle ---- */
+var _hrW = new THREE.Color(1, 1, 1);
+function hitReact(e, dt) {
+  const m = e.m; if (!m) return;
+  if (!e.sc0) { e.sc0 = m.scale.clone(); e.rx0 = m.rotation.x; e.rz0 = m.rotation.z; if (!e.rx0 && !e.rz0) m.rotation.order = 'ZXY'; }
+  let sq = 0, rx = 0, rz = 0;
+  if (e.hr > 0) {
+    e.hr = Math.max(0, e.hr - dt / (e.hrBig ? 0.5 : 0.38)); const k = 1 - e.hr, fly = e.kind === 'crow' || e.kind === 'wisp' || e.kind === 'moth' ? 0.5 : 1;
+    sq = Math.exp(-k * 4.5) * Math.cos(k * 10.5) * (e.hrBig ? 0.24 : 0.16) * fly;
+    const lean = Math.sin(Math.min(1, k * 2.4) * Math.PI) * (e.hrBig ? 0.36 : 0.22) * (1 - k * 0.6) + Math.exp(-k * 5) * Math.sin(k * 14) * 0.04;
+    rx = (e.hrz || 0) * lean; rz = -(e.hrx || 0) * lean;
+  }
+  const dizzy = e.broken > 0 || e.stunT > 0 || (e.kind === 'samurai' && e.st === 'stagger');
+  if (dizzy) { e.dzT = (e.dzT || 0) + dt; const w = Math.min(1, e.dzT * 2.5) * 0.09; rx += Math.sin(e.dzT * 5) * w; rz += Math.cos(e.dzT * 5) * w; } else e.dzT = 0;
+  const on = Math.abs(sq) > 0.0005 || Math.abs(rx) > 0.0005 || Math.abs(rz) > 0.0005;
+  if (!on && !e.hrOn) return; e.hrOn = on; if (!on) { sq = rx = rz = 0; }
+  m.scale.set(e.sc0.x * (1 + sq * 0.55), e.sc0.y * (1 - sq), e.sc0.z * (1 + sq * 0.55)); m.rotation.x = e.rx0 + rx; m.rotation.z = e.rz0 + rz;
 }
 function brokenHold(e, dt) {
   e.broken -= dt; e.alert = Math.max(e.alert, 2);
@@ -2025,7 +2046,7 @@ function lifeScape(id) {
   return m[id] || Z.amb;
 }
 // one paw down: louder the faster Popo runs; a heavier thump after a dash or a jump
-function pawDown(v, land) { SND('paw', { s: surfAt(P.x, P.z), v, land }); if (typeof prtStep === 'function' && PRT) prtStep(); }
+function pawDown(v, land) { SND('paw', { s: surfAt(P.x, P.z), v, land }); if (typeof prtStep === 'function' && PRT) prtStep(); /* Version 47.8 */ if (typeof groundKick === 'function') groundKick(v, land); }
 /* ---------------- Version 40: jump, air dash, Paw Quake, air combo, wall run and the sash swing ----------------
    Every move still goes through the same walls and gates. A jump lands only on real ground, else Popo falls as before,
    and the reach of a jump plus an air dash stays about the same as a lunge, so no gap or gate is skipped. */
@@ -7020,7 +7041,7 @@ function climbTick(dt) {
     CLM.sp = Math.min(1, CLM.sp + dt * 0.6);
     if (CLM.vista > 0) { CLM.vista -= dt; camYaw += dt * 1.15; camManualT = 1; }
   } else if (CLM.st === 'glide') glideTick(dt, mx, mz, m);
-  if (L && L.m.userData.banner) L.m.userData.banner.rotation.y = Math.sin(T * 2.3) * 0.35 + 0.2;
+  if (L && L.m.userData.banner) { /* Version 47.8: the wind moves it more in a gust */ const gw = clamp(FURNIGHT.uBlow.value, 0, 1.2); L.m.userData.banner.rotation.y = Math.sin(T * (2.3 + gw * 2)) * (0.3 + 0.2 * gw) + 0.2; }
 }
 const turnTo = (a, b, k) => a + angDiff(a, b) * Math.min(1, k);
 function climbTop() {
@@ -8714,8 +8735,23 @@ function step(dt) {
 const FIGHT = { t: 0 };
 // the air of each place: cherry petals in the village, ground mist in Mistwood, ash and heat smoke on the peak
 const AMB = { look: null, acc: 0 };
+/* Version 47.8: what drifts on the wind in each place that had nothing in the air: [colours, how often, size, kind] */
+const AIRFLECK = {
+  harusono: [['#ffc8d4', '#ffe0e6', '#f7a8bc', '#fff4f6'], 0.4, 0.13], ichiboku: [['#ffc8d4', '#ffe0e6', '#f7a8bc', '#fff4f6'], 0.45, 0.13],
+  narushima: [['#9fbf5a', '#c9d27a', '#f4f0e6'], 0.18, 0.12], raijinden: [['#9fbf5a', '#c9d27a', '#e0b04a'], 0.14, 0.12],
+  tomoshi: [['#f4f8ff', '#e6f0f8'], 0.2, 0.06, 'spray'], shiose: [['#f4f0e6', '#e8f4ff'], 0.14, 0.06, 'spray'],
+  kitecliffs: [['#c9d27a', '#e0b04a', '#9fbf5a'], 0.3, 0.1], galepeak: [['#c9d27a', '#e0b04a', '#f4f0e6'], 0.3, 0.09],
+  teahouse: [['#fff4f6', '#ffe0e6', '#c9d27a'], 0.18, 0.11], cloudroof: [['#fff4f6', '#ffe0e6'], 0.16, 0.11],
+  sasanami: [['#9fbf5a', '#c9d27a', '#7fae4e'], 0.2, 0.12], heronlake: [['#f4f0e6', '#e8e0c8', '#c9d27a'], 0.18, 0.08],
+  inkvale: [['#f4ecd8', '#e8dcc0', '#1c1a20'], 0.18, 0.1], echoes: [['#f4ecd8', '#1c1a20'], 0.12, 0.09], kseal: [['#f4ecd8', '#1c1a20'], 0.12, 0.09],
+  fields: [['#fff6e0', '#f4f0e6'], 0.16, 0.07], cliffs: [['#c9d27a', '#e0b04a', '#9fbf5a'], 0.2, 0.12], rooftops: [['#ffc8d4', '#ffe0e6'], 0.12, 0.12],
+  kamibi: [['#ffcf8a', '#ffe6b8', '#ff9a5a'], 0.14, 0.06, 'ember'], foxtower: [['#ffcf8a', '#ffe6b8'], 0.1, 0.06, 'ember']
+};
+let AIRF = null, AIRK = 1;
 function ambientFX(dt) {
   const L = AMB.look; if (!L || !Z || MODE === 'title' && !P.model) return; const R = Math.random, k = Q.leafDens;
+  AIRF = !L.petals && !L.leaves && !L.snow && !L.ash && !L.rain ? AIRFLECK[Z.id] || null : null;
+  AIRK = (Z.id === 'harusono' || Z.id === 'ichiboku') && C16 ? clamp(1 - C16.grey / 0.32, 0.12, 1) : 1;
   AMB.acc += dt * 60; const n = Math.floor(AMB.acc); AMB.acc -= n;
   for (let j = 0; j < n; j++) {
     if (L.petals && R() < 0.5 * k) DUST.emit(P.x + (R() - 0.5) * 22, 4 + R() * 5, P.z + (R() - 0.5) * 22, 0.6 + R() * 0.6, -0.5 - R() * 0.4, (R() - 0.5) * 0.6, 7, 0.13 + R() * 0.07, R() < 0.5 ? '#ffc8d4' : '#ffe0e6', 0.95, 0, 0.1, 0);
@@ -8731,6 +8767,10 @@ function ambientFX(dt) {
     if (L.snow && R() < 0.05 * k) smoke(P.x + (R() - 0.5) * 24, 0.2 + R() * 0.5, P.z + (R() - 0.5) * 24, 1.2 + R(), 0.05, (R() - 0.5) * 0.4, 4, 2 + R() * 2, '#f2f6ff', 0.12, 0.8);
     if (L.wisps && R() < 0.2 * k) { const a = R() * 6.283, rr = 8 + R() * 16; smoke(P.x + Math.cos(a) * rr, -1.5 - R() * 3, P.z + Math.sin(a) * rr, 1.1 + R() * 0.6, 0.35 + R() * 0.3, (R() - 0.5) * 0.4, 6, 3 + R() * 3, '#ffffff', 0.2, 0.8); }
     if (L.wisps && R() < 0.12 * k) DUST.emit(P.x + (R() - 0.5) * 20, 1 + R() * 5, P.z + (R() - 0.5) * 20, 0.7 + R() * 0.4, (R() - 0.5) * 0.2, (R() - 0.5) * 0.3, 6, 0.05, '#fff6d8', 0.8, 0, 0.05, 0);
+    // Version 47.8: living wind. Places with nothing in the air get their own flecks, carried along the way the wind blows
+    if (AIRF && R() < AIRF[1] * AIRK * k * (PHONE ? 0.75 : 1)) { const w = 0.5 + 0.45 * ((WX && WX.wind) || 1), dx = GST.dir[0], dz = GST.dir[1], cs = AIRF[0], up = AIRF[3] === 'spray' || AIRF[3] === 'ember';
+      const bx = P.x - dx * 9 + (R() - 0.5) * 24, bz = P.z - dz * 9 + (R() - 0.5) * 24;
+      DUST.emit(bx, up ? 0.3 + R() * 2 : 3 + R() * 6, bz, dx * w * (0.8 + R() * 0.6) + (R() - 0.5) * 0.5, up ? 0.25 + R() * 0.35 : -0.35 - R() * 0.4, dz * w * (0.8 + R() * 0.6) + (R() - 0.5) * 0.5, 8, AIRF[2] * (0.8 + R() * 0.5), cs[Math.floor(R() * cs.length)], 0.9, 0, 0.1, 0); }
     if (L.rain && STORM.dawn < 1) {
       const r = 1 - (STORM.dawn || 0);
       for (let q = 0; q < 3; q++) if (R() < 0.9 * k * r) DUST.emit(P.x + (R() - 0.5) * 22 - 2, 8 + R() * 4, P.z + (R() - 0.5) * 22, 2.2, -16 - R() * 4, 0.4, 0.75, 0.05, '#bcd0ff', 0.6, 0, 0, 0);
@@ -9286,7 +9326,7 @@ function wetPose(u) {
 /* ---- paw prints: Popo leaves prints in snow, on dirt paths, in mud when it rains, and wet prints on stone and wood
    after a soaking; each fades away after a while ---- */
 var PRT = { mesh: null, i: 0, born: null, side: 1 };
-var PRT_MAX = 72;
+var PRT_MAX = 120; /* Version 47.8: was 72, room for paired prints */
 function prtMesh() {
   if (PRT.mesh) return PRT.mesh;
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff', alphaMap: pawTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -9299,23 +9339,56 @@ function prtMesh() {
   const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < PRT_MAX; i++) mesh.setMatrixAt(i, zero);
   scene.add(mesh); PRT.mesh = mesh; return mesh;
 }
-const PRT_KIND = { snow: ['#5d6d90', 0.7, 24], dirt: ['#6b4f36', 0.38, 12], mud: ['#3f2a1a', 0.62, 20], wet: ['#2a3340', 0.42, 7] };
+const PRT_KIND = { sand: ['#8a7048', 0.5, 20], sandWet: ['#5c4a32', 0.55, 12], snow: ['#5d6d90', 0.7, 24], dirt: ['#6b4f36', 0.38, 12], mud: ['#3f2a1a', 0.62, 20], wet: ['#2a3340', 0.42, 7] };
 function prtKind() {
+  /* Version 47.8: prints in beach sand too */ const sd = sandAt(P.x, P.z); if (sd) return sd;
   const s = surfAt(P.x, P.z);
   if (s === 'snow') return 'snow';
   if (s === 'dirt' || s === 'leaf' || s === 'grass') { if (WX.rainOk && WX.rain > 0.35 && s !== 'grass') return 'mud'; if (s === 'dirt') return 'dirt'; }
   if ((s === 'stone' || s === 'wood' || s === 'tile' || s === 'glass') && WET.show > 0.3) return 'wet';
   return null;
 }
+/* ---- Version 47.8: ground that reacts. Sand takes prints like snow; running feet kick up a little of the ground they
+   run on (dust on paths, leaves in the woods, sand, snow, bits of grass), and a landing throws up a small puff of it ---- */
+function sandAt(x, z) {
+  const id = Z && Z.id; if (typeof BOAT !== 'undefined' && BOAT.on) return null; if (C8 && C8.onWater) return null;
+  if (id === 'shiose') { if (x > -15.2 && x < 15.2 && z > -25.9 && z < -9.1) return z > -10.6 ? 'sandWet' : 'sand'; return null; }
+  if (id === 'seabed') return Math.hypot(x, z) < 18.6 ? 'sand' : null;
+  if (id === 'narushima') return Math.hypot(x, z + 26) < 6.2 ? 'sand' : null;
+  return null;
+}
+const KICK = { dirt: ['#8a6a48', '#a4845e'], sand: ['#d8c49a', '#c8b088'], sandWet: ['#8a7456', '#a08a68'], leaf: ['#c9d27a', '#e0b04a', '#9fbf5a', '#d98a3a'], grass: ['#7fae4e', '#9cc463', '#6a9a40'], snow: ['#ffffff', '#eef4ff'], mud: ['#4a3422', '#5a4030'] };
+function groundKick(v, land) {
+  if (!P.model || P.y > 0.05 || P.falling > 0 || MODE !== 'play' || !Z) return;
+  const sf = surfAt(P.x, P.z); let kind = sandAt(P.x, P.z) || (sf === 'dirt' || sf === 'leaf' || sf === 'grass' || sf === 'snow' ? sf : null);
+  if (kind === 'dirt' && WX.rainOk && WX.rain > 0.35) kind = 'mud';
+  if (!kind) return; const cols = KICK[kind], R = Math.random, fy = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+  const ph = PHONE ? 0.6 : 1;
+  if (land) {
+    const n = Math.round((kind === 'grass' ? 5 : 9) * clamp(v, 0.4, 1) * ph);
+    for (let i = 0; i < n; i++) { const a = R() * 6.283, sp = 1.2 + R() * 1.6;
+      DUST.emit(P.x + Math.cos(a) * 0.3, 0.08, P.z + Math.sin(a) * 0.3, Math.cos(a) * sp, 0.9 + R() * 1.3, Math.sin(a) * sp, 0.55 + R() * 0.3, kind === 'leaf' ? 0.1 : 0.06 + R() * 0.04, cols[Math.floor(R() * cols.length)], 0.85, kind === 'leaf' ? 1.2 : 4, 1.2, kind === 'leaf' ? 0 : 1.4); }
+    return;
+  }
+  // running steps only: walking stays tidy
+  if (kind === 'snow' || v < 0.75 || R() > (kind === 'grass' ? 0.35 : 0.7) * ph) return;
+  const n = kind === 'grass' ? 1 : 2;
+  for (let i = 0; i < n; i++) DUST.emit(P.x - fy * 0.25 + (R() - 0.5) * 0.3, 0.07, P.z - fz * 0.25 + (R() - 0.5) * 0.3, -fy * (0.8 + R()) + (R() - 0.5), 0.8 + R() * 0.9, -fz * (0.8 + R()) + (R() - 0.5), 0.45 + R() * 0.25, kind === 'leaf' ? 0.09 : 0.05 + R() * 0.03, cols[Math.floor(R() * cols.length)], 0.75, kind === 'leaf' ? 1.5 : 4, 1.4, kind === 'leaf' ? 0 : 1.3);
+}
 function prtStep() {
   if (!P.model || P.y > 0.05 || P.falling > 0) return; const kind = prtKind(); if (!kind) return;
+  prtPut(kind, -0.05);
+  /* Version 47.8: in deep snow and soft sand both paws of a pair leave a print, a little bigger, so the trail reads clearly */
+  if (kind === 'snow' || kind === 'sand' || kind === 'sandWet') prtPut(kind, 0.3);
+}
+function prtPut(kind, fwd) {
   const mesh = prtMesh(), [col, alpha, life] = PRT_KIND[kind], i = PRT.i; PRT.i = (PRT.i + 1) % PRT_MAX; PRT.side = -PRT.side;
   const yaw = P.yaw, ox = Math.cos(yaw) * 0.11 * PRT.side, oz = -Math.sin(yaw) * 0.11 * PRT.side;
-  _snQ.setFromAxisAngle(_snY, yaw + Math.PI + (Math.random() - 0.5) * 0.15); const sc = kind === 'snow' ? 1.1 : 1;
-  _snM.compose(_snV.set(P.x + ox - Math.sin(yaw) * 0.05, 0.048 + (i % 8) * 0.0008, P.z + oz - Math.cos(yaw) * 0.05), _snQ, _snS.set(sc, 1, sc)); mesh.setMatrixAt(i, _snM); mesh.instanceMatrix.needsUpdate = true;
+  _snQ.setFromAxisAngle(_snY, yaw + Math.PI + (Math.random() - 0.5) * 0.15); const sc = kind === 'snow' ? 1.4 : kind === 'sand' || kind === 'sandWet' ? 1.25 : 1;
+  _snM.compose(_snV.set(P.x + ox + Math.sin(yaw) * fwd, 0.048 + (i % 8) * 0.0008, P.z + oz + Math.cos(yaw) * fwd), _snQ, _snS.set(sc, 1, sc)); mesh.setMatrixAt(i, _snM); mesh.instanceMatrix.needsUpdate = true;
   _prc.set(col); mesh.setColorAt(i, _prc); mesh.instanceColor.needsUpdate = true;
   PRT.born[i] = T; PRT.life[i] = life * (kind === 'wet' ? 0.6 + 0.6 * WET.show : 1); PRT.a[i] = alpha * (kind === 'wet' ? WET.show : 1);
-  if (kind === 'snow' && Math.random() < 0.6) DUST.emit(P.x + ox, 0.06, P.z + oz, (Math.random() - 0.5) * 0.5, 0.5, (Math.random() - 0.5) * 0.5, 0.45, 0.07, '#ffffff', 0.7, 2, 0.6, 1);
+  if (kind === 'snow' && fwd < 0 && Math.random() < 0.6) DUST.emit(P.x + ox, 0.06, P.z + oz, (Math.random() - 0.5) * 0.5, 0.5, (Math.random() - 0.5) * 0.5, 0.45, 0.07, '#ffffff', 0.7, 2, 0.6, 1);
   if (kind === 'mud' && Math.random() < 0.5) FX.emit(P.x + ox, 0.05, P.z + oz, (Math.random() - 0.5) * 0.8, 0.9, (Math.random() - 0.5) * 0.8, 0.35, 0.04, '#5a4030', 0.8, 9, 0.2, 0);
 }
 var _prc = new THREE.Color();
@@ -9330,7 +9403,8 @@ function prtClear() { if (!PRT.mesh) return; PRT.born.fill(-999); prtTick(); }
    with petals or snow riding it; and grass Popo runs through stays bent in a little wake before springing back ---- */
 var GST = { t: 5, on: false, front: 0, start: 0, end: 0, dir: [1, 0], s: 0, sp: 7.5, trT: 0, n: 0 };
 var GST_SKIP = { moon: 1, observatory: 1, skybridge: 1 };
-var GST_FLECK = { village: ['#ffc8d4', '#ffe0e6', '#f7a8bc'], fields: ['#f2d36b', '#c9d27a', '#ffe9a8'], pass: ['#ffffff', '#eef6ff'], summit: ['#ffffff', '#eef6ff'], mistwood: ['#c9d27a', '#8fb35a', '#e0b04a'], cliffs: ['#c9d27a', '#e0b04a'], peak: ['#ff9a4a', '#ffcf6a'], falls: ['#d8f0ff', '#c9d27a'], mirror: ['#e8f4ff', '#ffe0e6'], rooftops: ['#ffc8d4', '#e0b04a'] };
+var GST_FLECK = { village: ['#ffc8d4', '#ffe0e6', '#f7a8bc'], fields: ['#f2d36b', '#c9d27a', '#ffe9a8'], pass: ['#ffffff', '#eef6ff'], summit: ['#ffffff', '#eef6ff'], mistwood: ['#c9d27a', '#8fb35a', '#e0b04a'], cliffs: ['#c9d27a', '#e0b04a'], peak: ['#ff9a4a', '#ffcf6a'], falls: ['#d8f0ff', '#c9d27a'], mirror: ['#e8f4ff', '#ffe0e6'], rooftops: ['#ffc8d4', '#e0b04a'],
+  /* Version 47.8 */ harusono: ['#ffc8d4', '#ffe0e6', '#fff4f6'], ichiboku: ['#ffc8d4', '#ffe0e6', '#fff4f6'], narushima: ['#9fbf5a', '#c9d27a'], kitecliffs: ['#c9d27a', '#e0b04a'], galepeak: ['#c9d27a', '#e0b04a'], sasanami: ['#9fbf5a', '#c9d27a'], heronlake: ['#f4f0e6', '#c9d27a'], teahouse: ['#fff4f6', '#c9d27a'], inkvale: ['#f4ecd8', '#1c1a20'], tomoshi: ['#f4f8ff'], snowpath: ['#ffffff', '#eef6ff'], aurora: ['#ffffff', '#eef6ff'] };
 function gustStart() {
   const a = (Math.random() - 0.5) * 1.1, d = [Math.cos(a), Math.sin(a)], along = P.x * d[0] + P.z * d[1];
   Object.assign(GST, { on: true, dir: d, front: along - 26, start: along - 26, end: along + 30, s: 0.65 + Math.random() * 0.35 * Math.max(1, WX.wind), sp: 7 + Math.random() * 2.5 }); GST.n++;
@@ -9347,14 +9421,18 @@ function gustTick(dt) {
       const [dx, dz] = GST.dir, side = (Math.random() - 0.5) * 24, along = P.x * dx + P.z * dz, back = GST.front - along;
       const x = P.x + dx * back - dz * side, z = P.z + dz * back + dx * side;
       DUST.emit(x, 0.3 + Math.random() * 2.2, z, dx * GST.sp * 1.05, 0.3 + Math.random() * 0.8, dz * GST.sp * 1.05, 3, 0.08 + Math.random() * 0.05, fl[Math.floor(Math.random() * fl.length)], 0.9, 0.2, 0.05, 0); }
-    if (GST.front > GST.end) { GST.on = false; GST.t = 9 + Math.random() * 11 / Math.max(0.7, WX.wind); }
+    if (GST.front > GST.end) { GST.on = false; GST.t = 7 + Math.random() * 9 / Math.max(0.7, WX.wind); /* Version 47.8: gusts a little more often */ }
   }
   U.gust.value.set(GST.dir[0], GST.dir[1], GST.front, str);
+  /* Version 47.8: living wind on Popo's fur: a soft ruffle in any breeze, more when windy, most as a gust rolls over him */
+  { const gd = P.x * GST.dir[0] + P.z * GST.dir[1] - GST.front, gp = GST.on ? Math.exp(-gd * gd * 0.09) * str : 0, wl = clamp(((WX && WX.wind) || 1) - 0.8, 0, 1.6);
+    const inside = GST_SKIP[Z.id] || Z.under || Z.id === 'archive' || Z.id === 'lamproom' || Z.id === 'bellstair' || Z.id === 'frostcave' || Z.id === 'seabed';
+    const want = inside ? 0.08 : clamp(0.22 + wl * 0.3 + gp * 1.1, 0, 1.2); FURNIGHT.uBlow.value += (want - FURNIGHT.uBlow.value) * Math.min(1, dt * 2.5); }
   // the wake behind Popo
   const tr = U.tr.value, spd = Math.hypot(P.vx || 0, P.vz || 0);
-  for (const v of tr) v.z = Math.max(0, v.z - dt / 1.5);
+  for (const v of tr) v.z = Math.max(0, v.z - dt / 2.3); /* Version 47.8: grass stays parted longer */
   GST.trT -= dt;
-  if (GST.trT <= 0 && spd > 1.2 && MODE === 'play' && P.y < 0.1 && !P.boat) { GST.trT = 0.2; for (let i = 3; i > 0; i--) tr[i].copy(tr[i - 1]); tr[0].set(P.x, P.z, P.dodge > 0 || P.lunge > 0 ? 1.15 : 0.8, P.dodge > 0 || P.lunge > 0 ? 1.7 : 1.05); }
+  if (GST.trT <= 0 && spd > 1.2 && MODE === 'play' && P.y < 0.1 && !P.boat) { GST.trT = 0.2; for (let i = tr.length - 1; i > 0; i--) tr[i].copy(tr[i - 1]); tr[0].set(P.x, P.z, P.dodge > 0 || P.lunge > 0 ? 1.15 : 0.8, P.dodge > 0 || P.lunge > 0 ? 1.7 : 1.05); }
 }
 function gustReset() { GST.on = false; GST.t = 4 + Math.random() * 4; if (LK.U && LK.U.tr) for (const v of LK.U.tr.value) v.z = 0; if (LK.U && LK.U.gust) LK.U.gust.value.w = 0; }
 
@@ -14326,6 +14404,7 @@ window.__gC7 = { get C7() { return C7; }, ch7Goal, startCh7, c7Clear, jijoOpen, 
 window.__g = { LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
 window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; }, FFLY, PUD, DIG, BRK, MOON, MOOD, bark, digStart, digZone, moonCounter, moonStart, dashPetals, chapterNow, perfectDodge, get FOCUS() { return FOCUS; }, DUST, FX, get ZG() { return ZG; }, get Z() { return Z; } };
 window.__g.V47H = { zoneRayK, sweepPick, sweepBest, circK };
+window.__g.DUST = DUST; window.__g.V478 = { FURNIGHT, surfAt, get AIRF() { return AIRF; }, hitReact, groundKick, sandAt, get DUSTLIVE() { let c = 0; for (let i = 0; i < DUST.n; i++) if (DUST.life[i] > 0) c++; return c; } };
 window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { return typeof BGM !== "undefined" ? BGM : null; } };
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
 

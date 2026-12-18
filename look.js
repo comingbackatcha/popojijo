@@ -27,7 +27,7 @@ export const U = { time: { value: 0 }, wind: { value: 1 }, pp: { value: new THRE
   // and the last few places Popo pushed through, so a wake of bent grass springs back slowly behind
   gust: { value: new THREE.Vector4(1, 0, -999, 0) },
   // Version 42: cloud shadows drifting over the ground (wind x, z, how far they have drifted, strength)
-  cs: { value: new THREE.Vector4(1, 0, 0, 0) }, tr: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) } };
+  cs: { value: new THREE.Vector4(1, 0, 0, 0) }, tr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, 1)) } /* Version 47.8: a longer wake */ };
 const TL = new THREE.TextureLoader();
 const TX = new Map();
 export function tex(name, srgb, repeat) {
@@ -206,7 +206,7 @@ function addWind(m, amp, mode) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; sh.uniforms.uPP = U.pp; sh.uniforms.uGust = U.gust; sh.uniforms.uTr = U.tr;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind; uniform vec4 uPP; uniform vec4 uGust; uniform vec4 uTr[4]; varying float vGust;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind; uniform vec4 uPP; uniform vec4 uGust; uniform vec4 uTr[6]; varying float vGust;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   { vec4 wp0 = vec4(transformed, 1.0);
     #ifdef USE_INSTANCING
@@ -234,7 +234,7 @@ function addWind(m, amp, mode) {
       #endif
       transformed += wd; }
     // the wake: grass Popo just ran through stays bent a moment before springing back
-    for (int i = 0; i < 4; i++) { vec2 td = wp0.xz - uTr[i].xy; float tl = length(td), tk = uTr[i].z * (1.0 - smoothstep(uTr[i].w * 0.3, uTr[i].w, tl)) * k;
+    for (int i = 0; i < 6; i++) { vec2 td = wp0.xz - uTr[i].xy; float tl = length(td), tk = uTr[i].z * (1.0 - smoothstep(uTr[i].w * 0.3, uTr[i].w, tl)) * k;
       if (tk > 0.001) { vec3 tw = vec3(td.x / max(tl, 0.05) * 0.3, -0.16, td.y / max(tl, 0.05) * 0.3) * tk;
         #ifdef USE_INSTANCING
           tw = inverse(mat3(instanceMatrix)) * tw;
@@ -244,7 +244,7 @@ function addWind(m, amp, mode) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGust;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.05, 0.06, 0.03), clamp(vGust, 0.0, 1.0) * 0.55);');
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + 'w2' + mode;
+  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + 'w3' + mode;
   return m;
 }
 

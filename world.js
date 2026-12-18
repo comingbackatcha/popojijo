@@ -142,12 +142,14 @@ function noboriMat(col) {
   x.fillStyle = 'rgba(0,0,0,0.18)'; for (let i = 0; i < 6; i++) x.fillRect(0, 20 + i * 38, 64, 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 });
-  m.onBeforeCompile = sh => { sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  m.onBeforeCompile = sh => { sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; sh.uniforms.uGust = U.gust;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind; uniform vec4 uGust;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { float fr = clamp(position.x / 0.6 + 0.5, 0.0, 1.0), ph = uTime * 3.2 + modelMatrix[3].x * 0.7 + modelMatrix[3].z * 0.4;
-    transformed.z += (sin(ph + position.y * 2.4 + fr * 3.0) * 0.1 + sin(ph * 1.7 + position.y * 4.0) * 0.04) * fr * (0.6 + 0.5 * uWind);
-    transformed.x -= fr * fr * 0.04 * uWind; }`); };
-  m.customProgramCacheKey = () => 'nobori'; NOB.set(col, m); return m;
+    /* Version 47.8: a passing gust makes the banner snap and stream out */
+    float gd = dot(modelMatrix[3].xz, uGust.xy) - uGust.z, gb = exp(-gd * gd * 0.09) * uGust.w;
+    transformed.z += (sin(ph * (1.0 + gb * 0.9) + position.y * 2.4 + fr * 3.0) * 0.1 + sin(ph * 1.7 + position.y * 4.0) * 0.04 + sin(ph * 3.1 + position.y * 7.0) * 0.035 * gb) * fr * (0.6 + 0.5 * uWind + 1.1 * gb);
+    transformed.x -= fr * fr * (0.04 * uWind + 0.12 * gb); }`); };
+  m.customProgramCacheKey = () => 'nobori2'; NOB.set(col, m); return m;
 }
 function nobori(B, x, z, ry, col) {
   B.cyl('#3a2a20', x, 1.7, z, 0.05, 3.4, 6); B.add(G.box(), '#3a2a20', x + Math.cos(ry) * 0.33, 3.3, z - Math.sin(ry) * 0.33, 0.7, 0.05, 0.05, 0, ry, 0);
