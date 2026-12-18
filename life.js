@@ -139,7 +139,7 @@ const CRIT = {
   // festival drums from across the plaza
   taikoFar(t) { const D = lifeSpot(rr(-0.5, 0.5), 0.6); const pat = [0, 0.32, 0.48, 0.8, 1.12]; pat.forEach((d, i) => taiko(t + d, i === 0 ? 0.14 : 0.08, D, i === 0)); },
   // a far rocket bursting over the rooftops
-  fwFar(t) { const D = lifeSpot(null, 0.6); taiko(t, 0.06, D, true); for (let i = 0; i < 8; i++) sweepNoise(t + 0.1 + Math.random() * 0.9, D, rr(4000, 8000), 2500, 0.015, 0.008, 'highpass', 1, 0.5); },
+  fwFar(t) { const D = lifeSpot(null, 0.6); taikoSyn(t, 0.06, D, true); for (let i = 0; i < 8; i++) sweepNoise(t + 0.1 + Math.random() * 0.9, D, rr(4000, 8000), 2500, 0.015, 0.008, 'highpass', 1, 0.5); },
   // the wind snapping a banner
   flap(t) { const D = lifeSpot(null); for (let i = 0; i < 3; i++) sweepNoise(t + i * rr(0.07, 0.13), D, 900, 400, 0.07, 0.03, 'bandpass', 1.2, 0.3); }
 };

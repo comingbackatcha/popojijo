@@ -2610,6 +2610,7 @@ function tomoshi(F) {
   if (!mem) { Z.exits.push({ x0: -1.2, z0: -39.6, x1: 1.2, z1: -39.2, to: 'archive', at: [-2.4, -42.6, -Math.PI / 2], flag: 'c14met' });
     Z.npcs.push({ id: 'kamo', kind: 'kamo', name: 'Kamo', x: 1.4, z: -20.6, yaw: Math.PI * 0.85 });
     Z.npcs.push({ id: 'tora14', kind: 'tora', name: 'Tora-Sen', x: 1.9, z: 23.4, yaw: Math.PI + 0.4 });
+    if (F.ch15) { Z.exits.push({ x0: 7.9, z0: -26.0, x1: 8.2, z1: -24.4, to: 'narushima', at: [0, -36.6, 0], flag: 'ch15' }); B.box('#6e5644', 9.0, -0.3, -25.2, 2.6, 0.3, 1.3); B.box('#5a4030', 9.0, -0.05, -25.2, 2.4, 0.2, 0.08); B.cyl('#5a4030', 9.6, 0.9, -25.2, 0.05, 1.8, 6); B.box('#f0e4c8', 9.3, 1.1, -25.2, 0.6, 1.1, 0.03); B.sph('#ffb060', 8.4, 0.5, -25.2, 0.14, 0.18, 8, { emissive: '#ff8a30' }); lights.push([8.4, 0.6, -25.2, '#ffb060', 1.6, 0]); }
     Z.signs.push({ x: -1.8, z: -18.6, yaw: Math.PI, text: 'Tomoshi Light. Keeper\'s rule: three beacons up the path, then the lamp. Never let her go dark.' }); }
   for (const g of lights) g[4] *= 0.85;
   Z.static = B; Z.glows = lights;
@@ -2657,4 +2658,230 @@ function lamproom(F) {
   return Z;
 }
 
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom };
+
+/* Chapter 15: Narushima, the Island of Sleeping Drums. A cove and Hibiki's drum hut, then three drum terraces on sea stacks,
+   one above the other to the north, joined by plank bridges that only come back when a drum wakes; the Thunder Hall at the
+   top. The game builds the drums (C15S.drums) so their grey can fall away and their heads can glow. */
+export const C15S = { drums: [[-2.5, -12.6, 0.9], [2.5, 3.4, 1.0], [-2.5, 19.4, 1.1]], T: [[0, -12], [0, 4], [0, 20]], hall: [0, 34.6], hut: [-6.6, -25.4] };
+function narushima(F) {
+  const won = !!F.c15win;
+  const Z = {
+    id: 'narushima', name: 'Narushima', jp: '鳴島', song: 'ch15', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'The gap between the sea stacks is far too wide to dash across. Wake a drum and its bridge comes back.',
+    sky: { top: '#3a4a78', mid: '#9a8ab0', bot: '#f0b890', fog: '#b8a0b0', near: 34, far: 130 },
+    light: { sky: '#ffe0c8', ground: '#4a3a38', hemi: 1.15, sun: '#ffd0a0', sunI: 1.25, dir: [0.55, 0.42, -0.5] },
+    floors: [rect(-1.3, -40, 1.3, -30.4), { t: 'c', x: 0, z: -26, r: 6.4 }, rect(-1.5, -21, 1.5, -16.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -36.6, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1501), lights = [], RK = { emissive: '#05060a' };
+  const rock = '#5a4e50', rock2 = '#6a5c5a', rock3 = '#463c40', sand = '#d8c49a', pave = '#8a8078', pave2 = '#7c736c', moss = '#5a7448';
+  for (const [x, z] of C15S.T) Z.floors.push({ t: 'c', x, z, r: 4.8 });
+  Z.floors.push({ t: 'c', x: 0, z: 34.6, r: 3.0 });
+  Z.bridges.push({ flag: 'c15d1', x0: -1.2, z0: -7.5, x1: 1.2, z1: -0.5, rails: true }, { flag: 'c15d2', x0: -1.2, z0: 8.5, x1: 1.2, z1: 15.5, rails: true }, { flag: 'c15d3', x0: -1.2, z0: 24.5, x1: 1.2, z1: 31.9, rails: true });
+  Z.water = { x: 0, z: 0, w: 260, d: 260, y: -18, color: '#3a5a78' };
+  B.geo(mountainRing(90, 190, 40, 15, 6), '#7a6a8a');
+  // sea stacks out in the bay, and a far volcano-shaped isle with a plume of cloud
+  for (let i = 0; i < 34; i++) { const a = R() * 6.283, r = 30 + R() * 55, rr = 1.6 + R() * 4.5; B.cone(i % 2 ? rock3 : rock, Math.sin(a) * r, -18 + rr * 1.4, Math.cos(a) * r, rr, rr * (2 + R() * 1.6), 7, R(), RK);
+    if (R() < 0.4) B.sph(moss, Math.sin(a) * r, -18 + rr * 3.2, Math.cos(a) * r, rr * 0.5, rr * 0.25, 7); }
+  B.cone(rock3, -74, -2, 86, 26, 36, 9, 0, RK); B.cone('#8a7a80', -74, 14, 86, 8, 6, 9, 0, RK);
+  for (let i = 0; i < 8; i++) B.sph('#f2e6e0', -74 + (R() - 0.5) * 10, 20 + i * 2.2, 86 + (R() - 0.5) * 8, 4 + R() * 3, 2.2, 8, { basic: true });
+  // the cove: a crescent of sand under a black cliff, the pier, the boats
+  B.cyl(rock, 0, -9.3, -26, 7.0, 18, 22, RK); B.cyl(sand, 0, -0.04, -26, 6.5, 0.1, 30);
+  for (let i = 0; i < 26; i++) { const a = R() * 6.283, r = 2 + R() * 4.2; B.sph(i % 2 ? '#c8b48a' : '#e0d0aa', Math.sin(a) * r, 0, -26 + Math.cos(a) * r, 0.2 + R() * 0.3, 0.05, 6); }
+  for (let z = -39.8, i = 0; z < -30.4; z += 0.55, i++) B.box(i % 2 ? '#6e5644' : '#7a604c', 0, -0.06, z, 2.6, 0.12, 0.5);
+  for (const sx of [-1, 1]) for (let z = -39.4; z < -30.6; z += 2.4) B.cyl('#4a3426', sx * 1.35, -9, z, 0.2, 18, 8);
+  for (const sx of [-1, 1]) S.push(box(sx * 1.45, -35.2, 0.1, 4.8, 1)); B.box('#5a4030', -1.45, 0.7, -35.2, 0.08, 0.08, 9.6); B.box('#5a4030', 1.45, 0.7, -35.2, 0.08, 0.08, 9.6);
+  for (const sx of [-1, 1]) for (const z of [-39.6, -37.2, -34.8, -32.4, -30.6]) B.cyl('#5a4030', sx * 1.45, 0.37, z, 0.05, 0.74, 6);
+  // Hibiki's drum hut: a little thatched house with drums of every size stacked on the porch, and a red paper lantern
+  { const [hx, hz] = C15S.hut; B.box('#c8b08a', hx, 1.2, hz, 3.4, 2.4, 3.0, 0.3); B.add(G.cone(4), '#8a6a3a', hx, 3.2, hz, 3.0, 1.6, 2.7, 0, Math.PI / 4 + 0.3, 0);
+    B.box('#3a2a1e', hx + 1.6, 0.95, hz + 0.6, 0.06, 1.8, 0.9, 0.3); S.push(box(hx, hz, 1.8, 1.7, 3));
+    for (const [dx, dz, r] of [[2.2, -0.9, 0.42], [2.5, 0.4, 0.3], [1.9, 1.6, 0.36], [2.0, 1.6, 0.22]]) { B.cyl('#9a4a2a', hx + dx, r, hz + dz, r, r * 1.4, 14); B.cyl('#efe2c4', hx + dx, r * 1.71, hz + dz, r * 0.96, 0.02, 14); }
+    S.push(circ(hx + 2.2, hz + 0.3, 0.9, 1.2));
+    B.sph('#ff6a3a', hx + 1.8, 2.2, hz - 1.2, 0.26, 0.34, 10, { emissive: '#ff5a2a' }); lights.push([hx + 1.8, 2.2, hz - 1.2, '#ff9a5a', 2.2, 0]); }
+  stoneLantern(B, 3.6, -21.6, lights, 0.85); S.push(circ(3.6, -21.6, 0.38, 2));
+  // the path up from the cove: stone steps between two banners
+  B.box(rock2, 0, -1.6, -18.6, 3.2, 3.2, 5.2, 0, RK);
+  for (let z = -20.8; z < -16.2; z += 0.6) B.box(Math.round(z / 0.6) % 2 ? pave : pave2, 0, 0.005, z, 2.8, 0.012, 0.54);
+  nobori(B, -1.9, -19.6, Math.PI / 2, '#c8402a'); nobori(B, 1.9, -19.6, -Math.PI / 2, '#2a5a8a');
+  // the three drum terraces: each a sea stack with a paved top, a red drum tower, pines and stone lanterns
+  C15S.T.forEach(([x, z], i) => {
+    B.cyl(i % 2 ? rock : rock2, x, -9.6, z, 5.1, 19, 24, RK); B.cyl(rock3, x, -19, z, 5.8, 3, 20, RK);
+    B.cyl(pave, x, 0.004, z, 4.75, 0.012, 34); for (let j = 0; j < 20; j++) { const a = j / 20 * 6.283; B.box(pave2, x + Math.sin(a) * 3.6, 0.009, z + Math.cos(a) * 3.6, 1.6, 0.012, 1.0, a); }
+    B.add(G.torus(0.011, 44), '#5a4a40', x, 0.02, z, 4.75, 4.75, 4.75, Math.PI / 2);
+    // the drum tower (yagura) behind the drum: four red posts, a roof, and lanterns
+    const [dx, dz] = C15S.drums[i], side = dx < 0 ? -1 : 1, tx = dx + side * 1.2, tz = dz;
+    for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { B.cyl('#a83228', tx + px * 0.9, 1.6, tz + pz * 1.2, 0.1, 3.2, 8); }
+    B.box('#3a2a22', tx, 3.3, tz, 2.6, 0.18, 3.2); B.add(G.cone(4), '#2a2a32', tx, 3.9, tz, 2.1, 1.0, 2.5, 0, Math.PI / 4, 0);
+    for (const pz of [-1.3, 1.3]) { B.sph('#ff7a3a', tx, 2.7, tz + pz, 0.2, 0.26, 10, { emissive: '#ff5a2a' }); lights.push([tx, 2.7, tz + pz, '#ffa060', 1.8, 0]); }
+    S.push(box(tx, tz, 1.05, 1.35, 3));
+    // pines and lanterns round the edge
+    for (const a of [0.8, 2.4, 3.9, 5.4]) { const px = x + Math.sin(a) * 4.2, pz = z + Math.cos(a) * 4.2; if (Math.abs(pz - z) > 3.2 && Math.abs(px) < 1.6) continue; if (Math.hypot(px - tx, pz - tz) < 2.2) continue; pine(B, px, pz, 0.7, true); S.push(circ(px, pz, 0.32, 3)); }
+    for (const sx of [-1, 1]) { const lx = x - side * 3.4, lz = z + sx * 2.2; stoneLantern(B, lx, lz, lights, 0.75); S.push(circ(lx, lz, 0.34, 2)); }
+    for (let j = 0; j < 10; j++) { const a = R() * 6.283, r = 3.9 + R() * 0.8; B.grass(x + Math.sin(a) * r, z + Math.cos(a) * r, moss, 0.8); }
+  });
+  for (const [x, z, s] of C15S.drums) S.push(circ(x, z, 0.82 * s, 2));
+  // the Thunder Hall at the top: a great gate with a curved roof and a shimenawa rope over the door
+  { const [hx, hz] = C15S.hall; B.cyl(rock2, hx, -9.6, hz, 3.3, 19, 20, RK); B.cyl(pave, hx, 0.004, hz, 2.95, 0.012, 28);
+    for (const sx of [-1, 1]) { B.cyl('#2a1e1a', hx + sx * 1.9, 2.4, hz + 2.2, 0.28, 4.8, 10); S.push(circ(hx + sx * 1.9, hz + 2.2, 0.32, 5)); }
+    B.box('#2a1e1a', hx, 4.9, hz + 2.2, 5.6, 0.4, 0.6); B.box('#3a2a22', hx, 5.4, hz + 2.2, 6.6, 0.24, 1.6); B.add(G.cone(4), '#2a2a32', hx, 6.2, hz + 2.6, 4.6, 1.4, 2.4, 0, Math.PI / 4, 0);
+    B.add(G.torus(0.13, 30), '#d8c890', hx, 4.4, hz + 2.0, 1.7, 0.4, 1, 0, 0, 0); for (let i = 0; i < 4; i++) B.box('#f4f0e6', hx - 1.0 + i * 0.66, 4.0, hz + 1.96, 0.12, 0.44, 0.01);
+    B.box('#2a2a30', hx, 2.4, hz + 2.6, 3.4, 4.8, 0.3); CAMOCC.push({ x: hx, z: hz + 2.2, hw: 2.8, hd: 0.5, y0: 4.2, h: 6.0 });
+    Z.exits.push({ x0: -1.2, z0: hz + 1.8, x1: 1.2, z1: hz + 2.1, to: 'raijinden', at: [0, -6.4, 0], flag: 'c15d3' });
+    lights.push([hx, 3, hz + 1.6, '#ffc080', 3.4, 0]); }
+  // grey-touched foxes and lanterns on the upper terraces (the first terrace stays quiet)
+  if (!won) Z.enemies.push(['fox', 2.6, 5.6], ['lantern', -2.4, 6.0], ['samurai', 2.2, 21.6], ['fox', -2.8, 22.2], ['wisp', 2.8, 17.8]);
+  Z.exits.push({ x0: -1.2, z0: -40, x1: 1.2, z1: -39.6, to: 'tomoshi', at: [6.6, -25.2, -Math.PI / 2], flag: 'c15met' });
+  if (F.ch16) { Z.exits.push({ x0: 5.4, z0: -29.2, x1: 6.0, z1: -27.6, to: 'harusono', at: [0, -36.6, 0], flag: 'ch16' }); B.box('#6e5644', 6.6, -0.2, -28.4, 1.4, 0.3, 2.6); B.sph('#d8b060', 6.6, 0.9, -27.6, 0.18, 0.22, 8, { emissive: '#8a6a20' }); }
+  Z.npcs.push({ id: 'hibiki', kind: 'hibiki', name: 'Hibiki', x: -3.4, z: -23.2, yaw: 2.4 });
+  if (!F.c15end) Z.npcs.push({ id: 'tora15', kind: 'tora', name: 'Tora-Sen', x: 1.8, z: -15.2, yaw: Math.PI + 0.3 });
+  Z.signs.push({ x: 1.9, z: -21.4, yaw: Math.PI, text: 'Narushima, the Island of Drums. When the drums sing, the sea is calm. When they are quiet, listen.' });
+  for (const g of lights) g[4] *= 0.9;
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Thunder Hall: a round stone plateau above the clouds, ringed by pillars, the great Odaiko at its north end and three
+   echo drums round the edge. Danmari's arena. In Sen's memory the same hall, a hundred years ago, in gold. */
+export const C15H = { odaiko: [0, 7.6], echo: [[6.6, 3.0], [-6.6, 3.0], [-3.4, -6.8]] };
+function raijinden(F) {
+  const mem = !!F.c15memOn, won = !!F.c15win;
+  const Z = {
+    id: 'raijinden', name: 'The Thunder Hall', jp: '雷殿', song: 'ch15', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'Only clouds down there.',
+    sky: mem ? { top: '#3a2410', mid: '#9a6a30', bot: '#f0c880', fog: '#c89a5a', near: 36, far: 140 } : won ? { top: '#2a3a6a', mid: '#8a8ab8', bot: '#f4c8a0', fog: '#b0a0b8', near: 40, far: 150 } : { top: '#1e2232', mid: '#4a4a5a', bot: '#7a7480', fog: '#5a5664', near: 26, far: 110 },
+    light: mem ? { sky: '#ffd8a0', ground: '#4a3020', hemi: 1.15, sun: '#ffd8a0', sunI: 1.1, dir: [-0.4, 0.6, -0.5] } : { sky: '#c8c4d8', ground: '#3a3438', hemi: 1.1, sun: '#e8dcff', sunI: 0.95, dir: [0.4, 0.7, -0.4] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 9.6 }],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -6.4, 0], arena: { x: 0, z: 0, r: 9.2 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1511), lights = [], RK = { emissive: '#05060a' };
+  const st = mem ? '#a88a68' : '#6e6a6a', st2 = mem ? '#98785a' : '#5e5a5c', cl = mem ? '#f4d8a8' : won ? '#f0e4ea' : '#9a96a2';
+  Z.water = { x: 0, z: 0, w: 300, d: 300, y: -30, color: mem ? '#c8a070' : '#4a4a5a' };
+  // a sea of cloud far below
+  for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = 14 + R() * 70; B.sph(cl, Math.sin(a) * r, -12 - R() * 6, Math.cos(a) * r, 5 + R() * 7, 1.8 + R() * 1.2, 8, { basic: true }); }
+  B.geo(mountainRing(110, 210, 50, 21, 5), mem ? '#8a6a4a' : '#6a6478');
+  // the plateau: a great round stone platform on a rock pillar, rings of paving, a red ring painted round the edge
+  B.cyl(st2, 0, -8, 0, 9.9, 16, 40, RK); B.cone(st2, 0, -22, 0, 9.4, 12, 14, Math.PI, RK);
+  B.cyl(st, 0, 0.004, 0, 9.65, 0.012, 48); for (let r = 2.4; r < 9.4; r += 1.7) B.add(G.torus(+(0.04 / r).toFixed(4), 56), st2, 0, 0.012, 0, r, r, r, Math.PI / 2);
+  for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; B.box(st2, Math.sin(a) * 6.1, 0.01, Math.cos(a) * 6.1, 0.05, 0.012, 7.0, a); }
+  B.add(G.torus(0.012, 64), mem ? '#d8642a' : '#9a3a30', 0, 0.02, 0, 9.4, 9.4, 9.4, Math.PI / 2);
+  // the pillars round the edge, linked by a sacred rope with paper streamers (the gaps keep Popo on the plateau)
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.13, x = Math.sin(a) * 9.75, z = Math.cos(a) * 9.75; if (z < -8.6 && Math.abs(x) < 3) continue;
+    B.cyl('#2a1e1a', x, 1.7, z, 0.28, 3.4, 10); B.cyl('#c8a050', x, 3.45, z, 0.32, 0.1, 10); S.push(circ(x, z, 0.32, 4)); }
+  for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, x = Math.sin(a) * 9.95, z = Math.cos(a) * 9.95; if (z < -8.6 && Math.abs(x) < 1.6) continue; S.push(circ(x, z, 0.3, 1.2)); }
+  B.add(G.torus(0.009, 72), '#d8c890', 0, 3.0, 0, 9.75, 9.75, 9.75, Math.PI / 2);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + 0.26; B.box('#f4f0e6', Math.sin(a) * 9.75, 2.7, Math.cos(a) * 9.75, 0.14, 0.5, 0.01, a); }
+  // the Odaiko itself is built by the game; its footing is solid
+  { const [ox, oz] = C15H.odaiko; S.push(box(ox, oz, 3.0, 0.9, 5)); B.box(st2, ox, 0.1, oz, 7.2, 0.2, 2.6); }
+  for (const [x, z] of C15H.echo) S.push(circ(x, z, 0.7, 2));
+  // the stair down, on the south side
+  B.box('#4a3e38', 0, 0.02, -9.4, 2.0, 0.04, 1.0);
+  if (!mem) Z.exits.push({ x0: -1.0, z0: -9.95, x1: 1.0, z1: -9.6, to: 'narushima', at: [0, 32.6, Math.PI], flag: 'c15boss' });
+  for (const sx of [-1, 1]) { stoneLantern(B, sx * 2.2, -8.4, lights, 0.8); S.push(circ(sx * 2.2, -8.4, 0.36, 2)); }
+  lights.push([0, 4, 6.6, mem ? '#ffd080' : '#ffc890', mem ? 5 : 3, 0]);
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+/* Chapter 16: Harusono, the Garden That Forgot Spring. A walled garden that has stayed in late winter for a hundred years:
+   grey lawns, a still pond, three grey cherry trees, and the inner gate to the First Cherry's courtyard. The game builds the
+   trees (so they can bloom) and the buried spring buds (C16S). */
+export const C16S = { trees: [[-9.6, -10.6], [9.6, -10.6], [0, 8.6]], buds: [[-11.4, 6.4], [11.6, 4.2], [6.8, -17.6]], gate: [0, 15.4], pond: [0, -2.6] };
+function harusono(F) {
+  const won = !!F.c16win, b3 = !!F.c16t3;
+  const Z = {
+    id: 'harusono', name: 'Harusono', jp: '春苑', song: 'ch16', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'Too far to dash. Walk round by the path.',
+    sky: won || b3 ? { top: '#5a7ab8', mid: '#b8c4e0', bot: '#ffe0e4', fog: '#e0d4dc', near: 36, far: 140 } : { top: '#4a5068', mid: '#8a8c9c', bot: '#c8c4c8', fog: '#a8a6b0', near: 30, far: 120 },
+    light: { sky: won ? '#fff0f4' : '#d8dae4', ground: '#4a4440', hemi: 1.15, sun: won ? '#fff0d8' : '#e8ecf4', sunI: won ? 1.25 : 1.0, dir: [-0.5, 0.6, 0.4] },
+    floors: [rect(-1.3, -40, 1.3, -30.4), { t: 'c', x: 0, z: -25.6, r: 5.4 }, rect(-1.6, -21, 1.6, -19), rect(-14, -19.4, 14, -7.2), rect(-14, 2.0, 14, 13.2), rect(-14, -7.4, -5.0, 2.2), rect(5.0, -7.4, 14, 2.2), rect(-1.6, 13, 1.6, 16.8)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -36.6, 0]
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1601), lights = [], RK = { emissive: '#05060a' };
+  const lawn = won ? '#7aa860' : '#8a8a7a', lawn2 = won ? '#6a9854' : '#7e7e70', path = '#b8ae9a', wall = '#d8d0c0', roof = '#4a4a52';
+  Z.water = { x: 0, z: 0, w: 260, d: 260, y: -14, color: '#4a6a88' };
+  B.geo(mountainRing(80, 180, 38, 31, 5), won ? '#8a9ab8' : '#8a8a98');
+  // the island under the garden, and the sea
+  B.box('#5a5458', 0, -7.4, -2.6, 30, 14, 34, 0, RK); B.cyl('#5a5458', 0, -7.4, -25.6, 5.8, 14, 22, RK);
+  for (let i = 0; i < 24; i++) { const a = R() * 6.283, r = 34 + R() * 50, rr = 2 + R() * 4; B.cone(i % 2 ? '#4a4448' : '#56505a', Math.sin(a) * r, -14 + rr * 0.9, Math.cos(a) * r, rr, rr * 2.2, 7, R(), RK); }
+  // pier, then the gatehouse square
+  for (let z = -39.8, i = 0; z < -30.4; z += 0.55, i++) B.box(i % 2 ? '#6e5644' : '#7a604c', 0, -0.06, z, 2.6, 0.12, 0.5);
+  for (const sx of [-1, 1]) for (let z = -39.4; z < -30.6; z += 2.4) B.cyl('#4a3426', sx * 1.35, -7, z, 0.2, 14, 8);
+  for (const sx of [-1, 1]) S.push(box(sx * 1.45, -35.2, 0.1, 4.8, 1)); B.box('#5a4030', -1.45, 0.7, -35.2, 0.08, 0.08, 9.6); B.box('#5a4030', 1.45, 0.7, -35.2, 0.08, 0.08, 9.6);
+  B.cyl('#a8a090', 0, 0.004, -25.6, 5.3, 0.012, 30); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; B.box('#9a9282', Math.sin(a) * 3.8, 0.009, -25.6 + Math.cos(a) * 3.8, 1.5, 0.012, 1.0, a); }
+  // the garden wall all round, with the main gate on the south side
+  const wallSeg = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    B.box(wall, mx, 1.0, mz, 0.5, 2.0, L, ry); B.box(roof, mx, 2.15, mz, 0.9, 0.18, L + 0.4, ry); B.box('#8a8478', mx, 0.12, mz, 0.6, 0.24, L, ry);
+    S.push(box(mx, mz, Math.abs(Math.sin(ry)) > 0.5 ? L / 2 : 0.3, Math.abs(Math.sin(ry)) > 0.5 ? 0.3 : L / 2, 3)); };
+  wallSeg(-14.4, -19.8, -1.9, -19.8); wallSeg(1.9, -19.8, 14.4, -19.8); wallSeg(-14.4, -19.8, -14.4, 13.6); wallSeg(14.4, -19.8, 14.4, 13.6); wallSeg(-14.4, 13.6, -1.9, 13.6); wallSeg(1.9, 13.6, 14.4, 13.6);
+  // the main gate: a roofed garden gate (kabukimon) over the path
+  for (const sx of [-1, 1]) { B.cyl('#5a3a2a', sx * 1.8, 1.6, -19.8, 0.18, 3.2, 8); S.push(circ(sx * 1.8, -19.8, 0.24, 4)); }
+  B.box('#4a2e22', 0, 3.1, -19.8, 4.4, 0.24, 0.4); B.add(G.cone(4), roof, 0, 3.7, -19.8, 3.4, 0.9, 1.4, 0, Math.PI / 4, 0); CAMOCC.push({ x: 0, z: -19.8, hw: 2.5, hd: 2.5, y0: 2.9, h: 4.7 });
+  // the lawns, the paths between them, and moss
+  B.box(lawn, 0, -0.04, -13.3, 28, 0.08, 12.2); B.box(lawn, 0, -0.04, 7.6, 28, 0.08, 11.2); B.box(lawn2, -9.5, -0.04, -2.6, 9, 0.08, 9.6); B.box(lawn2, 9.5, -0.04, -2.6, 9, 0.08, 9.6);
+  const pathPts = [[0, -19.2], [0, -13], [-5.6, -9.4], [-6.2, 3.4], [0, 8], [6.2, 3.4], [5.6, -9.4], [0, -13]];
+  for (let i = 0; i < pathPts.length - 1; i++) { const [ax, az] = pathPts[i], [bx, bz] = pathPts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.75);
+    for (let k = 0; k <= n; k++) { const t = k / n; B.cyl(k % 2 ? path : '#aca290', ax + (bx - ax) * t, 0.006, az + (bz - az) * t, 0.46, 0.012, 9); } }
+  for (let z = 8; z < 16.6; z += 0.75) B.cyl(path, 0, 0.006, z, 0.46, 0.012, 9);
+  // the pond: still and dark, with a little arched bridge drawn on its far side, lily pads and a stone lantern
+  { const [px, pz] = C16S.pond; B.box('#2e4a5a', px, -0.3, pz, 10, 0.1, 9.4, 0, { emissive: '#0a1a24' }); B.box('#6a6458', px, -0.2, pz, 10.4, 0.3, 9.8);
+    for (let i = 0; i < 18; i++) { const x = px + (R() - 0.5) * 8.4, z = pz + (R() - 0.5) * 7.6; B.cyl(won ? '#5a8a4a' : '#6a7a62', x, -0.22, z, 0.3 + R() * 0.25, 0.02, 10); }
+    for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; B.sph(i % 2 ? '#7a746a' : '#8a8478', px + Math.sin(a) * 5.1, 0.0, pz + Math.cos(a) * 4.8, 0.36 + R() * 0.2, 0.18, 7); }
+    stoneLantern(B, px + 4.4, pz + 3.9, lights, 0.8); }
+  // pines, clipped shrubs and rocks round the edges
+  for (const [x, z, s] of [[-12.6, -17.6, 0.8], [12.6, -17.2, 0.75], [-12.8, 11.8, 0.85], [12.6, 11.4, 0.8], [-12.6, -1.4, 0.7], [12.8, -4.2, 0.7]]) { pine(B, x, z, s, false); S.push(circ(x, z, 0.3, 3)); }
+  for (let i = 0; i < 26; i++) { const x = (R() - 0.5) * 26, z = -18 + R() * 30; if (Math.abs(x) < 2.2 || Math.hypot(x - C16S.pond[0], z - C16S.pond[1]) < 6.4) continue; if (C16S.trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6) || C16S.buds.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 1.6)) continue; B.sph(won ? '#4a7a3a' : '#5e6a5a', x, 0.3, z, 0.5 + R() * 0.4, 0.4, 8); }
+  for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 27, z = -19 + R() * 32; B.grass(x, z, won ? '#6aa050' : '#7a7a68', 0.8); }
+  for (const [x, z] of C16S.trees) S.push(circ(x, z, 0.4, 4));
+  for (const [x, z] of [[-3.4, -17.4], [3.4, -17.4], [-3.0, 11.8], [3.0, 11.8]]) { stoneLantern(B, x, z, lights, 0.8); S.push(circ(x, z, 0.36, 2)); }
+  // the inner gate to the First Cherry's courtyard (opens once the three trees bloom)
+  { const [gx, gz] = C16S.gate; for (const sx of [-1, 1]) { B.cyl('#5a3a2a', gx + sx * 1.6, 1.6, gz - 1.8, 0.16, 3.2, 8); S.push(circ(gx + sx * 1.6, gz - 1.8, 0.22, 4)); }
+    B.box('#4a2e22', gx, 3.0, gz - 1.8, 4.0, 0.22, 0.36); B.add(G.cone(4), roof, gx, 3.55, gz - 1.8, 3.0, 0.8, 1.2, 0, Math.PI / 4, 0); CAMOCC.push({ x: gx, z: gz - 1.8, hw: 2.2, hd: 2.2, y0: 2.8, h: 4.4 });
+    Z.gates.push({ flag: 'c16t3', x: gx, z: gz - 1.8, hw: 1.4, hd: 0.25, h: 3.2, style: 'bdoor' });
+    Z.exits.push({ x0: -1.1, z0: 16.4, x1: 1.1, z1: 16.8, to: 'ichiboku', at: [0, -7.2, 0], flag: 'c16t3' }); }
+  if (!won) Z.enemies.push(['wisp', -6.6, 6.6, { ice: true }], ['wisp', 7.4, 6.0, { ice: true }], ['samurai', -9.6, -15.2], ['fox', 10.4, 9.8], ['lantern', 9.6, -15.6]);
+  Z.exits.push({ x0: -1.2, z0: -40, x1: 1.2, z1: -39.6, to: 'narushima', at: [4.6, -27.6, -Math.PI / 2], flag: 'c16met' });
+  Z.npcs.push({ id: 'tsubaki', kind: 'tsubaki', name: 'Tsubaki', x: 2.6, z: -23.4, yaw: -2.6 });
+  if (!F.c16end) Z.npcs.push({ id: 'tora16', kind: 'tora', name: 'Tora-Sen', x: -2.4, z: 12.0, yaw: Math.PI - 0.4 });
+  Z.signs.push({ x: -2.2, z: -21.2, yaw: Math.PI, text: 'Harusono. The spring garden. Please walk softly; everything here is waiting.' });
+  for (const g of lights) g[4] *= 0.85;
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The First Cherry's courtyard: a round mossy courtyard with the great old cherry in the middle and four young cherries round
+   it. Kogarashi's arena. In Sen's memory the First Cherry is only a sapling, newly planted. */
+export const C16C = { first: [0, 2.4], young: [[-6.4, -2.8], [6.4, -2.8], [-5.6, 6.6], [5.6, 6.6]] };
+function ichiboku(F) {
+  const mem = !!F.c16memOn, won = !!F.c16win;
+  const Z = {
+    id: 'ichiboku', name: 'The First Cherry', jp: '一本桜', song: 'ch16', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'The courtyard wall is too high.',
+    sky: mem ? { top: '#3a2410', mid: '#9a6a30', bot: '#f0c880', fog: '#c89a5a', near: 30, far: 120 } : won ? { top: '#5a7ab8', mid: '#c0c8e4', bot: '#ffe4ea', fog: '#e4d8e0', near: 34, far: 130 } : { top: '#3a3e52', mid: '#7a7c8c', bot: '#b0acb4', fog: '#9a98a2', near: 24, far: 100 },
+    light: mem ? { sky: '#ffd8a0', ground: '#4a3020', hemi: 1.15, sun: '#ffd8a0', sunI: 1.1, dir: [-0.4, 0.6, -0.5] } : { sky: won ? '#fff0f4' : '#d0d2dc', ground: '#3e3a38', hemi: 1.1, sun: won ? '#fff0d8' : '#e0e4f0', sunI: won ? 1.2 : 0.95, dir: [-0.45, 0.65, 0.35] },
+    floors: [{ t: 'c', x: 0, z: 0, r: 9.4 }, rect(-1.2, -10.4, 1.2, -9)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -7.2, 0], arena: { x: 0, z: 0, r: 9.0 }
+  };
+  const S = Z.solids, B = new Builder(), R = rng(1611), lights = [];
+  const moss = mem ? '#b8a060' : won ? '#6a9a50' : '#7a7c6e', st = mem ? '#c8a878' : '#a8a296', wall = mem ? '#f0dcb0' : '#d8d0c0', roof = mem ? '#6a4a2a' : '#4a4a52';
+  Z.water = { x: 0, z: 0, w: 260, d: 260, y: -14, color: mem ? '#c8a070' : '#4a6a88' };
+  B.box('#5a5458', 0, -7.2, 0, 22, 14, 22); B.cyl(moss, 0, 0.002, 0, 9.4, 0.012, 48);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; B.cyl(st, Math.sin(a) * 4.6, 0.008, Math.cos(a) * 4.6, 0.5, 0.012, 9); }
+  B.add(G.torus(0.008, 60), st, 0, 0.01, 0, 9.3, 9.3, 9.3, Math.PI / 2);
+  // the courtyard wall, a round tiled wall with a gap on the south side
+  for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, x = Math.sin(a) * 10, z = Math.cos(a) * 10; if (z < -9 && Math.abs(x) < 1.6) continue;
+    B.box(wall, x, 0.8, z, 1.62, 1.6, 0.5, a); B.box(roof, x, 1.7, z, 1.7, 0.18, 0.9, a); S.push(circ(x, z, 0.85, 3)); CAMOCC.push({ x, z, hw: 0.75, hd: 0.75, y0: 0, h: 1.85 }); }
+  for (const sx of [-1, 1]) { B.cyl('#5a3a2a', sx * 1.5, 1.6, -9.8, 0.16, 3.2, 8); S.push(circ(sx * 1.5, -9.8, 0.24, 4)); }
+  B.box('#4a2e22', 0, 3.0, -9.8, 3.8, 0.22, 0.36); B.add(G.cone(4), roof, 0, 3.55, -9.8, 2.8, 0.8, 1.2, 0, Math.PI / 4, 0); CAMOCC.push({ x: 0, z: -9.8, hw: 2.1, hd: 2.1, y0: 2.8, h: 4.4 });
+  { const [fx, fz] = C16C.first; S.push(circ(fx, fz, mem ? 0.3 : 1.0, 5)); B.cyl(st, fx, 0.1, fz, 1.6, 0.2, 20); B.add(G.torus(0.06, 30), '#d8c890', fx, 0.25, fz, 1.6, 1.6, 1.6, Math.PI / 2); }
+  for (const [x, z] of C16C.young) S.push(circ(x, z, 0.32, 4));
+  for (const [x, z] of [[-3.2, -8.2], [3.2, -8.2]]) { stoneLantern(B, x, z, lights, 0.8); S.push(circ(x, z, 0.36, 2)); }
+  for (let i = 0; i < 30; i++) { const a = R() * 6.283, r = 7 + R() * 2.2; B.grass(Math.sin(a) * r, Math.cos(a) * r, mem ? '#c8b070' : won ? '#6aa050' : '#7a7a68', 0.8); }
+  if (!mem) Z.exits.push({ x0: -1.0, z0: -10.4, x1: 1.0, z1: -10.0, to: 'harusono', at: [0, 13.6, Math.PI], flag: 'c16boss' });
+  lights.push([0, 3.6, 2.4, mem ? '#ffd080' : '#ffd0e0', 3, 0]);
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku };

@@ -1,7 +1,7 @@
 /* Popo-Jijo 3D: the game. An original third-person action adventure. */
 import * as THREE from 'three';
 import * as MD from './models.js';
-import { ZONES, FALLS, fallsAt, SLOPE, slopeAt, STEPS, CAMOCC, C14S } from './world.js';
+import { ZONES, FALLS, fallsAt, SLOPE, slopeAt, STEPS, CAMOCC, C14S, C15S, C15H, C16S, C16C } from './world.js';
 import { makeHero, heroTick, FURNIGHT, EAR_REST } from './hero.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -15,6 +15,7 @@ import * as LK from './look.js';
 import * as EP from './epic.js';
 import { MistPass } from './vol.js';
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+const PAW_SVG = '<svg class="paw" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="display:block"><g fill="#ffdc9a" stroke="#6b3f1c" stroke-width="1.2"><path d="M12 11.6c2.9 0 6 3.1 6 5.9 0 2.2-1.9 3-3.4 2.6-1-.3-1.7-.7-2.6-.7s-1.6.4-2.6.7c-1.5.4-3.4-.4-3.4-2.6 0-2.8 3.1-5.9 6-5.9z"/><ellipse cx="5.2" cy="10.4" rx="2.1" ry="2.7" transform="rotate(-22 5.2 10.4)"/><ellipse cx="9.3" cy="5.9" rx="2.2" ry="2.9" transform="rotate(-8 9.3 5.9)"/><ellipse cx="14.7" cy="5.9" rx="2.2" ry="2.9" transform="rotate(8 14.7 5.9)"/><ellipse cx="18.8" cy="10.4" rx="2.1" ry="2.7" transform="rotate(22 18.8 10.4)"/></g></svg>'; // Version 47.6g: a warm drawn paw, because the phone's own paw emoji is dark grey and made the button look switched off
 
 const PHONE = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
 const $ = id => document.getElementById(id);
@@ -150,7 +151,7 @@ const LOOKS = {
   summitClear: { exp: 0.98, cloud: 0.45, cloudCol: '#ffd2b8', sunCol: '#ffe6c0', sunGlow: 1.2, sunSize: 0.0012, fog: 0.005, sunI: 3.4, hemi: 0.5, env: 0.95, rays: [1.2, 0.8, '#ffd8a8', 0.4], rim: ['#ffc898', 0.55], bloom: 0.42, wisps: true, dir: [0.2, 0.35, -0.9] }
 };
 let ZGR = null; // a place's own colour grade (Chapter 5's ink world is nearly black and white)
-function lookOf(id) { const f = S.flags; if (id === 'tomoshi' && f.c14memOn && LOOKS.tomoshiMem) return LOOKS.tomoshiMem; if (id === 'steps') return LOOKS['steps' + (Z && Z.c7i | 0)] || LOOKS.steps0; if (id === 'village' && f.ch7) return LOOKS.village; if (id === 'village' && f.ch6) return f.ch6boss ? LOOKS.villageWinterLit : LOOKS.villageWinter; if (id === 'village' && f.ch5 && !f.fest0) return LOOKS.villageFest; if (id === 'village' && f.ch3 && !f.ch3boss) return LOOKS.villageNight; if (id === 'village' && f.ch4 && !f.ch4boss) return LOOKS.villageDusk; if (id === 'skybridge' && f.ch4boss) return LOOKS.skybridgeClear; if (id === 'moon' && f.ch3boss) return LOOKS.moonClear; return (id === 'summit' && f.ch2boss ? LOOKS.summitClear : LOOKS[id]) || LOOKS.village; }
+function lookOf(id) { const f = S.flags; if (id === 'tomoshi' && f.c14memOn && LOOKS.tomoshiMem) return LOOKS.tomoshiMem; if (id === 'raijinden' && LOOKS.raijindenMem) return f.c15memOn ? LOOKS.raijindenMem : f.c15win ? LOOKS.raijindenWin : LOOKS.raijinden; if (id === 'harusono' && LOOKS.harusonoSpring && (f.c16t3 || f.c16win)) return LOOKS.harusonoSpring; if (id === 'ichiboku' && LOOKS.ichibokuMem) return f.c16memOn ? LOOKS.ichibokuMem : f.c16win ? LOOKS.ichibokuWin : LOOKS.ichiboku; if (id === 'steps') return LOOKS['steps' + (Z && Z.c7i | 0)] || LOOKS.steps0; if (id === 'village' && f.ch7) return LOOKS.village; if (id === 'village' && f.ch6) return f.ch6boss ? LOOKS.villageWinterLit : LOOKS.villageWinter; if (id === 'village' && f.ch5 && !f.fest0) return LOOKS.villageFest; if (id === 'village' && f.ch3 && !f.ch3boss) return LOOKS.villageNight; if (id === 'village' && f.ch4 && !f.ch4boss) return LOOKS.villageDusk; if (id === 'skybridge' && f.ch4boss) return LOOKS.skybridgeClear; if (id === 'moon' && f.ch3boss) return LOOKS.moonClear; return (id === 'summit' && f.ch2boss ? LOOKS.summitClear : LOOKS[id]) || LOOKS.village; }
 
 /* ---------------- the day: the sun crosses the sky, dusk falls, the moon rises, and back to dawn ---------------- */
 // one whole day takes eight minutes of play; only the open daylight places follow it (the story nights, the forest, the falls and the fights keep their own light)
@@ -581,7 +582,7 @@ function dashPetals(dx, dz, big) {
 const MOODS = { 1: { w: [1.02, 1.0, 0.94], c: [1.0, 0.99, 0.98], s: 1.02 }, 2: { w: [0.99, 1.0, 1.03], c: [0.93, 1.0, 1.06], s: 0.95 }, 3: { w: [1.03, 1.0, 0.95], c: [0.92, 0.95, 1.12], s: 0.98 },
   4: { w: [1.05, 0.99, 0.97], c: [0.97, 0.93, 1.1], s: 1.05 }, 5: { w: [1.03, 0.99, 0.95], c: [1.0, 0.96, 0.96], s: 1.0 }, 6: { w: [0.98, 1.01, 1.06], c: [0.9, 0.98, 1.13], s: 0.93 }, 7: { w: [1.04, 1.0, 0.96], c: [0.98, 0.98, 1.04], s: 1.04 } };
 const MOOD = { w: new THREE.Vector3(1, 1, 1), c: new THREE.Vector3(1, 1, 1), s: 1 };
-function chapterNow() { const f = S.flags; if (f.ch14) return 14; if (f.ch13) return 13; if (f.ch12) return 12; if (f.ch11) return 11; if (f.ch10) return 10; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
+function chapterNow() { const f = S.flags; if (f.ch16) return 16; if (f.ch15) return 15; if (f.ch14) return 14; if (f.ch13) return 13; if (f.ch12) return 12; if (f.ch11) return 11; if (f.ch10) return 10; if (f.ch9) return 9; if (f.ch8) return 8; if (f.ch6boss) return 7; if (f.ch6) return 6; if (f.ch5) return 5; if (f.ch4) return 4; if (f.ch3) return 3; if (f.ch2) return 2; return 1; }
 function moodApply(dt) {
   const M = MOODS[chapterNow()] || MOODS[1], paper = ZGR && ZGR.paper, k = Math.min(1, dt * 0.6), amt = paper ? 0 : 1;
   MOOD.w.x += (lerp(1, M.w[0], amt) - MOOD.w.x) * k; MOOD.w.y += (lerp(1, M.w[1], amt) - MOOD.w.y) * k; MOOD.w.z += (lerp(1, M.w[2], amt) - MOOD.w.z) * k;
@@ -594,7 +595,7 @@ const BRK = { cd: 0, t: 0, n: 0, ring: null };
 function bark() {
   if (MODE !== 'play' || P.dead || BRK.cd > 0 || (typeof BOAT !== 'undefined' && BOAT.on) || (typeof CLM !== 'undefined' && CLM.st)) return;
   BRK.cd = 1.6; BRK.t = 0.55; BRK.n++; S.flags.barks = (S.flags.barks || 0) + 1; idlePoke();
-  SND('bark', { rate: 1 + (BRK.n % 3 === 2 ? 0.08 : 0) }); setTimeout(() => { try { SND('barkRing'); } catch (e) {} }, 60); rumble('clink', 0.6);
+  setTimeout(() => { try { SND('barkRing'); } catch (e) {} }, 60); rumble('clink', 0.6);
   // the ring of sound
   const m = new THREE.Mesh(V37RING, new THREE.MeshBasicMaterial({ color: '#fff4d6', transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(P.x, 0.12, P.z); m.renderOrder = 4; ZG.add(m);
@@ -612,6 +613,8 @@ function bark() {
     else if (e.kind === 'fox') { e.st = 'rest'; e.stT = -0.4; e.hitDone = true; e.kx = kx * 6; e.kz = kz * 6; }
     else if (e.kind === 'crow' || e.kind === 'wisp') { e.dive = 0; e.cd = Math.max(e.cd || 0, 2.2); e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
   }
+  // Version 47.6g: Popo-Jijo's real bark (Sean's recording). Three or more foes at once get the big bark: three barks in a row
+  const big = hit >= 3; if (big) { BRK.cd = 2.0; SND('barkBig'); shake(0.12, 0.25); if (!S.flags.tip_bigbark) { S.flags.tip_bigbark = 1; setTimeout(() => toast('A big bark! With three or more foes around, Popo-Jijo barks three times.'), 900); } } else SND('bark');
   if (hit && !S.flags.tip_barkfoe) { S.flags.tip_barkfoe = 1; toast('Your bark makes little foes reel. Strike while they are dizzy!'); }
   // bells answer a bark
   if (ENT.bell && Math.hypot(ENT.bell.x - P.x, ENT.bell.z - P.z) < 7) { ENT.bell.swing = Math.max(ENT.bell.swing, 0.35); ENT.bell.glow = Math.max(ENT.bell.glow, 0.5); SND('windBell'); }
@@ -622,7 +625,7 @@ function bark() {
   if (typeof c10Bark === 'function') c10Bark();
   if (typeof c11Bark === 'function') c11Bark();
   if (typeof c12Bark === 'function') c12Bark();
-  if (typeof c13Bark === 'function') c13Bark(); if (typeof c14Bark === 'function') c14Bark();
+  if (typeof c13Bark === 'function') c13Bark(); if (typeof c14Bark === 'function') c14Bark(); if (typeof c15Bark === 'function') c15Bark(); if (typeof c16Bark === 'function') c16Bark();
   ptSet && ptSet(d => { d.barks = (d.barks || 0) + 1; });
 }
 function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; }
@@ -657,7 +660,7 @@ function digTick(dt) {
     if (q.glow > 0.4 && Math.random() < dt * 3) FX.emit(q.x + (Math.random() - 0.5) * 0.5, 0.2, q.z + (Math.random() - 0.5) * 0.5, 0, 0.6, 0, 0.9, 0.1, '#9fe0ff', 0.9);
     if (d < 1.25 && P.y < 0.1) DIG.near = q;
   }
-  const b = $('bSniff'); if (b) { const dg = !!DIG.near && DIG.t <= 0; if (b.classList.contains('dig') !== dg) { b.classList.toggle('dig', dg); b.textContent = dg ? '🦴' : '🐾'; b.setAttribute('aria-label', dg ? 'Dig here' : 'Sniff for a trail'); } }
+  const b = $('bSniff'); if (b) { const dg = !!DIG.near && DIG.t <= 0; if (b.classList.contains('dig') !== dg) { b.classList.toggle('dig', dg); if (dg) b.textContent = '🦴'; else b.innerHTML = PAW_SVG; b.setAttribute('aria-label', dg ? 'Dig here' : 'Sniff for a trail'); } }
   if (DIG.near && !S.flags.tip_dig && DIG.t <= 0) { S.flags.tip_dig = 1; toast('A soft mound! ' + (INPUT.mode === 'touch' ? 'Tap the bone button' : 'Press ' + actText('s')) + ' to dig.'); }
   if (DIG.t > 0) { DIG.t -= dt; const q = DIG.at; P.vx = 0; P.vz = 0;
     if (q) { P.yaw = Math.atan2(q.x - P.x, q.z - P.z); if (Math.random() < dt * 30) { const a = P.yaw + Math.PI + (Math.random() - 0.5) * 1.2, s = 2 + Math.random() * 2; DUST.emit(q.x, 0.15, q.z, Math.sin(a) * s, 2 + Math.random() * 2, Math.cos(a) * s, 0.7, 0.08 + Math.random() * 0.06, q.snow ? '#f4f8ff' : '#7a5638', 1, 9, 0.4, 0); } }
@@ -955,7 +958,7 @@ function solidsNow() {
   for (const e of ENT.enemies) if (e.kind === 'straw' && !e.dead) L.push({ t: 'b', x: e.x, z: e.z, hw: 1.6, hd: 0.32, h: 2.2 });
   for (const n of ENT.npcs) L.push({ t: 'c', x: n.x, z: n.z, r: 0.45, h: 1.6 });
   if (ENT.crystal) L.push({ t: 'c', x: ENT.crystal.x, z: ENT.crystal.z, r: 0.55, h: 2 });
-  if (BOSS && BOSS.alive && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.y < 1.5 && BOSS.y > -1 && !BOSS.hidden) L.push({ t: 'c', x: BOSS.x, z: BOSS.z, r: BOSS.kind === 'oboro' ? 1.6 : BOSS.kind === 'sora' ? 1.2 : BOSS.kind === 'gbell' ? 2.3 : BOSS.kind === 'gmoth' ? 1.6 : 2.0, h: 4 });
+  if (BOSS && BOSS.alive && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.y < 1.5 && BOSS.y > -1 && !BOSS.hidden) L.push({ t: 'c', x: BOSS.x, z: BOSS.z, r: BOSS.kind === 'oboro' ? 1.6 : BOSS.kind === 'sora' ? 1.2 : BOSS.kind === 'gbell' ? 2.3 : BOSS.kind === 'gmoth' ? 1.6 : BOSS.kind === 'danmari' ? 1.7 : BOSS.kind === 'kogarashi' ? 1.2 : 2.0, h: 4 });
   if (OB) for (const g of OB.puppets) if (!g.down && g.kind === 'storm') L.push({ t: 'c', x: g.x, z: g.z, r: 0.6, h: 2 });
   for (const t of ENT.threads) if (t.solid && !t.cut) L.push({ t: 'b', x: (t.x0 + t.x1) / 2, z: (t.z0 + t.z1) / 2, hw: Math.abs(t.x1 - t.x0) / 2 + 0.05, hd: Math.abs(t.z1 - t.z0) / 2 + 0.12, h: 2 });
   return L;
@@ -1017,6 +1020,7 @@ function clearZone() {
   ENT.crystal = null; ENT.water = null; ENT.lava = null; ENT.ladder = null; ENT.shrine = null; FX.clear(); DUST.clear(); FIRE.clear(); SMOKE.clear(); FXL.intensity = 0; BOSS = null; C4 = null; SO = null; C5 = null; KG = null; SKYL = null; ENT.bell = null; ZAPS.length = 0; if (typeof BOAT !== 'undefined') { rideOff(); BOAT.on = false; BOAT.m = null; BOAT.rib = null; BOAT.sled = false; BOAT.av = null; C6 = null; KZ = null; KZL = null; OB = null; MOON0 = null; hotReset(); camera.up.set(0, 1, 0); } if (STORM.bolt && STORM.bolt.parent) STORM.bolt.parent.remove(STORM.bolt);
 }
 function loadZone(id, at, opts) {
+  if (id === 'narushima' || id === 'raijinden') { try { if (typeof tkLoad === 'function') tkLoad(); } catch (e) {} } // Version 47.6: fetch the recorded taiko before the first drum
   if (id === 'peak' && (S.flags.boss || (typeof CHAL !== 'undefined' && CHAL && CHAL.on) || !S.flags.shuriken)) S.flags.gemPrac = 1;
   if (S.flags.ch5boss && S.zone === 'village' && id !== 'village') S.flags.fest0 = 1; // the festival ends once Popo heads off again
   // walking out of a challenge arena ends the challenge before the next place is built
@@ -1076,7 +1080,7 @@ function loadZone(id, at, opts) {
   popoLook();
   const sp = at || Z.spawn; P.x = sp[0]; P.z = sp[1]; P.yaw = sp[2] != null ? sp[2] : P.yaw; P.y = 0; P.vx = P.vz = 0; P.falling = 0; P.lunge = 0; P.safe = [P.x, P.z]; P.offT = 0; airReset();
   unstick();
-  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); ch10Build(id); ch11Build(id); ch12Build(id); ch13Build(id); ch14Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
+  ch3Build(id); leapBuild(); anchorsBuild(id); shrineBuild(); ch4Build(id); ch5Build(id); ch6Build(id); ch7Build(id); ch8Build(id); ch9Build(id); ch10Build(id); ch11Build(id); ch12Build(id); ch13Build(id); ch14Build(id); ch15Build(id); ch16Build(id); secretsSetup(id); mtwSetup(id); pgBuild(id);
   if (typeof CHAL !== 'undefined' && CHAL) chalBuild(id);
   camYaw = P.yaw; camManualT = 0; camPitch = 0.42; camDist = id === 'peak' || id === 'summit' || id === 'moon' || id === 'skybridge' || id === 'kseal' || id === 'echoes' ? 10.5 : 8.5; snapCam = true;
   if (id === 'peak' && !S.flags.boss) setupBoss();
@@ -1456,6 +1460,8 @@ function die() {
     else if (S.zone === 'echoes' && BOSS && BOSS.kind === 'echo') { S.flags.echoFight = 0; S.flags.fighting = 0; loadZone('echoes', null); setTimeout(() => toast('The echo sinks back into the floor. Step into its ring when you are ready.'), 400); }
     else if (S.zone === 'steps' && BOSS && BOSS.kind === 'jijo') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('steps', [0, -11.6, 0]); if (BOSS) { BOSS.hp = [45, 45, 30, 15][keep]; BOSS.phase = keep; } setTimeout(() => toast('Master Jijo waits by the shrine. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'bellstair' && BOSS && BOSS.kind === 'gbell') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('bellstair', [0, 15.8, Math.PI]); if (BOSS) { BOSS.hp = GB_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Bell rises back up into the dark. Walk back in when you are ready.'), 900); }
+    else if (S.zone === 'raijinden' && BOSS && BOSS.kind === 'danmari') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('raijinden', [0, -4.8, 0]); if (BOSS) { BOSS.hp = DM_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('Danmari sinks back against the great drum. Walk back in when you are ready.'), 900); }
+    else if (S.zone === 'ichiboku' && BOSS && BOSS.kind === 'kogarashi') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('ichiboku', [0, -7.2, 0]); if (BOSS) { BOSS.hp = KG_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('Kogarashi scatters into grey leaves. Walk back in when you are ready.'), 900); }
     else if (S.zone === 'lamproom' && BOSS && BOSS.kind === 'gmoth') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('lamproom', [0, 6.2, Math.PI]); if (BOSS) { BOSS.hp = GM_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Moth sinks back into the storm below the rail. It will rise again when you are ready.'), 900); }
     else if (S.zone === 'foxtower' && BOSS && BOSS.kind === 'pdragon') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('foxtower', [0, -14.6, 0]); if (BOSS) { BOSS.hp = PD_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The paper dragon coils back around the great lantern. Walk back in when you are ready.'), 400); }
     else if (S.zone === 'bellhall' && BOSS && BOSS.kind === 'eel') { const keep = BOSS.phase; S.flags.fighting = 0; loadZone('bellhall', [0, -14.6, 0]); if (BOSS) { BOSS.hp = EEL_HP[keep]; BOSS.phase = keep; } setTimeout(() => toast('The Grey Eel slides back around its bell. Walk back in when you are ready.'), 400); }
@@ -1524,7 +1530,7 @@ function perfectDodge() {
   sparks(P.x, 0.9, P.z, PHONE ? 14 : 24, '#bfe4ff', 6); fxLight(P.x, 1.2, P.z, '#9fd0ff', 20, 0.5);
   banner('Perfect dodge', S.flags.katana ? 'SHADOW FANG READY' : 'TIME SLOWS'); clFill(); fangReady();
   // the dragon's heart gem flares open in the slow moment: a shuriken can stun him
-  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.kind !== 'gkite' && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.kind !== 'gbell' && BOSS.kind !== 'gmoth' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
+  if (BOSS && BOSS.alive && BOSS.kind !== 'oboro' && BOSS.kind !== 'sora' && BOSS.kind !== 'kage' && BOSS.kind !== 'echo' && BOSS.kind !== 'jijo' && BOSS.kind !== 'heron' && BOSS.kind !== 'kettle' && BOSS.kind !== 'gkite' && BOSS.kind !== 'eel' && BOSS.kind !== 'pdragon' && BOSS.kind !== 'gbell' && BOSS.kind !== 'gmoth' && BOSS.kind !== 'danmari' && BOSS.kind !== 'kogarashi' && BOSS.stun <= 0 && BOSS.state !== 'intro' && BOSS.state !== 'die') { BOSS.openT = 2.2; if (S.flags.shuriken) hint('openGem', 'His heart gem is exposed! Throw a shuriken!'); }
 }
 /* parry: press Claw just as a blow lands. The claws knock it aside with a ring of steel, the foe reels,
    a fireball flies back the way it came, and the next claw hit is a heavy counter that breaks guards. */
@@ -1707,6 +1713,7 @@ function finStrike(f) {
   flashScreen('rgba(255,236,190,0.28)');
   sparks(e.x, y, e.z, PHONE ? 22 : 40, '#ffe8a8', 10); fxLight(e.x, y, e.z, '#ffe2a0', 34, 0.45); burst(e.x, y, e.z, 30, '#fff0c8', 8, 0.5, 0.6, 1.6);
   inkSlash(f.x0, f.z0, f.x1, f.z1, y);
+  try { finExtra(f); } catch (er) {}
 }
 let INKTEX = null;
 function inkTex() {
@@ -1833,7 +1840,7 @@ function clawHits() {
     if (dash) { const pf = P.dashS === 2; hurtEnemy(e, 2, P.x, P.z, pf ? 'crit' : 'lunge'); if (pf) balHit(e, 9); punch(3, 0.006); continue; }
     hurtEnemy(e, fin ? 2 : 1, P.x, P.z, fin ? 'lunge' : 'claw'); if (fin) punch(2.5, 0.004); }
   for (const d of ENT.drums) if (!P.swingHit.has(d) && inArc(d.x, d.z, 0.6)) { P.swingHit.add(d); strikeDrum(d); }
-  if (C13) c13Hits(inArc, P.swingHit); if (C14) c14Hits(inArc, P.swingHit);
+  if (C13) c13Hits(inArc, P.swingHit); if (C14) c14Hits(inArc, P.swingHit); if (C15) c15Hits(inArc, P.swingHit); if (C16) c16Hits(inArc, P.swingHit);
   if (ENT.crystal && !P.swingHit.has(ENT.crystal) && inArc(ENT.crystal.x, ENT.crystal.z, 0.5)) { P.swingHit.add(ENT.crystal); hitCrystal(); }
   if (BOSS && BOSS.alive && !P.swingHit.has(BOSS) && inArc(BOSS.x, BOSS.z, 2.0)) { P.swingHit.add(BOSS); hitBoss(BOSS.stun > 0 ? (fin ? 2 : 1) : 0, 'claw'); }
   if (OB) for (const g of OB.puppets) if (!g.down && !P.swingHit.has(g) && inArc(g.x, g.z, g.r)) { P.swingHit.add(g); puppetHit(g, false); }
@@ -1992,7 +1999,7 @@ function updateStars(dt) {
   ENT.stars = ENT.stars.filter(s => !s.dead);
 }
 /* ---- what the ground is made of under Popo's paws, and which soundscape each area plays ---- */
-const ZSURF = { tomoshi: 'stone', lamproom: 'stone', archive: 'stone', bellstair: 'stone', kamibi: 'wood', foxtower: 'wood', shiose: 'wet', seabed: 'wet', bellhall: 'stone', kitecliffs: 'stone', galepeak: 'stone', teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
+const ZSURF = { narushima: 'stone', raijinden: 'wood', harusono: 'grass', ichiboku: 'grass', tomoshi: 'stone', lamproom: 'stone', archive: 'stone', bellstair: 'stone', kamibi: 'wood', foxtower: 'wood', shiose: 'wet', seabed: 'wet', bellhall: 'stone', kitecliffs: 'stone', galepeak: 'stone', teahouse: 'wood', cloudroof: 'wood', steps: 'stone', inkvale: 'paper', echoes: 'paper', kseal: 'paper', village: 'grass', mistwood: 'leaf', rooftops: 'tile', peak: 'stone', pass: 'snow', cliffs: 'stone', summit: 'stone', falls: 'wet', mirror: 'glass', moon: 'stone', fields: 'grass', observatory: 'stone', skybridge: 'stone', snowpath: 'snow', frostcave: 'glass', aurora: 'snow', sasanami: 'grass', heronlake: 'wood' };
 const inR = (x, z, x0, z0, x1, z1) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 function surfAt(x, z) {
   if (C8 && C8.onWater) return 'wet';
@@ -2628,7 +2635,7 @@ function fall() {
   if (C10 && (S.zone === 'kitecliffs' || S.zone === 'galepeak')) return c10Fall();
   if (C11 && (S.zone === 'shiose' || S.zone === 'seabed' || S.zone === 'bellhall')) return c11Fall();
   if (C12 && (S.zone === 'kamibi' || S.zone === 'foxtower')) return c12Fall();
-  if (C13 && (S.zone === 'archive' || S.zone === 'bellstair')) return c13Fall(); if (C14 && (S.zone === 'tomoshi' || S.zone === 'lamproom')) return c14Fall();
+  if (C13 && (S.zone === 'archive' || S.zone === 'bellstair')) return c13Fall(); if (C14 && (S.zone === 'tomoshi' || S.zone === 'lamproom')) return c14Fall(); if (C15 && (S.zone === 'narushima' || S.zone === 'raijinden')) return c15Fall(); if (C16 && (S.zone === 'harusono' || S.zone === 'ichiboku')) return c16Fall();
   if ((ENT.leaps || []).length) { S.flags.leapFalls = (S.flags.leapFalls || 0) + 1; toast('Watch your step! Stand on a gold ring and press ' + actText('b') + ' toward the ring across the gap.'); return; }
   toast(Z.kill === 'water' ? 'Splash! Too wide to walk across. Try a lunge.' : 'Watch your step!');
 }
@@ -3167,7 +3174,7 @@ function cleaveHits(full, gold) {
   const inArc = (x, z, r) => Math.hypot(x - P.x, z - P.z) < reach + (r || 0) && Math.abs(angDiff(yaw, Math.atan2(x - P.x, z - P.z))) < cone;
   for (const e of ENT.enemies.slice()) if (!e.dead && inArc(e.x, e.z, e.r)) hurtEnemy(e, dmg, P.x, P.z, kind);
   for (const d of ENT.drums) if (inArc(d.x, d.z, 0.6)) strikeDrum(d);
-  if (C13) c13Hits(inArc, null); if (C14) c14Hits(inArc, null);
+  if (C13) c13Hits(inArc, null); if (C14) c14Hits(inArc, null); if (C15) c15Hits(inArc, null); if (C16) c16Hits(inArc, null);
   if (ENT.crystal && inArc(ENT.crystal.x, ENT.crystal.z, 0.5)) hitCrystal();
   for (const r of ENT.rocks) if (!r.broken && inArc(r.x, r.z, r.r)) { if (full) breakRock(r); else { HIT('clink', 0.8, 1, 'clink'); hint('rockC', 'Charge all the way, or lunge, to break the boulder.'); } }
   if (full) for (const s of ENT.shadows) if (Math.hypot(clamp(P.x, s.x - s.hw, s.x + s.hw) - P.x, clamp(P.z, s.z - s.hd, s.z + s.hd) - P.z) < reach) cutShadow(s);
@@ -3202,7 +3209,7 @@ function cleaveBoss(full, gold) {
   if (B.kind === 'gkite') return gkiteCleave(full, gold, dmg);
   if (B.kind === 'eel') return eelCleave(full, gold, dmg);
   if (B.kind === 'pdragon') return pdCleave(full, gold, dmg);
-  if (B.kind === 'gbell') return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave'); if (B.kind === 'gmoth') return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave');
+  if (B.kind === 'gbell') return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave'); if (B.kind === 'gmoth') return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave'); if (B.kind === 'danmari' || B.kind === 'kogarashi') return hitBoss(B.stun > 0 ? dmg + (full ? 2 : 0) : 0, 'cleave');
   if (B.stun > 0 || B.state === 'stunned') return hitBoss(dmg, 'cleave');
   if (B.kind === 'sora') return hitBoss(0, 'cleave');
   if (B.kind === 'kaza') return kazaCleave(full, gold, dmg);
@@ -3305,13 +3312,14 @@ function threadNear(t, x, z, reach, yaw, cone) {
 /* ---------------- puzzles and items ---------------- */
 let drumSeq = [];
 function strikeDrum(d) {
-  d.glow = 1; SND('step'); try { sfx('blip'); } catch (e) {} rumble('drum');
+  // Version 47.6d: the shrine drums play the recorded taiko, each with its own voice (moon high, sun middle, star low)
+  d.glow = 1; try { SND('drumHit', { f: [0, 466, 392, 330][d.n] || 392, v: 0.95 }); } catch (e) { SND('step'); } rumble('drum');
   burst(d.x, 1.3, d.z, 12, d.rim, 3, 0.4, 0.5, 1);
   if (S.flags.drums) return;
   drumSeq.push(d.n);
   const want = [1, 2, 3].slice(0, drumSeq.length);
   if (drumSeq.join() !== want.join()) { drumSeq = []; SND('wrong'); toast('The drums fall silent. Start again with the first.'); return; }
-  if (drumSeq.length === 3) { S.flags.drums = 1; refreshGates(); SND('confirm'); cine('drums'); save(); }
+  if (drumSeq.length === 3) { S.flags.drums = 1; refreshGates(); SND('confirm'); setTimeout(() => { try { SND('drumBig', { v: 0.8 }); } catch (e) {} }, 420); cine('drums'); save(); }
 }
 function hitCrystal() {
   const c = ENT.crystal; if (!c || c.lit) return; c.lit = true; S.flags[c.flag] = 1; c.m.userData.m.emissive.set('#5fd0ff');
@@ -3368,7 +3376,7 @@ $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
   if (talk12(n)) return;
-  if (talk13(n)) return; if (talk14(n)) return;
+  if (talk13(n)) return; if (talk14(n)) return; if (talk15(n)) return; if (talk16(n)) return;
   if (talk11(n)) return;
   if (talk10(n)) return;
   if (talk9(n)) return;
@@ -3471,7 +3479,7 @@ function gemHit() {
   if (B.kind === 'gkite') return gkiteGem();
   if (B.kind === 'eel') return eelGem();
   if (B.kind === 'pdragon') return pdGem();
-  if (B.kind === 'gbell') return gbGem(); if (B.kind === 'gmoth') return gmGem();
+  if (B.kind === 'gbell') return gbGem(); if (B.kind === 'gmoth') return gmGem(); if (B.kind === 'danmari') return dmGem(); if (B.kind === 'kogarashi') return kgGem();
   if ((B.glow > 0.5 || B.openT > 0) && B.stun <= 0) { B.openT = 0; artGain(12);
     S.flags['stun_' + B.kind] = 1; B.stun = 3.2; B.glow = 0; HIT('stun', 1, 1, 'shatter'); shake(0.5, 0.4); hitstop(0.12);
     const g = bossGemPos(); burst(g.x, g.y, g.z, 30, '#ffd07a', 7, 0.6, 0.8, 1); sparks(g.x, g.y, g.z, 40, '#fff2b0', 11); punch(6, 0.012, 0.35); fxLight(g.x, g.y, g.z, '#ffd27a', 80, 0.6);
@@ -3481,7 +3489,7 @@ function gemHit() {
   } else if (B.stun > 0) hitBoss(1, 'star');
   else { HIT('clink', 1, 0.8, 'clink'); hintBoss(); }
 }
-function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'pdragon') return pdHint(); if (BOSS.kind === 'gbell') return gbHint(); if (BOSS.kind === 'gmoth') return gmHint(); if (BOSS.kind === 'eel') return eelHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
+function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'pdragon') return pdHint(); if (BOSS.kind === 'gbell') return gbHint(); if (BOSS.kind === 'gmoth') return gmHint(); if (BOSS.kind === 'danmari') return dmHint(); if (BOSS.kind === 'kogarashi') return kgHint(); if (BOSS.kind === 'eel') return eelHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return;
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
@@ -3492,7 +3500,7 @@ function hitBoss(dmg, kind) {
   if (B.kind === 'gkite') return hitBoss10(dmg, kind);
   if (B.kind === 'eel') return hitBoss11(dmg, kind);
   if (B.kind === 'pdragon') return hitBoss12(dmg, kind);
-  if (B.kind === 'gbell') return hitBoss13(dmg, kind); if (B.kind === 'gmoth') return hitBoss14(dmg, kind);
+  if (B.kind === 'gbell') return hitBoss13(dmg, kind); if (B.kind === 'gmoth') return hitBoss14(dmg, kind); if (B.kind === 'danmari') return hitBoss15(dmg, kind); if (B.kind === 'kogarashi') return hitBoss16(dmg, kind);
   if (kind !== 'fang' && kind !== 'art' && FANG.t > 0 && B.state !== 'intro' && B.state !== 'die' && fangStrike(B) && dmg <= 0) return;
   if (dmg <= 0) { HIT('clink', 0.9, 1, 'clink'); rumble('clink'); hintBoss(); burst(B.x, 2, B.z, 6, '#fff2c0', 3, 0.3, 0.25); sparks(B.x - Math.sin(B.yaw) * -2, 2, B.z + Math.cos(B.yaw) * 2, 14, '#fff6d0', 7); return; }
   B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1, 'hit'); rumble('boss'); shake(0.35, 0.3); hitstop(0.08);
@@ -3520,14 +3528,14 @@ function hitBoss(dmg, kind) {
 }
 function bossDie() {
   cuteZoom();
-  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'gkite') S.flags.c10boss = 1; else if (B.kind === 'eel') S.flags.c11boss = 1; else if (B.kind === 'pdragon') S.flags.c12boss = 1; else if (B.kind === 'gbell') S.flags.c13boss = 1; else if (B.kind === 'gmoth') S.flags.c14boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
+  ptBossWin(); rumble('bossDown'); const B = BOSS; B.alive = false; B.flash = 0; B.state = 'die'; B.t = 0; S.flags.fighting = 0; const sg = B.kind === 'shogun', ob = B.kind === 'oboro', so = B.kind === 'sora', kg = B.kind === 'kage'; if (B.kind === 'jijo') S.flags.c7boss = 1; else if (B.kind === 'heron') S.flags.c8boss = 1; else if (B.kind === 'kettle') S.flags.c9boss = 1; else if (B.kind === 'gkite') S.flags.c10boss = 1; else if (B.kind === 'eel') S.flags.c11boss = 1; else if (B.kind === 'pdragon') S.flags.c12boss = 1; else if (B.kind === 'gbell') S.flags.c13boss = 1; else if (B.kind === 'gmoth') S.flags.c14boss = 1; else if (B.kind === 'danmari') S.flags.c15boss = 1; else if (B.kind === 'kogarashi') S.flags.c16boss = 1; else if (B.kind === 'kaza') S.flags.ch6boss = 1; else if (kg) S.flags.ch5boss = 1; else if (so) S.flags.ch4boss = 1; else if (ob) S.flags.ch3boss = 1; else if (sg) S.flags.ch2boss = 1; else S.flags.boss = 1;
   if (sg) { B.bolts.forEach(b => ZG.remove(b.mk)); B.bolts = []; }
-  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' || B.kind === 'gkite' || B.kind === 'eel' || B.kind === 'pdragon' || B.kind === 'gbell' || B.kind === 'gmoth' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
+  { const roar = B.kind === 'jijo' || B.kind === 'heron' || B.kind === 'kettle' || B.kind === 'gkite' || B.kind === 'eel' || B.kind === 'pdragon' || B.kind === 'gbell' || B.kind === 'gmoth' || B.kind === 'danmari' || B.kind === 'kogarashi' ? 'reveal' : B.kind === 'kaza' ? 'howl' : kg ? 'kageRoar' : so ? 'reveal' : ob ? 'oboroLaugh' : sg ? 'shogunRoar' : 'dragonRoar';
     // Version 42: a breath of silence after the final blow, then the drums and choir land with the boss's last cry
     let fb = false; try { fb = bgmFinalBlow(0.5); } catch (e) {}
     if (fb) { SND('finalCrack'); setTimeout(() => SND(roar), 500); } else { try { bgmBossEnd(); } catch (e) {} SND(roar); }
     impactFrame(0.1); } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
-  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon' && B.kind !== 'gbell' && B.kind !== 'gmoth') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
+  { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon' && B.kind !== 'gbell' && B.kind !== 'gmoth' && B.kind !== 'danmari' && B.kind !== 'kogarashi') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
@@ -3537,7 +3545,7 @@ function bossDie() {
   if (B.kind === 'gkite') return gkiteDie();
   if (B.kind === 'eel') return eelDie();
   if (B.kind === 'pdragon') return pdDie();
-  if (B.kind === 'gbell') return gbDie(); if (B.kind === 'gmoth') return gmDie();
+  if (B.kind === 'gbell') return gbDie(); if (B.kind === 'gmoth') return gmDie(); if (B.kind === 'danmari') return dmDie(); if (B.kind === 'kogarashi') return kgDie();
   if (B.kind === 'kaza') return kazaDie();
   if (kg) return kageDie();
   if (so) return soraDie();
@@ -3566,7 +3574,7 @@ function updateBoss(dt) {
   if (BOSS && BOSS.kind === 'gkite') return updateGKite(dt);
   if (BOSS && BOSS.kind === 'eel') return updateEel(dt);
   if (BOSS && BOSS.kind === 'pdragon') return updatePDragon(dt);
-  if (BOSS && BOSS.kind === 'gbell') return updateGreyBell(dt); if (BOSS && BOSS.kind === 'gmoth') return updateGreyMoth(dt);
+  if (BOSS && BOSS.kind === 'gbell') return updateGreyBell(dt); if (BOSS && BOSS.kind === 'gmoth') return updateGreyMoth(dt); if (BOSS && BOSS.kind === 'danmari') return updateDanmari(dt); if (BOSS && BOSS.kind === 'kogarashi') return updateKogarashi(dt);
   if (BOSS && BOSS.kind === 'echo') return; // the echoes run in the Hall of Echoes' own tick
   const B = BOSS; if (!B) return; const u = B.m.userData; B.t += dt; B.flash = Math.max(0, (B.flash || 0) - dt);
   const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.35 : 1;
@@ -3694,8 +3702,8 @@ function meteor(x, z) {
 
 /* ---------------- Kurogumo, the Storm Shogun (Chapter 2) ---------------- */
 function bossNames(a, b, storm) {
-  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle'); c.classList.toggle('gkite', storm === 'gkite'); c.classList.toggle('eel', storm === 'eel'); c.classList.toggle('pdragon', storm === 'pdragon'); c.classList.toggle('gbell', storm === 'gbell'); c.classList.toggle('gmoth', storm === 'gmoth');
-  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle'); $('bossbar').classList.toggle('gkite', storm === 'gkite'); $('bossbar').classList.toggle('eel', storm === 'eel'); $('bossbar').classList.toggle('pdragon', storm === 'pdragon'); $('bossbar').classList.toggle('gbell', storm === 'gbell'); $('bossbar').classList.toggle('gmoth', storm === 'gmoth');
+  const c = $('bossCard'); c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('storm', storm === true); c.classList.toggle('oboro', storm === 'oboro'); c.classList.toggle('sora', storm === 'sora'); c.classList.toggle('kage', storm === 'kage'); c.classList.toggle('kaza', storm === 'kaza'); c.classList.toggle('heron', storm === 'heron'); c.classList.toggle('kettle', storm === 'kettle'); c.classList.toggle('gkite', storm === 'gkite'); c.classList.toggle('eel', storm === 'eel'); c.classList.toggle('pdragon', storm === 'pdragon'); c.classList.toggle('gbell', storm === 'gbell'); c.classList.toggle('gmoth', storm === 'gmoth'); c.classList.toggle('danmari', storm === 'danmari'); c.classList.toggle('kogarashi', storm === 'kogarashi');
+  $('bossbar').querySelector('.nm').textContent = a; $('bossbar').classList.toggle('storm', storm === true); $('bossbar').classList.toggle('oboro', storm === 'oboro'); $('bossbar').classList.toggle('sora', storm === 'sora'); $('bossbar').classList.toggle('kage', storm === 'kage'); $('bossbar').classList.toggle('kaza', storm === 'kaza'); $('bossbar').classList.toggle('heron', storm === 'heron'); $('bossbar').classList.toggle('kettle', storm === 'kettle'); $('bossbar').classList.toggle('gkite', storm === 'gkite'); $('bossbar').classList.toggle('eel', storm === 'eel'); $('bossbar').classList.toggle('pdragon', storm === 'pdragon'); $('bossbar').classList.toggle('gbell', storm === 'gbell'); $('bossbar').classList.toggle('gmoth', storm === 'gmoth'); $('bossbar').classList.toggle('danmari', storm === 'danmari'); $('bossbar').classList.toggle('kogarashi', storm === 'kogarashi');
 }
 function setupShogun() {
   const m = MD.makeShogun(); ZG.add(m); m.visible = false; const u = m.userData;
@@ -3993,7 +4001,7 @@ function updateSkyLanterns(dt) {
 /* Version 42: vista reveals. The first time Popo-Jijo reaches each area (on this version), once the way is clear the camera
    lifts high and wide over the place and swings slowly down to him while its name is brushed onto the sky. Skippable, and
    never over a story scene, a fight or the training. */
-const VISTA = { want: null, at: 0, ok: new Set(['tomoshi', 'pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof', 'kitecliffs', 'galepeak', 'shiose', 'kamibi', 'archive', 'bellstair']) };
+const VISTA = { want: null, at: 0, ok: new Set(['narushima', 'harusono', 'tomoshi', 'pass', 'cliffs', 'mistwood', 'rooftops', 'mirror', 'fields', 'observatory', 'skybridge', 'inkvale', 'frostcave', 'aurora', 'sasanami', 'heronlake', 'echoes', 'teahouse', 'cloudroof', 'kitecliffs', 'galepeak', 'shiose', 'kamibi', 'archive', 'bellstair']) };
 function vistaTick() {
   const el = $('vista'); if (el && el.classList.contains('show') && !(MODE === 'cine' && CINE && CINE.vista && CINE.t < CINE.len - 0.9)) el.classList.remove('show');
   const id = VISTA.want; if (!id) return;
@@ -4092,7 +4100,7 @@ function cineCamera(dt) {
     // a new phase: the camera rushes in low on his face as he roars, then hands back
     const B = BOSS, H = headPos(), e = ease(Math.min(1, C.t / 0.9)), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
     const tx = B.x + fw[0] * 7 + fw[1] * 2.4, ty = 1.1, tz = B.z + fw[1] * 7 - fw[0] * 2.4;
-    capt(C.t < 0.2 ? '' : B.kind === 'gmoth' ? (C.ph === 2 ? 'The moth shakes grey dust from its wings. Now it leaves a trail of it on every dive!' : 'The moth spreads its wings over the lamp, and the great light gutters low!') : B.kind === 'gbell' ? (C.ph === 2 ? 'The Grey Bell tolls a deep, empty note. Now every slam sends out two rings!' : 'Grey thread spills from the bell and winds over its seals!') : B.kind === 'pdragon' ? (C.ph === 2 ? 'The paper dragon rustles and snaps its jaws. Now it dives twice in a row!' : 'The paper dragon shakes its folds, and ink drips from every crease!') : B.kind === 'eel' ? (C.ph === 2 ? 'The Grey Eel thrashes and bares its teeth. Now it strikes twice!' : 'The Grey Eel churns the water into a spinning whirlpool!') : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
+    capt(C.t < 0.2 ? '' : B.kind === 'danmari' ? (C.ph === 2 ? 'Danmari beats its mallets together, and the hall shudders. Now every slam sends two rings!' : 'The grey winds tighter round Danmari, and it starts to spin its mallets!') : B.kind === 'kogarashi' ? (C.ph === 2 ? 'The wind howls and the leaves spin faster. Now it can pull Popo in!' : 'The air turns bitter cold, and frost spreads over the moss!') : B.kind === 'gmoth' ? (C.ph === 2 ? 'The moth shakes grey dust from its wings. Now it leaves a trail of it on every dive!' : 'The moth spreads its wings over the lamp, and the great light gutters low!') : B.kind === 'gbell' ? (C.ph === 2 ? 'The Grey Bell tolls a deep, empty note. Now every slam sends out two rings!' : 'Grey thread spills from the bell and winds over its seals!') : B.kind === 'pdragon' ? (C.ph === 2 ? 'The paper dragon rustles and snaps its jaws. Now it dives twice in a row!' : 'The paper dragon shakes its folds, and ink drips from every crease!') : B.kind === 'eel' ? (C.ph === 2 ? 'The Grey Eel thrashes and bares its teeth. Now it strikes twice!' : 'The Grey Eel churns the water into a spinning whirlpool!') : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
     // Version 42: the turning point into the last phase is a longer shot: after the rush in, the camera circles low round
     // the boss as it powers up, with one held ink beat as its aura bursts alight
     if (C.ph === 3 && !C.v42) { C.v42 = 1; C.len = Math.max(C.len, 4.2); }
@@ -4336,7 +4344,7 @@ function capt(cap) {
 const HP = new THREE.Vector3();
 /* Version 42: the last phase shows. The boss carries an aura in its own colour for the rest of the fight: a slow pulsing
    glow and rising embers (fewer on phones), and Emberfang's scale cracks blaze brighter. */
-const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', gkite: '#d8d4e0', eel: '#a8c8d0', pdragon: '#d8d6e0', gbell: '#c8c4e8', gmoth: '#c8c4d8', kage: '#8a6aff', kaza: '#cfe8ff' } };
+const AURA = { h: null, t: 0, burst: 0, col: { dragon: '#ff5a1e', shogun: '#9fc0ff', oboro: '#b894ff', sora: '#ffd27a', jijo: '#ffe6a8', heron: '#d8dcf0', kettle: '#c8b8a0', gkite: '#d8d4e0', eel: '#a8c8d0', pdragon: '#d8d6e0', gbell: '#c8c4e8', gmoth: '#c8c4d8', danmari: '#c8c4d8', kogarashi: '#d8d4e4', kage: '#8a6aff', kaza: '#cfe8ff' } };
 function auraTick(dt) {
   const B = BOSS, on = !!(B && B.alive && B.phase === 3 && B.m && AURA.col[B.kind] && !B.hidden);
   if (B && B.kind === 'dragon') VEINS.value += ((on ? 2.6 : 1) - VEINS.value) * Math.min(1, dt * 1.5);
@@ -4526,7 +4534,7 @@ const CMP_ICON = {
   exit: '<path d="M3 3.5l4.5 4.5L3 12.5M8.5 3.5L13 8l-4.5 4.5"/>',
   crystal: '<path d="M8 1.5l4.2 6.5L8 14.5 3.8 8z"/>'
 };
-const CMP_NAME = { tomoshi: 'Tomoshi Isle', lamproom: 'Lamp Room', steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof', kitecliffs: 'Hayate Cliffs', galepeak: 'The Gale Summit', shiose: 'Shiose Cove', seabed: 'The Drowned Shrine', bellhall: 'The Bell Chamber', kamibi: 'Kamibi Market', foxtower: 'The Lantern Tower', archive: 'The Archive of Bells', bellstair: 'The Bell Stair' };
+const CMP_NAME = { narushima: 'Narushima', raijinden: 'The Thunder Hall', harusono: 'Harusono', ichiboku: 'The First Cherry', tomoshi: 'Tomoshi Isle', lamproom: 'Lamp Room', steps: 'Hundred Steps', falls: 'Upward Falls', mirror: 'Upside-down Village', moon: 'Dark Moon', village: 'Village', mistwood: 'Mistwood', rooftops: 'Rooftops', peak: 'Ember Peak', pass: 'Frostpine Pass', cliffs: 'Cloudstep Cliffs', summit: 'Kumogami', fields: 'Starfall Fields', observatory: 'Silent Observatory', skybridge: 'Sky Bridge', inkvale: 'Inkwash Vale', echoes: 'Hall of Echoes', kseal: 'The Last Panel', snowpath: 'Wolfsnow Slope', frostcave: 'Ice Mirror Cave', aurora: 'Aurora Peak', sasanami: 'Sasanami', heronlake: 'Heron Lake', teahouse: 'Kumo no Chaya', cloudroof: 'The Chime Roof', kitecliffs: 'Hayate Cliffs', galepeak: 'The Gale Summit', shiose: 'Shiose Cove', seabed: 'The Drowned Shrine', bellhall: 'The Bell Chamber', kamibi: 'Kamibi Market', foxtower: 'The Lantern Tower', archive: 'The Archive of Bells', bellstair: 'The Bell Stair' };
 function cmpBuild() {
   const tr = $('cmpTrack'); if (!tr) return; CMP.built = true;
   for (let d = 0; d < 360; d += 15) {
@@ -4545,6 +4553,8 @@ function cmpBuild() {
 }
 // the next place the story wants Popo to go, in this area or on the road to another
 function cmpHop(a, b) {
+  if (a === 'ichiboku' && b !== 'ichiboku') return 'harusono'; if (a === 'harusono' && b === 'ichiboku') return 'ichiboku'; if (a === 'harusono' && b !== 'harusono') return 'narushima'; if (b === 'harusono' || b === 'ichiboku') { if (a === 'narushima') return 'harusono'; b = 'narushima'; }
+  if (a === 'raijinden' && b !== 'raijinden') return 'narushima'; if (a === 'narushima' && b === 'raijinden') return 'raijinden'; if (a === 'narushima' && b !== 'narushima') return 'tomoshi'; if (b === 'narushima' || b === 'raijinden') { if (a === 'tomoshi') return 'narushima'; b = 'tomoshi'; }
   if (a === 'lamproom' && b !== 'lamproom') return 'tomoshi'; if (a === 'tomoshi' && b === 'lamproom') return 'lamproom'; if (a === 'tomoshi' && b !== 'tomoshi') return 'archive'; if (b === 'tomoshi' || b === 'lamproom') { if (a === 'archive') return 'tomoshi'; b = 'archive'; }
   if (a === 'bellstair' && b !== 'bellstair') return 'archive'; if (a === 'archive' && b === 'bellstair') return 'bellstair'; if (a === 'archive' && b !== 'archive') return 'kamibi'; if (b === 'archive' || b === 'bellstair') { if (a === 'kamibi') return 'archive'; b = 'kamibi'; }
   if (a === 'foxtower' && b !== 'foxtower') return 'kamibi'; if (a === 'kamibi' && b === 'foxtower') return 'foxtower'; if (a === 'kamibi' && b !== 'kamibi') return 'shiose'; if (b === 'kamibi' || b === 'foxtower') { if (a === 'shiose') return 'kamibi'; b = 'shiose'; }
@@ -4566,7 +4576,9 @@ function cmpHop(a, b) {
 }
 function cmpGoal() {
   const f = S.flags; let zone, x, z, name;
-  if (f.ch14 && !f.c14boss && f.c13end) { const g = ch14Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  if (f.ch16 && !f.c16boss && f.c15end) { const g = ch16Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch15 && !f.c15boss && f.c14end) { const g = ch15Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
+  else if (f.ch14 && !f.c14boss && f.c13end) { const g = ch14Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch13 && !f.c13boss && f.c12end) { const g = ch13Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch12 && !f.c12boss && f.c11end) { const g = ch12Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch11 && !f.c11boss && f.c10end) { const g = ch11Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
@@ -4658,7 +4670,7 @@ const ACT = {
   x: { n: 'Art', d: 'Ninja Art: Moonfang, when the blue bar is full', kb: 'X', pad: 'RB', need: 'katana' },
   h: { n: 'Hotaru', d: 'Send Hotaru to light a perch, or throw the light', kb: 'G', pad: 'LT', need: 'hotaru' },
   r: { n: 'Ramen', d: 'Eat a bowl to heal two hearts', kb: 'R', pad: 'D-pad down' },
-  s: { n: 'Sniff', d: 'Put your nose to the ground to find a glowing trail to the next goal. Over a soft mound, dig it up', kb: 'Z', pad: 'D-pad left' },
+  s: { n: 'Sniff', d: 'Not sure where to go? Popo sniffs the ground and a glowing trail leads to your next goal. Next to a soft mound it digs it up instead (on a phone the paw button turns into a bone)', kb: 'Z', pad: 'D-pad left' },
   w: { n: 'Bark', d: 'A happy bark: little foes reel, moths scatter and bells ring', kb: 'B', pad: 'D-pad right' },
   v: { n: 'Moon Twin', d: 'Press to let the moon watch Popo, move for up to four seconds, then press again: a moonlit Popo repeats every step. Its hits count, it can hold a twin plate, and a foe struck by both Popos takes a Twin Strike', kb: 'Y', pad: 'L3', need: 'mtwin' },
   l: { n: 'Lock', d: 'Lock on to the nearest foe. The camera keeps it in view and your claws, dash and shuriken go to it. Press again to let go', kb: 'Tab', kb2: 'T', pad: 'R3' },
@@ -4700,18 +4712,53 @@ function hintCueTick() {
       for (const a in ACT) { const n = (ACT[a].n || '').toLowerCase(); if (!n) continue;
         const nr = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         if (new RegExp('the ' + nr + ' button|\\b(press|tap|hold|use)\\s+(the\\s+)?' + nr + '\\b').test(txt) || tbs.some(t => t.endsWith(n))) want.add(hintCueBtn(a)); }
-      if (/\bnose button\b|\bbone button\b/.test(txt)) want.add($('bSniff'));
+      if (/\bnose button\b|\bbone button\b|\bpaw button\b/.test(txt)) { want.add($('bSniff')); if (!BTAG.held) btagShow('s', 0.4); }
       if (/\bspeaker button\b/.test(txt)) want.add($('bSound'));
       if (/\bmap button\b/.test(txt)) want.add($('bMap'));
       if (/\bcamera button\b/.test(txt)) want.add($('bPhoto'));
     }
   }
+  // Version 47.6g: the paw glows softly (its own slower pulse) while the player seems lost
+  const pw = $('bSniff'); if (pw) pw.classList.toggle('lostCue', !!(LOST.on && MODE === 'play' && INPUT.mode === 'touch' && !want.has(pw)));
   want.delete(null); want.delete(undefined);
   for (const b of HINTCUE.on) if (!want.has(b)) b.classList.remove('hintCue');
   for (const b of want) b.classList.add('hintCue');
   HINTCUE.on = want;
 }
 setInterval(() => { try { hintCueTick(); } catch (e) {} }, 200);
+// Version 47.6f: a name tag beside the round buttons on the left. Hold one for a moment to see what it does; it also shows while a tip names the paw button
+const BTAG = { el: null, t: 0, a: '', held: false, tm: 0 };
+function btagText(a) {
+  if (a === 's') return $('bSniff').classList.contains('dig') ? ['🦴 Dig', 'Dig up the soft mound here'] : ['🐾 Sniff', 'Not sure where to go? A glowing trail leads to your next goal'];
+  if (a === 'w') return ['🐶 Bark', 'Little foes reel, moths scatter and bells ring'];
+  if (a === 'v') return ['🌙 Moon Twin', 'Tap, move for up to four seconds, tap again: a moon Popo repeats your steps'];
+  if (a === 'r') return ['🍜 Ramen', 'Eat a bowl to heal two hearts'];
+  return null;
+}
+function btagShow(a, secs) {
+  if (INPUT.mode !== 'touch') return; const b = a === 's' ? $('bSniff') : a === 'w' ? $('bBark') : a === 'v' ? $('bMoon') : a === 'r' ? $('bRamen') : null, tx = btagText(a);
+  if (!b || !tx || getComputedStyle(b).display === 'none') return;
+  let e = BTAG.el; if (!e) { e = BTAG.el = document.createElement('div'); e.id = 'btag'; document.body.appendChild(e); }
+  if (BTAG.a !== a || !e.classList.contains('show') || e.dataset.k !== tx[0]) { e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = tx[0]; if (tx[0] === '🐾 Sniff') e.firstChild.innerHTML = PAW_SVG.replace('display:block', 'display:inline-block;vertical-align:-3px') + ' Sniff'; e.lastChild.textContent = tx[1]; e.dataset.k = tx[0]; }
+  const r = b.getBoundingClientRect(), lefty = document.body.classList.contains('lefty'), w = Math.min(230, innerWidth - 2 * r.width - 40);
+  e.style.maxWidth = w + 'px'; e.classList.add('show');
+  // the round buttons stand in a column (phone upright) or in a row (phone sideways): beside the column, or above the row so no button is covered
+  const o = $(a === 's' ? 'bBark' : 'bSniff'), orr = o && getComputedStyle(o).display !== 'none' ? o.getBoundingClientRect() : null, row = orr && Math.abs(orr.top - r.top) < 6;
+  const h = e.offsetHeight;
+  if (row) { const all = ['bBark', 'bSniff', 'bRamen', 'bMoon'].map(i => $(i)).filter(q => q && getComputedStyle(q).display !== 'none').map(q => q.getBoundingClientRect());
+    const x0 = Math.min(...all.map(q => q.left)), x1 = Math.max(...all.map(q => q.right));
+    e.style.top = Math.max(8, r.top - h - 8) + 'px'; if (lefty) { e.style.left = 'auto'; e.style.right = (innerWidth - x1) + 'px'; } else { e.style.right = 'auto'; e.style.left = x0 + 'px'; } }
+  else { const top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+    e.style.top = top + 'px'; if (lefty) { e.style.left = 'auto'; e.style.right = (innerWidth - r.left + 8) + 'px'; } else { e.style.right = 'auto'; e.style.left = (r.right + 8) + 'px'; } }
+  BTAG.a = a; BTAG.t = Math.max(BTAG.t, secs);
+}
+setInterval(() => { try { if (!BTAG.el) return; BTAG.t -= 0.2; if (BTAG.t <= 0 || (MODE !== 'play' && MODE !== 'dialog')) BTAG.el.classList.remove('show'); } catch (e) {} }, 200);
+for (const [id, a] of [['bSniff', 's'], ['bBark', 'w'], ['bMoon', 'v'], ['bRamen', 'r']]) {
+  const b = $(id); if (!b) continue;
+  const go = () => { clearTimeout(BTAG.tm); BTAG.tm = setTimeout(() => { BTAG.held = true; btagShow(a, 3.5); }, 420); };
+  const stop = () => { clearTimeout(BTAG.tm); BTAG.held = false; };
+  b.addEventListener('touchstart', go, { passive: true }); b.addEventListener('touchend', stop, { passive: true }); b.addEventListener('touchcancel', stop, { passive: true });
+}
 // the words for the act the gold label does: on a phone, tap the label; otherwise press Claw as before
 function useP(w, tail) { return INPUT.mode === 'touch' ? 'tap the gold ' + w + ' label' : 'press ' + actText('a') + (tail ? ' ' + tail : ''); }
 function useG(w) { return INPUT.mode === 'touch' ? 'tap the gold <b>' + esc(w) + '</b> label' : 'press ' + glyph('a'); }
@@ -4735,7 +4782,7 @@ addEventListener('touchstart', () => setMode('touch'), { capture: true, passive:
 const GP = { on: false, prev: [], lx: 0, ly: 0, rx: 0, ry: 0, nav: 0 };
 const GPMAP = { 0: 'j', 1: 'e', 2: 'a', 3: 'd', 4: 'c', 5: 'x', 6: 'h', 7: 'b', 9: 'menu', 13: 'r', 8: 'ctl', 11: 'lock', 12: 'map', 10: 'v', 14: 's', 15: 'w' };
 function overlayNow() {
-  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'end10', 'end11', 'end12', 'end13', 'end14', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
+  for (const id of ['opts', 'controls', 'confirm', 'menu', 'end', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'end10', 'end11', 'end12', 'end13', 'end14', 'end15', 'end16', 'dead', 'title']) { const e = $(id); if (e && e.classList.contains('show')) return e; }
   const ch = $('dlgChoices'); if (MODE === 'dialog' && ch && ch.children.length) return ch;
   return null;
 }
@@ -4876,10 +4923,11 @@ function ctlBuild(tab) {
   const rows = [[glyphMove(tab), 'Move', ''], [glyphLook(tab), 'Look around', tab === 'kb' ? 'Mouse wheel zooms' : '']];
   for (const a of ['j', 'a', 'e', 'b', 'd', 'c', 'x', 'h', 'r', 's', 'w', 'v', 'l', 'menu']) {
     const A = ACT[a]; let g;
-    if (tab === 'pad') g = glyph(a, 'pad'); else if (tab === 'touch') g = a === 'r' ? '<i class="tb">🍜 Ramen</i>' : a === 's' ? '<i class="tb">🐾 Sniff · 🦴 Dig</i>' : a === 'w' ? '<i class="tb">🐶 Bark</i>' : a === 'v' ? '<i class="tb">🌙 Twin</i>' : a === 'menu' ? '<i class="tb">☰ Menu</i>' : a === 'l' ? '<i class="tb">' + ICON.l + 'Lock</i>' : glyph(a, 'touch'); else g = `<kbd>${A.kb}</kbd>` + (A.kb2 ? ` <kbd>${A.kb2}</kbd>` : '');
-    rows.push([g, a === 'a' ? (tab === 'touch' ? 'Claw' : 'Claw / Talk') : a === 'x' ? 'Ninja Art' : a === 'd' ? 'Shuriken' : A.n, (tab === 'touch' && (a === 'a' || a === 'j') ? A.d.replace('Attack, talk, open and read. ', 'Attack. ').replace('. It also talks and opens, like Claw', '') : A.d) + (A.need && !S.flags[A.need] ? ' (found later in the story)' : '')]);
+    if (tab === 'pad') g = glyph(a, 'pad'); else if (tab === 'touch') g = a === 'r' ? '<i class="tb">🍜 Ramen</i>' : a === 's' ? '<i class="tb">' + PAW_SVG.replace('display:block', 'display:inline-block;vertical-align:-3px') + ' Sniff · 🦴 Dig</i>' : a === 'w' ? '<i class="tb">🐶 Bark</i>' : a === 'v' ? '<i class="tb">🌙 Twin</i>' : a === 'menu' ? '<i class="tb">☰ Menu</i>' : a === 'l' ? '<i class="tb">' + ICON.l + 'Lock</i>' : glyph(a, 'touch'); else g = `<kbd>${A.kb}</kbd>` + (A.kb2 ? ` <kbd>${A.kb2}</kbd>` : '');
+    rows.push([g, a === 'a' ? (tab === 'touch' ? 'Claw' : 'Claw / Talk') : a === 'x' ? 'Ninja Art' : a === 'd' ? 'Shuriken' : a === 's' ? 'Sniff and Dig' : A.n, (tab === 'touch' && (a === 'a' || a === 'j') ? A.d.replace('Attack, talk, open and read. ', 'Attack. ').replace('. It also talks and opens, like Claw', '') : A.d) + (A.need && !S.flags[A.need] ? ' (found later in the story)' : '')]);
   }
   rows.push([tab === 'kb' ? '<kbd>N</kbd>' : tab === 'pad' ? glyph('menu', 'pad') + ' then Sound' : '<i class="tb">🔈 Speaker</i>', 'Sound on / off', 'Mute or unmute. The game remembers your choice. Pausing quiets everything until you resume.']);
+  if (tab === 'touch') rows.push(['Hold a round button', 'What is this button?', 'Hold any of the round buttons on the left (paw, bark, moon, ramen) for a moment and a little tag tells you what it does.']);
   if (tab === 'touch') rows.splice(3, 0, ['<i class="tb tapl">Gold label</i>', 'Talk, read, open', 'When something is close, a gold label appears above the buttons. Tap the label itself to talk, read, open, board, ring, throw a caught star or swap.']);
   const hold = tab === 'pad' ? 'Hold ' + glyph('a', 'pad') : tab === 'touch' ? 'Hold ' + glyph('a', 'touch') : 'Hold <kbd>J</kbd>';
   rows.splice(4, 0, [hold, 'Moon Cleave', 'Let go when the moon is full to break shields, boulders and shadow walls. Let go on the gold flash for a critical.' + (S.flags.katana ? '' : ' (found later in the story)')]);
@@ -4928,7 +4976,7 @@ $('tutSkip').onclick = e => { e.stopPropagation(); S.flags.tutSkipped = 1; ECALL
 const HN = { key: '', idle: 0, said: 0, glT: 0, tipT: 0, q: [], wT: 0, near: 0 };
 // a tip shows once ever, and only if the player still has not done the thing
 // a Chapter 8 tip that waits in line is dropped if Popo has left its area before its turn comes
-function zoneTipStill() { const zn = S.zone; return zn === 'tomoshi' || zn === 'lamproom' || zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' || zn === 'kitecliffs' || zn === 'galepeak' || zn === 'shiose' || zn === 'seabed' || zn === 'bellhall' || zn === 'kamibi' || zn === 'foxtower' || zn === 'archive' || zn === 'bellstair' ? () => S.zone === zn : undefined; }
+function zoneTipStill() { const zn = S.zone; return zn === 'narushima' || zn === 'raijinden' || zn === 'harusono' || zn === 'ichiboku' || zn === 'tomoshi' || zn === 'lamproom' || zn === 'sasanami' || zn === 'heronlake' || zn === 'teahouse' || zn === 'cloudroof' || zn === 'kitecliffs' || zn === 'galepeak' || zn === 'shiose' || zn === 'seabed' || zn === 'bellhall' || zn === 'kamibi' || zn === 'foxtower' || zn === 'archive' || zn === 'bellstair' ? () => S.zone === zn : undefined; }
 function tipOnce(k, t, delay, still) { if (S.flags['tip_' + k]) return; S.flags['tip_' + k] = 1; HN.q.push({ t, at: T + (delay || 0), still: still || zoneTipStill() }); }
 function whisper(t, who) {
   const e = $('whisper'); if (!e) return;
@@ -5079,6 +5127,7 @@ function hintsUI(dt) {
   const g = CMP.goal, key = g ? g.name + '|' + (g.away ? S.zone : '') : '';
   if (key !== HN.key) { HN.key = key; HN.idle = 0; HN.said = 0; }
   const busy = (BOSS && BOSS.alive && BOSS.state !== 'sleep') || ENT.enemies.some(e => !e.dead && e.alert > 0 && Math.hypot(e.x - P.x, e.z - P.z) < 10);
+  lostTick(dt, g, key, busy);
   if (!g || busy || (TUT.on && TUT.steps[TUT.i] !== 'talk')) return;
   HN.idle += dt;
   const memG = S.zone === 'mirror' && g.name === 'Memory lantern', at = HN.said === 0 ? (memG ? 35 : 75) : (memG ? 80 : 150);
@@ -5090,6 +5139,26 @@ function hintsUI(dt) {
     if (nose) { SNF.auto = 6; ptSet(d => { d.autoSniff = (d.autoSniff || 0) + 1; }); }
   }
 }
+/* Version 47.6g (Sean: "Add it"): a player who seems lost sees the paw button glow softly. About 90 seconds in play with no real
+   progress toward the goal (not getting closer, no new goal) and nothing to fight starts it; it stays until they sniff, get closer
+   or 25 seconds pass, then waits at least 3 minutes before it can show again. Never in fights, boss battles, trials, scenes or talks. */
+const LOST = { t: 0, best: 1e9, key: '', on: false, onT: 0, cool: 0, uses: 0, shows: 0 };
+function lostTick(dt, g, key, busy) {
+  const L = LOST; L.cool = Math.max(0, L.cool - dt);
+  const calm = g && !busy && !TUT.on && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on) && !P.dead && MODE === 'play';
+  if (!g || key !== L.key) { L.key = key; L.best = g ? Math.hypot(g.x - P.x, g.z - P.z) : 1e9; L.t = 0; lostOff(false); return; }
+  if (SNF.t > 0 || SNF.sniff > 0 || SNF.uses !== L.uses) { L.uses = SNF.uses; L.t = 0; L.best = Math.hypot(g.x - P.x, g.z - P.z); lostOff(L.on); return; }
+  const d = Math.hypot(g.x - P.x, g.z - P.z);
+  if (d < L.best - 4) { L.best = d; L.t = 0; lostOff(L.on); return; } // getting closer counts as progress
+  if (!calm) { if (L.on) lostOff(true); return; } // a fight or a boss pauses the clock and hides the glow
+  if (L.on) { L.onT += dt; if (L.onT > 25) lostOff(true); return; }
+  L.t += dt;
+  if (L.t > 90 && L.cool <= 0) {
+    L.on = true; L.onT = 0; L.shows++; ptSet && ptSet(q => { q.lostGlow = (q.lostGlow || 0) + 1; });
+    if (INPUT.mode !== 'touch') toast('Not sure where to go? Press ' + actText('s') + ' and Popo sniffs out the way.');
+  }
+}
+function lostOff(wasOn) { const L = LOST; if (wasOn) L.cool = 180; L.on = false; L.onT = 0; L.t = 0; }
 function promptUI() {
   try { promptPlace(); } catch (er) {}
   const it = MODE === 'play' ? interactTarget() : null, e = $('prompt'), tch = INPUT.mode === 'touch', bl = $('bA').querySelector('span');
@@ -5183,7 +5252,7 @@ function toTitle() {
   if (PT.d && MODE !== 'title') ptToTitle();
   try { recapClose(); } catch (e) {}
   TUT.on = false; tutShow(); document.body.classList.remove('tut-look', 'tut-move');
-  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); $('end10').classList.remove('show'); $('end11').classList.remove('show'); $('end12').classList.remove('show'); $('end13').classList.remove('show'); $('end14').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
+  MODE = 'title'; $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('end').classList.remove('show'); $('end2').classList.remove('show'); $('end3').classList.remove('show'); $('end4').classList.remove('show'); $('end5').classList.remove('show'); $('end6').classList.remove('show'); $('end7').classList.remove('show'); $('end8').classList.remove('show'); $('end9').classList.remove('show'); $('end10').classList.remove('show'); $('end11').classList.remove('show'); $('end12').classList.remove('show'); $('end13').classList.remove('show'); $('end14').classList.remove('show'); $('end15').classList.remove('show'); $('end16').classList.remove('show'); prevShow(null); $('chCard').classList.remove('show'); $('title').classList.add('show');
   $('tCont').style.display = loadSave() ? '' : 'none'; startLabels();
   try { bgmReset(); } catch (e) {}
   loadZone('village', [0, 5, Math.PI], { silent: true }); playSongSafe('title'); try { ambience('village'); } catch (e) {}
@@ -5191,7 +5260,7 @@ function toTitle() {
 function startGame(cont) {
   wake(); ptBegin(cont); if (PT.d && !cont) ptSet(d => { d.start = d.start || 'new'; }); $('title').classList.remove('show');
   const sv = cont ? loadSave() : null;
-  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } if (S.flags.c10end && !S.flags.ch11) { startCh11(); return; } if (S.flags.c11end && !S.flags.ch12) { startCh12(); return; } if (S.flags.c12end && !S.flags.ch13) { startCh13(); return; } if (S.flags.c13end && !S.flags.ch14) { startCh14(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
+  if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } if (S.flags.c10end && !S.flags.ch11) { startCh11(); return; } if (S.flags.c11end && !S.flags.ch12) { startCh12(); return; } if (S.flags.c12end && !S.flags.ch13) { startCh13(); return; } if (S.flags.c13end && !S.flags.ch14) { startCh14(); return; } if (S.flags.c14end && !S.flags.ch15) { startCh15(); return; } if (S.flags.c15end && !S.flags.ch16) { startCh16(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
     recapCard('LAST TIME', lastTimeText);
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
@@ -5687,7 +5756,7 @@ const PREV = {
   ch5: 'Popo-Jijo caught the falling stars and sent Sora home to the sky. Master Jijo came home to Tsukikage at last. But on the night of the Lantern Festival, his shadow did not come with him.',
   ch3: 'On Mount Kumogami, Popo-Jijo broke the Storm Shogun\'s armour and set the Wind Bell ringing. On the wind came Master Jijo\'s voice: "I am closer than you think."'
 };
-function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); c.classList.toggle('ch10', k === 'CHAPTER 10'); c.classList.toggle('ch11', k === 'CHAPTER 11'); c.classList.toggle('ch12', k === 'CHAPTER 12'); c.classList.toggle('ch13', k === 'CHAPTER 13'); c.classList.toggle('ch14', k === 'CHAPTER 14'); }
+function chCardSet(k, a, b) { const c = $('chCard'); c.querySelector('.k').textContent = k; c.querySelector('.a').textContent = a; c.querySelector('.b').textContent = b; c.classList.toggle('ch3', k === 'CHAPTER 3'); c.classList.toggle('ch4', k === 'CHAPTER 4'); c.classList.toggle('ch5', k === 'CHAPTER 5'); c.classList.toggle('ch6', k === 'CHAPTER 6'); c.classList.toggle('ch8', k === 'CHAPTER 8'); c.classList.toggle('ch9', k === 'CHAPTER 9'); c.classList.toggle('ch10', k === 'CHAPTER 10'); c.classList.toggle('ch11', k === 'CHAPTER 11'); c.classList.toggle('ch12', k === 'CHAPTER 12'); c.classList.toggle('ch13', k === 'CHAPTER 13'); c.classList.toggle('ch14', k === 'CHAPTER 14'); c.classList.toggle('ch15', k === 'CHAPTER 15'); c.classList.toggle('ch16', k === 'CHAPTER 16'); }
 function prevShow(t) { const p = $('prev'); if (!p) return; if (t) { p.querySelector('.pt').textContent = t; p.classList.add('show'); } else p.classList.remove('show'); }
 /* ---- Version 39: following the story. The Story Scroll retells every chapter Popo has finished, a "Last time" card
    greets a returning player, a skipped opening keeps its recap, and the compass says what to do next and why ---- */
@@ -6978,12 +7047,12 @@ const VALLEY = {
   falls: [0.47, 0.37], mirror: [0.54, 0.21], moon: [0.5, 0.06],
   fields: [0.31, 0.79], observatory: [0.55, 0.88], skybridge: [0.79, 0.76],
   snowpath: [0.22, 0.56], frostcave: [0.12, 0.68], aurora: [0.05, 0.84],
-  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74], kitecliffs: [0.02, 0.58], galepeak: [0.02, 0.72], shiose: [0.2, 0.92], seabed: [0.13, 0.96], bellhall: [0.08, 0.98], kamibi: [0.34, 0.9], foxtower: [0.36, 0.84], archive: [0.46, 0.94], bellstair: [0.5, 0.88], tomoshi: [0.38, 0.97], lamproom: [0.36, 0.95]
+  sasanami: [0.04, 0.5], heronlake: [0.02, 0.36], teahouse: [0.08, 0.66], cloudroof: [0.1, 0.74], kitecliffs: [0.02, 0.58], galepeak: [0.02, 0.72], shiose: [0.2, 0.92], seabed: [0.13, 0.96], bellhall: [0.08, 0.98], kamibi: [0.34, 0.9], foxtower: [0.36, 0.84], archive: [0.46, 0.94], bellstair: [0.5, 0.88], tomoshi: [0.38, 0.97], lamproom: [0.36, 0.95], narushima: [0.22, 0.98], raijinden: [0.2, 0.95], harusono: [0.08, 0.94], ichiboku: [0.06, 0.91]
 };
-const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof'], ['sasanami', 'kitecliffs'], ['kitecliffs', 'galepeak'], ['kitecliffs', 'shiose'], ['shiose', 'seabed'], ['seabed', 'bellhall'], ['shiose', 'kamibi'], ['kamibi', 'foxtower'], ['kamibi', 'archive'], ['archive', 'bellstair'], ['archive', 'tomoshi'], ['tomoshi', 'lamproom']];
+const VROADS = [['village', 'mistwood'], ['mistwood', 'rooftops'], ['rooftops', 'peak'], ['village', 'pass'], ['pass', 'cliffs'], ['cliffs', 'summit'], ['village', 'falls'], ['falls', 'mirror'], ['mirror', 'moon'], ['village', 'fields'], ['fields', 'observatory'], ['observatory', 'skybridge'], ['pass', 'snowpath'], ['snowpath', 'frostcave'], ['frostcave', 'aurora'], ['village', 'sasanami'], ['sasanami', 'heronlake'], ['sasanami', 'teahouse'], ['teahouse', 'cloudroof'], ['sasanami', 'kitecliffs'], ['kitecliffs', 'galepeak'], ['kitecliffs', 'shiose'], ['shiose', 'seabed'], ['seabed', 'bellhall'], ['shiose', 'kamibi'], ['kamibi', 'foxtower'], ['kamibi', 'archive'], ['archive', 'bellstair'], ['archive', 'tomoshi'], ['tomoshi', 'lamproom'], ['tomoshi', 'narushima'], ['narushima', 'raijinden'], ['narushima', 'harusono'], ['harusono', 'ichiboku']];
 function mapKnown(z) {
   const f = S.flags; if ((f.mapR || {})[z]) return true;
-  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush, kitecliffs: f.c10up, galepeak: f.c10race, shiose: f.c11met, seabed: f.c11down, bellhall: f.c11seal, kamibi: f.c12met, foxtower: f.c12seen, archive: f.c13met, bellstair: f.c13d3, tomoshi: f.c14met, lamproom: f.c14up }[z] ? true : false;
+  return { village: 1, mistwood: f.elder, rooftops: f.katana, peak: f.key, pass: f.ch2road || f.kazane, cliffs: f.span1, summit: f.seal, falls: f.boarded || f.fallsSeen, mirror: f.mirrorSeen || f.mem1 || f.mem2 || f.mem3, moon: f.memAll, fields: f.ch4 && (f.shard1 || f.shard2 || f.shard3), observatory: f.shardsAll, skybridge: f.dialsAll, snowpath: f.ch6told || f.ch6trail, frostcave: f.ch6trail, aurora: f.ch6cave, sasanami: f.ch8, heronlake: f.c8hush, teahouse: f.c9up, cloudroof: f.c9hush, kitecliffs: f.c10up, galepeak: f.c10race, shiose: f.c11met, seabed: f.c11down, bellhall: f.c11seal, kamibi: f.c12met, foxtower: f.c12seen, archive: f.c13met, bellstair: f.c13d3, tomoshi: f.c14met, lamproom: f.c14up, narushima: f.c15met, raijinden: f.c15d3, harusono: f.c16met, ichiboku: f.c16t3 }[z] ? true : false;
 }
 // the reveal grid for the area Popo is in: 1 m cells over the area's floors, saved with the game
 function mapBounds() {
@@ -8572,7 +8641,7 @@ function step(dt) {
     if (BOAT.on) (BOAT.sled ? updateSled(dt) : updateBoat(dt)); else if (MODE === 'play' || MODE === 'dead') updatePlayer(dt); else animatePopo(dt, 0);
     anchorsTick(dt); starAimTick(); pgTick(dt); gemCueTick(); newMovesTick(dt); mtwTick(dt); mtwNews();
     cleaveTick(dt); fangTick(dt); updateShadowCuts(dt);
-    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); ch10Tick(dt); ch11Tick(dt); ch12Tick(dt); ch13Tick(dt); ch14Tick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
+    const fighting = updateEnemies(wdt); updateStars(dt); updateBoss(wdt); hotUpdate(dt); sbrUpdate(dt); threadsTick(dt); usesTick(dt); ch4Tick(dt); ch5Tick(dt); ch6Tick(dt); ch7Tick(dt); ch8Tick(dt); ch9Tick(dt); ch10Tick(dt); ch11Tick(dt); ch12Tick(dt); ch13Tick(dt); ch14Tick(dt); ch15Tick(dt); ch16Tick(dt); finFxTick(dt); lockTick(dt); parryCue(dt); chainTick(dt); balTick(dt);
     // the music senses foes too: a taiko heartbeat as Popo-Jijo nears one, the full drums once seen from afar; a flute over a glide
     try { if (typeof musicAlert === 'function') { let k = 0; if (MODE === 'play' && !BOSS) for (const e of ENT.enemies) { if (e.dead || e.passive || e.practice || e.shy) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (e.alert > 0 && d < 30) k = 1; else if (d < 18) k = Math.max(k, Math.min(0.65, (18 - d) / 10)); } musicAlert(k); musicGlide(CLM.st === 'glide'); } } catch (e) {}
     try { if (typeof sfxListener === 'function') { const me = camera.matrixWorld.elements, lp = BOAT.on ? BOAT.pos : P; sfxListener(lp.x, lp.y || 0, lp.z, me[0], me[2], -me[8], -me[10]); waterSet(0, Math.max(30, Math.min(180, lp.y || 0)), 180, S.zone === 'falls' && MODE !== 'title' ? 1 : 0); voiceTick(dt);
@@ -8582,7 +8651,7 @@ function step(dt) {
   } else if (MODE === 'photo') { PH.t += dt; animatePopo(dt, 0); }
   else if (MODE === 'title') { T += 0; animatePopo(dt, 0); }
   { const wd = CINE && CINE.kind === 'art' ? dt * 0.15 : dt * (1 - FOCUS.k * 0.72); updateAnims(dt); v37Tick(dt); updateZaps(wd); updateSkyLanterns(wd); lantTick(dt); updateStorm(dt); dayTick(dt); mapTick(dt); trialTick(dt); if (typeof snfTick === 'function') { snfTick(dt); wetTick(dt); prtTick(); gustTick(dt); chalTick(dt); } stamUI(); ambientFX(wd); FX.update(wd); hitsTick(wd); DUST.update(wd); FIRE.update(wd); SMOKE.update(wd); }
-  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0) - (C11 ? C11.grey : 0) - (C12 ? C12.grey : 0) - (C13 ? C13.grey : 0) - (C14 ? C14.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); if (C14 && C14.gold) grade.uniforms.cool.value.set(0.92 + C14.gold * 0.2, 1.0, 1.08 - C14.gold * 0.32); try { moodApply(dt); } catch (e) {}
+  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0) - (C11 ? C11.grey : 0) - (C12 ? C12.grey : 0) - (C13 ? C13.grey : 0) - (C14 ? C14.grey : 0) - (C15 ? C15.grey : 0) - (C16 ? C16.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); if (C14 && C14.gold) grade.uniforms.cool.value.set(0.92 + C14.gold * 0.2, 1.0, 1.08 - C14.gold * 0.32); try { moodApply(dt); } catch (e) {}
   { const pw = ZGR && ZGR.paper ? ZGR.paper * (PHONE ? 0.85 : 1) : 0, pu = grade.uniforms.paper; pu.value += (pw - pu.value) * Math.min(1, dt * 2.5); if (Math.abs(pw - pu.value) < 0.002) pu.value = pw; grade.uniforms.aspect.value = innerWidth / Math.max(1, innerHeight); }
   if (FXLS.t > 0) { FXLS.t -= dt; FXL.intensity = FXLS.i * Math.max(0, FXLS.t / FXLS.len) * (0.85 + Math.random() * 0.3); } else FXL.intensity = 0;
 }
@@ -9053,7 +9122,7 @@ function snfShow() {
 function snfTick(dt) {
   if (!SNF) return;
   if (SNF.auto > 0 && MODE === 'play') { SNF.auto -= dt; if (SNF.t > 0 || SNF.sniff > 0) SNF.auto = 0; else snfStart(); } // Version 33: a sniff started by the Mistwood hint waits for Popo to land
-  if (MODE === 'play' && !S.flags.tip_sniff) snfCue();
+  if (MODE === 'play' && !S.flags.tip_sniff2) snfCue();
   // Version 39 showed the trail home once a visit; Version 40.3 keeps it lit (see HOME)
   homeTick(dt); homeTrailTick(dt);
   // the grid is built a few rows a frame so a sniff never stalls the game
@@ -9100,8 +9169,13 @@ function snfPose(u) {
 }
 function snfCue() {
   // after the first steps of the story, Popo learns that a good nose finds the way
-  if (S.flags.tip_sniff || !S.flags.elder || TUT.on || MODE !== 'play') return;
-  tipOnce('sniff', 'Lost? ' + (INPUT.mode === 'touch' ? 'Tap the nose button' : 'Press ' + actText('s')) + ' to sniff a glowing trail.', 3);
+  // Version 47.6f (Sean: the paw button had no explanation): a fuller first tip, shown once to every player, old saves too
+  if (S.flags.tip_sniff2 || !S.flags.elder || TUT.on || MODE !== 'play') return;
+  S.flags.tip_sniff = 1;
+  tipOnce('sniff2', INPUT.mode === 'touch'
+    ? 'The paw button 🐾 shows the way: tap it when you are lost and a glowing trail leads to your next goal. By a soft mound it turns into a bone 🦴 for digging.'
+    : 'Press ' + actText('s') + ' to sniff when you are not sure where to go, and a glowing trail leads to your next goal. By a soft mound, the same key digs.', 3);
+  if (INPUT.mode === 'touch') tipOnce('holdbtn', 'Hold any round button on the left for a moment to see what it does.', 75);
 }
 
 /* ---- wet fur: rain, waterfall spray and river rides soak Popo's fur (it darkens, clumps and droops and drips),
@@ -9928,8 +10002,7 @@ C6CAM.crow = (C, dt) => {
   const m = C.m, ud = m.userData; m.visible = t < 7.2; m.position.set(_hcA.x, _hcA.y - 1.6 * 1.2, _hcA.z); m.rotation.y = Math.atan2(_hcB.x, _hcB.z); ud.body.rotation.z = -_hcB.y * 0.4; ud.body.rotation.x = -_hcB.y * 0.6; homeFlap(m, t, t < 1.2 ? 20 : 14);
   if (t > 0.05 && !C.c1) { C.c1 = true; try { SND('crow'); } catch (e) {} }
   if (t > 1.9 && !C.c2) { C.c2 = true; try { SND('crow', { rate: 1.15 }); } catch (e) {} for (let i = 0; i < 6; i++) FX.emit(_hcA.x, _hcA.y, _hcA.z, (Math.random() - 0.5) * 1.2, -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 1.2, 1.4, 0.1, '#23233a', 0.9); }
-  if (t > 2.9 && !C.b1) { C.b1 = true; try { SND('bark'); } catch (e) {} excite(1, 2); }
-  if (t > 3.6 && !C.b2) { C.b2 = true; try { SND('bark', { rate: 1.08 }); } catch (e) {} }
+  if (t > 2.9 && !C.b1) { C.b1 = true; try { SND('barkBig'); } catch (e) {} excite(1, 2); } // Version 47.6g: Popo-Jijo's three real barks at the crow
   // Popo turns to watch the crow go by, then stays facing the way it went
   const ty = t < 3.2 ? Math.atan2(_hcA.x - P.x, _hcA.z - P.z) : Math.atan2(C.dx, C.dz); P.yaw = homeAng(P.yaw, ty, clamp(dt * 7, 0, 1)); if (P.model) P.model.rotation.y = P.yaw;
   const pt = camera.aspect < 0.9 ? 1 : 0;
@@ -14193,7 +14266,7 @@ C7CAM.tease2 = tease2Cam; C7END.tease2 = tease2End;
 window.__gC8 = { get C8() { return C8; }, ch8Goal, startCh8, c8Bark, c8Restore, c8NagiWake, c8AllLit, heronCrash, heronGem, hitBoss8, heronRaftBark, get BOSS() { return BOSS; }, talk8, c8SkimTick };
 window.__gC7 = { get C7() { return C7; }, ch7Goal, startCh7, c7Clear, jijoOpen, bark, c7Bark, jijoBlow, jijoCast, hitBoss7, parryOpen, die, hurtPlayer, get BOSS() { return BOSS; }, STEPS };
 
-window.__g = { SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
+window.__g = { LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
 window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; }, FFLY, PUD, DIG, BRK, MOON, MOOD, bark, digStart, digZone, moonCounter, moonStart, dashPetals, chapterNow, perfectDodge, get FOCUS() { return FOCUS; }, DUST, FX, get ZG() { return ZG; }, get Z() { return Z; } };
 window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { return typeof BGM !== "undefined" ? BGM : null; } };
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
@@ -14856,7 +14929,1263 @@ function c14Fall() {
   toast(S.zone === 'lamproom' ? 'Whoops! Popo grabs the rail and scrambles back onto the gallery.' : 'Whoops! Kamo swoops down, catches Popo by the scruff, and sets him back on the path.');
 }
 
-window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.C11 = window.__gC11; window.__g.C12 = window.__gC12; window.__g.C13 = window.__gC13; window.__g.C14 = window.__gC14; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
+/* ---------- Version 47.5: new finishing moves. Each finish adds one of the moves Popo has learned, taking turns:
+   Thunder Drum (Chapter 15): Popo's paws hit the ground like a drum and a gold shock ring rolls out, knocking nearby foes off balance.
+   Petal Storm (Chapter 16): a storm of cherry petals flies from the finished foe and slices through up to three others nearby. ---------- */
+const FINFX = { rings: [], n: 0 };
+const FINRING_G = new THREE.RingGeometry(0.86, 1, 64); FINRING_G.__shared = true;
+function finExtra(f) {
+  const fl = S.flags, moves = []; if (fl.finThunder) moves.push('thunder'); if (fl.finPetal) moves.push('petal');
+  if (!moves.length) return; const e = f.e;
+  const near = ENT.enemies.filter(q => q !== e && !q.dead && !q.gone && Math.hypot(q.x - e.x, q.z - e.z) < 7);
+  let mv = moves[FINFX.n++ % moves.length];
+  if (mv === 'petal' && !near.length && moves.includes('thunder')) mv = 'thunder';
+  if (mv === 'thunder') finThunder(e); else finPetal(e, near);
+}
+function finThunder(e) {
+  const x = e.x, z = e.z;
+  try { SND('thunderFin', { v: 1 }); } catch (er) {} critPop('THUNDER DRUM'); shake(0.45, 0.5); rumble('fall'); punch(5, 0.012, 0.2);
+  flashScreen('rgba(255,220,150,0.22)'); fxLight(x, 2, z, '#ffd27a', 120, 0.7);
+  for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(FINRING_G, new THREE.MeshBasicMaterial({ color: i ? '#fff0c8' : '#ffd890', transparent: true, opacity: 0.95, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.08, z); m.scale.setScalar(0.4); m.renderOrder = 3; ZG.add(m); FINFX.rings.push({ m, t: -i * 0.08, r1: i ? 3.2 : 4.8, dur: 0.5 }); }
+  // a short pillar of gold light where the drum struck
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 6, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(x, 3, z); ZG.add(m); FINFX.rings.push({ m, t: 0, pillar: true, dur: 0.6 }); }
+  if (typeof dustRing === 'function') dustRing(x, z, 0.8);
+  for (let i = 0; i < (PHONE ? 14 : 26); i++) { const a = i / 26 * 6.283; FX.emit(x + Math.sin(a) * 0.6, 0.2, z + Math.cos(a) * 0.6, Math.sin(a) * 9, 1.2, Math.cos(a) * 9, 0.5, 0.12, '#ffe6a0', 0.9); }
+  for (const q of ENT.enemies) { if (q === e || q.dead || q.gone) continue; const d = Math.hypot(q.x - x, q.z - z); if (d > 4.5) continue;
+    setTimeout(() => { if (q.dead || q.gone) return; hurtEnemy(q, 2, x, z, 'claw'); balHit(q, 2); sparks(q.x, 1, q.z, PHONE ? 8 : 14, '#ffd890', 5); }, 60 + d * 70); }
+}
+function finPetal(e, near) {
+  const x = e.x, z = e.z, tg = near.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 3);
+  try { SND('petalFin', { v: 1 }); } catch (er) {} critPop('PETAL STORM'); flashScreen('rgba(255,190,215,0.24)'); fxLight(x, 1.6, z, '#ffc8dc', 90, 0.6); punch(4, 0.01, 0.18);
+  for (let i = 0; i < (PHONE ? 24 : 50); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; FX.emit(x, 1 + Math.random(), z, Math.sin(a) * s, 1 + Math.random() * 2, Math.cos(a) * s, 1.2 + Math.random() * 0.6, 0.08, Math.random() < 0.5 ? '#ffc0d4' : '#ffe0ea', 0.95); }
+  tg.forEach((q, i) => setTimeout(() => { if (q.dead || q.gone) return;
+    // a ribbon of petals streams from the finished foe to this one, then cuts through it
+    for (let j = 0; j < (PHONE ? 8 : 16); j++) { const k = j / 16; FX.emit(lerp(x, q.x, k), 1 + Math.sin(k * Math.PI) * 0.8, lerp(z, q.z, k), (q.x - x) * 1.5, 0.3, (q.z - z) * 1.5, 0.5, 0.09, '#ffc0d4', 0.95); }
+    hurtEnemy(q, 3, x, z, 'claw'); balHit(q, 3); sparks(q.x, 1, q.z, PHONE ? 10 : 18, '#ffe0ea', 6); try { SND('bnote', { f: [349.23, 466.16, 587.33][i] * 2, v: 0.3 }); } catch (er) {} }, 140 + i * 120));
+}
+function finFxTick(dt) {
+  for (let i = FINFX.rings.length - 1; i >= 0; i--) { const r = FINFX.rings[i]; r.t += dt; if (r.t < 0) continue; const k = Math.min(1, r.t / r.dur);
+    if (r.pillar) { r.m.material.opacity = 0.55 * (1 - k); r.m.scale.set(1 - k * 0.6, 1 + k * 0.4, 1 - k * 0.6); }
+    else { r.m.scale.setScalar(0.4 + (r.r1 - 0.4) * (1 - Math.pow(1 - k, 2))); r.m.material.opacity = 0.95 * (1 - k); }
+    if (k >= 1) { if (r.m.parent) r.m.parent.remove(r.m); if (r.pillar) r.m.geometry.dispose(); r.m.material.dispose(); FINFX.rings.splice(i, 1); } }
+}
+
+/* ================= Chapter 15: The Island of Sleeping Drums (鳴島) =================
+   Following the answering light west, the bell boat brings Popo-Jijo and Tora-Sen to Narushima, where every drum was wrapped in
+   grey a hundred years ago and the island fell silent. Hibiki, the old tanuki drummer, teaches the drum call: Bark to shake the
+   grey off a drum, strike it once to hear its call, then answer it, striking as each gold ring lands. Each drum that sings brings
+   back its plank bridge. At the top, the Thunder Hall's great drum shows Sen's memory of his first fight with Nanashi. Then the
+   grey that bound the drums stands up as Danmari, the drum that keeps silent. */
+var C15 = null;
+const C15CAM = C7CAM, C15END = C7END;
+const DM_HP = [36, 36, 24, 12];
+// D yo: D4 E4 G4 A4 B4, the same notes as the island's song, so every drum note sits in the music
+const C15NOTE = [293.66, 329.63, 392.0, 440.0, 493.88];
+const C15BEAT = 0.625;
+const C15PAT = [[0, 1, 2], [0, 1, 1.5, 2], [0, 0.5, 1, 2, 2.5]];
+const C15RING_G = new THREE.RingGeometry(0.88, 1, 56); C15RING_G.__shared = true;
+const C15DISC_G = new THREE.CircleGeometry(1, 32); C15DISC_G.__shared = true;
+let C15_MEMGO = false;
+function c15On() { return !!(S.flags.ch15 && C15); }
+function c15Note(n, v, oct) { try { SND('bnote', { f: C15NOTE[((n % 5) + 5) % 5] * (oct || 1), v: v == null ? 0.45 : v }); } catch (e) {} }
+function c15Woken() { const f = S.flags; return (f.c15d1 ? 1 : 0) + (f.c15d2 ? 1 : 0) + (f.c15d3 ? 1 : 0); }
+function ch15Build(id) {
+  if (C15) c15Clear();
+  C15 = null; const f = S.flags;
+  if (id !== 'raijinden' && f.c15memOn && !C15_MEMGO) delete f.c15memOn;
+  if (!f.ch15) return;
+  if (id !== 'narushima' && id !== 'raijinden') return;
+  P.softFall = false;
+  C15 = { id, t: 0, grey: 0, mem: id === 'raijinden' && !!f.c15memOn, drums: [], rh: null, rings: [], fx: [], fails: 0, hintT: T, tipT: -99, pend: null, pendT: 0,
+    hibiki: null, tora: null, od: null, echo: [], tend: [], sen: null, wav: [], tm: null, spirit: null };
+  if (id === 'narushima') c15IsleBuild(); else c15HallBuild();
+}
+function c15Clear() {
+  for (const r of C15.rings) { if (r.m.parent) r.m.parent.remove(r.m); r.m.material.dispose(); }
+  for (const w of C15.wav) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); }
+  C15.rings = []; C15.wav = [];
+}
+function c15Ring(x, z, col, op, y) {
+  const m = new THREE.Mesh(C15RING_G, new THREE.MeshBasicMaterial({ color: col || '#ffd890', transparent: true, opacity: op == null ? 0.8 : op, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y || 0.07, z); m.renderOrder = 3; ZG.add(m); return m;
+}
+// a gold wave that runs out across the ground from a point (a drum waking, a shock, a resonance)
+function c15Wave(x, z, col, r1, dur, y) { const m = c15Ring(x, z, col, 0.9, y); m.scale.setScalar(0.3); C15.wav.push({ m, t: 0, r1: r1 || 8, dur: dur || 0.9 }); return m; }
+function c15WaveTick(dt) {
+  for (let i = C15.wav.length - 1; i >= 0; i--) { const w = C15.wav[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.m.scale.setScalar(0.3 + (w.r1 - 0.3) * ease(k)); w.m.material.opacity = 0.9 * (1 - k);
+    if (k >= 1) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); C15.wav.splice(i, 1); } }
+}
+/* ---------- Narushima: the drums, the grey wrappings and the drum call ---------- */
+function c15IsleBuild() {
+  const f = S.flags;
+  C15S.drums.forEach(([x, z, s], i) => {
+    const k = i + 1, m = MD.makeTaikoDrum(s); m.position.set(x, 0, z); m.rotation.y = Math.PI / 2; ZG.add(m);
+    const awake = !!f['c15d' + k], open = awake || !!f['c15w' + k]; let wrap = null;
+    if (!open) { wrap = MD.makeGreyWrap(s); wrap.position.set(x, 1.05 * s, z); wrap.rotation.y = Math.PI / 2; ZG.add(wrap); }
+    m.userData.setGlow(awake ? 0.35 : 0);
+    C15.drums.push({ k, x, z, s, m, wrap, awake, open, flash: 0, fly: null });
+  });
+  C15.hibiki = ENT.npcs.find(n => n.id === 'hibiki') || null; C15.tora = ENT.npcs.find(n => n.id === 'tora15') || null;
+  C15.grey = f.c15win ? 0 : 0.3 * (3 - c15Woken()) / 3;
+}
+function c15Drum(k) { return C15 && C15.drums.find(d => d.k === k); }
+function c15Unwrap(d) {
+  const f = S.flags; d.open = true; f['c15w' + d.k] = 1; save();
+  try { SND('barkRing', { v: 0.6 }); SND('gust', { v: 0.5 }); } catch (e) {}
+  if (d.wrap) { const w = d.wrap; d.wrap = null; d.fly = { w, t: 0, v: w.userData.strips.map((s, i) => [Math.sin(i * 2.1) * 3, 2 + (i % 3), Math.cos(i * 1.7) * 3]) }; }
+  burst(d.x, 1.2 * d.s, d.z, PHONE ? 14 : 24, '#b8b6c4', 3, 0.6, 0.9, 1, false); fxLight(d.x, 1.4, d.z, '#ffe0a0', 40, 0.5); d.flash = 1;
+  try { ptSet(q => { q.c15 = q.c15 || {}; q.c15['w' + d.k] = Math.round(T); }); } catch (e) {}
+  toast(d.k === 1 && !f.c15d1 ? 'The grey blows away! Now strike the drum once with ' + actText('a') + ' to hear its call.' : 'The grey blows away! Strike the drum to hear its call.');
+}
+function c15FlyTick(d, dt) {
+  const F = d.fly; F.t += dt; const u = F.w.userData; u.cm.opacity = Math.max(0, 0.96 * (1 - F.t / 1.4));
+  u.strips.forEach((s, i) => { const v = F.v[i]; s.position.x += v[0] * dt * 0.5; s.position.y += v[1] * dt * 0.5; s.position.z += v[2] * dt * 0.5; s.rotation.x += dt * 3; s.rotation.z += dt * 2; });
+  if (F.t > 1.4) { if (F.w.parent) F.w.parent.remove(F.w); d.fly = null; }
+}
+// strike a drum: the first strike asks for its call; while it is your turn, each strike is judged against the gold rings
+function c15Strike(d) {
+  const f = S.flags, R = C15.rh;
+  if (!d.open) { HIT('clink', 0.5, 0.7, 'clink'); return hint('c15wrap', 'The drum is wrapped in grey and won\'t sound. Bark next to it with ' + actText('w') + ' to shake the grey off.'); }
+  if (d.awake) { try { SND('drumHit', { f: C15NOTE[(d.k + 1) % 5], v: 0.8 }); } catch (e) {} d.flash = 1; sparks(d.x, 1.3 * d.s, d.z, PHONE ? 6 : 10, '#ffd890', 3); return; }
+  if (!f.c15hib) { try { SND('drumHit', { f: C15NOTE[0], v: 0.4 }); } catch (e) {} d.flash = 0.6; return hint('c15hib', 'The drum thrums, but you don\'t know its call yet. Ask Hibiki, the old drummer by the hut in the cove.'); }
+  if (R && R.d === d && R.st === 'answer') return c15Judge(R, P.lastSwing || T);
+  if (R && R.st !== 'done') return;
+  C15.rh = { d, st: 'call', t0: T + 0.45, pat: C15PAT[d.k - 1], i: 0, notes: null, hits: 0, need: 0 };
+  try { SND('drumHit', { f: C15NOTE[0], v: 0.45 }); } catch (e) {} d.flash = 0.6;
+}
+function c15RhTick(dt) {
+  const R = C15.rh; if (!R) return; const d = R.d, as = S.flags.assist ? 1 : 0;
+  if (Math.hypot(P.x - d.x, P.z - d.z) > 6.5 && R.st !== 'done') { c15RhEnd(R); C15.rh = null; return; }
+  if (R.st === 'call') {
+    const last = R.pat[R.pat.length - 1];
+    while (R.i < R.pat.length && T >= R.t0 + R.pat[R.i] * C15BEAT) { const i = R.i++; try { SND('drumHit', { f: C15NOTE[(i * 2 + d.k) % 5], v: 0.9 }); } catch (e) {} c15Note((i * 2 + d.k) % 5, 0.32, 2); d.flash = 1;
+      c15Wave(d.x, d.z, '#ffd890', 3.2 * d.s, 0.5); sparks(d.x, 1.4 * d.s, d.z, PHONE ? 5 : 9, '#ffe0a0', 3); }
+    if (T >= R.t0 + (last + 1) * C15BEAT) {
+      R.st = 'answer'; const t1 = R.t0 + (last + 3) * C15BEAT, fail = Math.min(C15.fails, 2);
+      R.tol = 0.22 + as * 0.12 + fail * 0.05; R.need = Math.max(2, R.pat.length - (R.pat.length > 3 ? 1 : 0) - as - (fail >= 2 ? 1 : 0));
+      R.notes = R.pat.map(b => ({ tt: t1 + b * C15BEAT, judged: false, ok: false, ring: c15Ring(d.x, d.z, '#ffd890', 0) }));
+      if (!f15Seen('c15turn')) toast('Your turn! Strike the drum as each gold ring reaches it.');
+    }
+  } else if (R.st === 'answer') {
+    let left = 0;
+    for (const n of R.notes) {
+      const dtt = n.tt - T, lead = 1.25;
+      if (!n.judged) { left++; if (dtt > lead) n.ring.material.opacity = 0; else { const k = clamp(1 - dtt / lead, 0, 1.2); n.ring.scale.setScalar(Math.max(0.6, lerp(3.4, 0.95, k)) * d.s); n.ring.material.opacity = 0.25 + 0.65 * Math.min(1, k); n.ring.material.color.set(k > 0.85 ? '#fff2b0' : '#ffd890'); }
+        if (T > n.tt + R.tol) { n.judged = true; n.ok = false; n.ring.material.color.set('#8a8898'); n.ring.userData.fade = 1; } }
+      else if (n.ring.userData.fade != null) { n.ring.userData.fade -= dt * 3; n.ring.material.opacity = Math.max(0, n.ring.userData.fade * 0.6); if (n.ok) n.ring.scale.multiplyScalar(1 + dt * 4); }
+    }
+    if (!left) { R.st = 'done'; R.doneT = T; const ok = R.hits >= R.need; if (ok) c15Wake(d); else c15Fail(R); }
+  } else if (R.st === 'done' && T - R.doneT > 0.8) { c15RhEnd(R); C15.rh = null; }
+}
+function f15Seen(k) { const f = S.flags; if (f['tip_' + k]) return true; f['tip_' + k] = 1; return false; }
+function c15RhEnd(R) { if (R.notes) for (const n of R.notes) { if (n.ring.parent) n.ring.parent.remove(n.ring); n.ring.material.dispose(); } R.notes = null; }
+function c15Judge(R, tap) {
+  const d = R.d; let best = null, bd = 9; const off = 0.05;
+  for (const n of R.notes) if (!n.judged) { const e = Math.abs(tap + off - n.tt); if (e < bd) { bd = e; best = n; } }
+  if (!best || bd > R.tol) { try { SND('drumHit', { f: C15NOTE[0] / 2, v: 0.3 }); } catch (e) {} d.flash = 0.3; return; }
+  best.judged = true; best.ok = true; best.ring.userData.fade = 1; best.ring.material.color.set('#fff6c8'); R.hits++;
+  const i = R.notes.indexOf(best); try { SND('drumHit', { f: C15NOTE[(i * 2 + d.k) % 5], v: 1 }); } catch (e) {} c15Note((i * 2 + d.k) % 5, 0.4, 2); d.flash = 1;
+  sparks(d.x, 1.4 * d.s, d.z, PHONE ? 10 : 18, '#ffe6a0', 5); c15Wave(d.x, d.z, '#ffe0a0', 2.4 * d.s, 0.35); rumble('perfect');
+  critPop(bd < R.tol * 0.45 ? 'PERFECT' : 'GOOD');
+}
+function c15Fail(R) {
+  C15.fails++; try { ptSet(q => { q.c15 = q.c15 || {}; q.c15.miss = (q.c15.miss || 0) + 1; }); } catch (e) {}
+  try { SND('drumHit', { f: C15NOTE[0] / 2, v: 0.4 }); } catch (e) {}
+  toast(C15.fails >= 2 ? 'Nearly! Hibiki calls up from the cove: "Feel it, don\'t count it!" Strike the drum to hear the call again. (It\'s a little easier now.)' : 'Not quite in time. Strike the drum to hear its call again.');
+}
+function c15Wake(d) {
+  const f = S.flags; d.awake = true; f['c15d' + d.k] = 1; C15.fails = 0; save();
+  try { ptSet(q => { q.c15 = q.c15 || {}; q.c15['d' + d.k] = Math.round(T); }); } catch (e) {}
+  const b = ENT.bridges.find(q => q.flag === 'c15d' + d.k); if (b) { b.g.visible = true; b.growing = true; }
+  try { SND('drumWake', { v: 1 }); SND('reveal'); } catch (e) {} [0, 1, 2, 4].forEach((n, i) => setTimeout(() => c15Note(n + d.k - 1, 0.42, 1), 250 + i * 180));
+  d.m.userData.setGlow(1); d.flash = 1; fxLight(d.x, 2, d.z, '#ffd27a', 110, 1.4); sparks(d.x, 1.6, d.z, PHONE ? 24 : 44, '#ffe6a0', 9); burst(d.x, 1.4, d.z, 22, '#ffd890', 5, 0.5, 0.9, 1);
+  c15Wave(d.x, d.z, '#ffd890', 18, 1.6, 0.1); c15Wave(d.x, d.z, '#fff0c8', 10, 1.0, 0.1); shake(0.25, 0.7); excite(0.9, 1.8); rumble('perfect'); banner('The drum sings', ['ONE OF THREE', 'TWO OF THREE', 'THREE OF THREE'][d.k - 1]);
+  if (d.k < 3) toast(d.k === 1 ? 'The drum sings, and colour runs out across the stones! Listen: the plank bridge to the next sea stack is coming back.' : 'Two drums awake! The bridge to the top terrace is growing.');
+  else { refreshGates(); c10QuietTips(); setTimeout(() => { if (MODE === 'play' && C15) c15HallCine(); }, 1400); }
+}
+function c15IsleTick(dt) {
+  const f = S.flags;
+  for (const d of C15.drums) { d.flash = Math.max(0, d.flash - dt * 3); const u = d.m.userData; u.setGlow(Math.max(d.awake ? 0.35 + 0.12 * Math.sin(T * 2 + d.k) : 0, d.flash)); u.body.scale.setScalar(1 + d.flash * 0.04);
+    if (d.fly) c15FlyTick(d, dt); else if (d.wrap) { d.wrap.rotation.z = Math.sin(T * 0.8 + d.k) * 0.02; } }
+  const want = f.c15win ? 0 : 0.3 * (3 - c15Woken()) / 3; C15.grey += (want - C15.grey) * Math.min(1, dt * 1.2);
+  c15WaveTick(dt); c15RhTick(dt);
+}
+// all three drums sing in turn, the bridge to the Thunder Hall grows, and the hall doors open
+function c15HallCine() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'hall15', len: 8.6 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C15CAM.hall15 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.n = 0; }
+  for (let i = 0; i < 3; i++) if (t > 0.6 + i * 1.25 && C.n === i) { C.n++; const d = C15.drums[i]; d.flash = 1; try { SND('drumHit', { f: C15NOTE[i * 2 % 5], v: 1 }); } catch (e) {} c15Wave(d.x, d.z, '#ffd890', 14, 1.2, 0.1); fxLight(d.x, 2, d.z, '#ffd27a', 70, 0.6); }
+  if (t > 4.6 && !C.boom) { C.boom = true; try { SND('drumBig', { v: 0.9 }); SND('gate'); } catch (e) {} shake(0.3, 0.9); fxLight(0, 4, 34.6, '#ffd8a0', 140, 1.2); c15Wave(0, 34.6, '#fff0c8', 20, 1.6, 0.1); }
+  c15IsleTick(dt);
+  const k = ease(clamp(t / 8.6, 0, 1));
+  camera.position.set(lerp(15, 10, k) + pt * 3, lerp(9, 14, k) + pt * 3, lerp(-20, 8, k) - pt * 3); camera.lookAt(0, lerp(1, 3, k), lerp(-4, 30, k)); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002;
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.4 ? '' : t < 4.6 ? 'One, two, three: the drums of Narushima answer each other across the sea stacks.' : 'And at the top of the island, the doors of the Thunder Hall swing open.');
+};
+C15END.hall15 = C => { MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); setTimeout(() => { if (MODE === 'play') toast('The Thunder Hall is open. Cross the last bridge and go in.'); }, 700); };
+/* ---------- talking on Narushima ---------- */
+function talk15(n) {
+  const f = S.flags; if (!f.ch15) return false;
+  if (n.id === 'tora15') {
+    if (f.c15end) return say([['Tora-Sen', 'Sen fought Nanashi here, on his own, with a drum. A drum!'], ['Tora-Sen', 'I always thought he was just a name in the scrolls. He was a kid with a scarf who wouldn\'t stop playing.']]), true;
+    if (f.c15d3) return say([['Tora-Sen', 'Three drums singing. Listen to the sea now, it\'s keeping time. The hall\'s open. Go on.']]), true;
+    if (f.c15hib) return say([['Tora-Sen', 'Bark, strike, listen, answer. I\'ll keep the foxes busy. Smoke balls are my kind of drum.']]), true;
+    return say([['Tora-Sen', 'No drums, no gulls, no waves. Even my footsteps sound wrong here.'], ['Tora-Sen', 'Somebody down in the cove is tapping on a bucket. Badly. Go and see who.']]), true;
+  }
+  if (n.id !== 'hibiki') return false;
+  if (f.c15end) return say([['Hibiki', 'Hear that? Every drum on the island! And the sea\'s keeping time again. I could weep. I am weeping. Don\'t look.'], ['Hibiki', 'That little drum spirit lives in the hall now. Sometimes it comes down and plays with me. It\'s terrible. I love it.']]), true;
+  if (f.c15d3) return say([['Hibiki', 'All three! I felt them in my feet down here. Go on up to the Thunder Hall. The great drum is waiting for you.']]), true;
+  if (f.c15hib) return say([['Hibiki', 'Bark to shake the grey off. Strike once to hear the call. Then answer it: strike as each gold ring lands on the drum.'], ['Hibiki', 'Don\'t count. Feel it. The drum is easy to talk to once it\'s talking back.']]), true;
+  return say([['Hibiki', 'Ba-dum. Ba-dum. Oh! Visitors! Don\'t mind me. I\'m practising. I\'ve been practising for a hundred years.'],
+    ['Hibiki', 'I\'m Hibiki. I keep the drums of Narushima. Or I did, until the grey came. It wound itself round every drum on the island, and they went quiet. And when the drums stopped, the sea stopped singing too.'],
+    ['Hotaru', 'The grey... Nanashi was here?'],
+    ['Hibiki', 'A hundred years ago. There was a fight, up in the Thunder Hall. A young ninja with a long scarf, drumming like a storm. Then nothing. Just quiet.'],
+    ['Tora-Sen', 'A long scarf. Sen.'],
+    ['Hibiki', 'The drums aren\'t gone, you know. Just sleeping. Bark at one and the grey shakes loose. Strike it once and it calls to you. Then answer it: strike as each gold ring reaches the drum.'],
+    ['Hibiki', 'Each drum that sings brings its plank bridge back. Three drums, three bridges, and you\'re at the Thunder Hall. Go on. I\'ll keep the beat down here.']],
+  () => { f.c15hib = 1; save(); banner('New skill', 'DRUM CALL'); try { SND('drumWake', { v: 0.6 }); } catch (e) {} excite(0.9, 1.6);
+    try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.hib = Math.round(T); }); } catch (e) {}
+    setTimeout(() => { if (MODE === 'play') toast('The first drum is on the terrace above the cove, up the stone steps.'); }, 700); }), true;
+}
+/* ---------- the start: the bell boat follows the answering light to Narushima ---------- */
+function startCh15() {
+  try { if (typeof tkLoad === 'function') tkLoad(); if (typeof bkLoad === 'function') bkLoad(); } catch (e) {}
+  $('end14').classList.remove('show'); const f = S.flags; f.ch15 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('narushima', [0, -36.6, 0], { quiet: true }); P.yaw = 0; hotReset(); { const tn = ENT.npcs.find(n => n.id === 'tora15'); if (tn) tn.m.visible = false; }
+  chCardSet('CHAPTER 15', 'THE ISLAND OF SLEEPING DRUMS', '眠る太鼓の島');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch15intro', len: 22, pre: 4.6, prev: PREV.ch15 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C15CAM.ch15intro = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.boat = MD.makeBoat(); C.boat.scale.setScalar(0.92); ZG.add(C.boat); if (C.boat.userData.halo) { C.boat.userData.halo.material.opacity = 0.3; C.boat.userData.halo.scale.multiplyScalar(0.5); }
+    C.tm = MD.makeTora(); C.tm.position.set(0, 0.1, -0.6); C.boat.add(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = false; }
+  const bz = t < 12 ? lerp(-84, -40.4, ease(clamp(t / 12, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.4) * 0.1;
+  C.boat.position.set(bx, by, bz); C.boat.rotation.set(Math.sin(T * 1.1) * 0.05, 0, Math.sin(T * 0.9) * 0.05);
+  if (t < 12) { P.x = bx; P.z = bz + 0.6; P.model.position.set(bx, by + 0.12, bz + 0.6); P.yaw = 0; P.model.rotation.y = 0; }
+  else if (t < 13.4) { const k = clamp((t - 12) / 1.1, 0, 1), x = lerp(bx, 0.4, k), z = lerp(bz + 0.6, -37.6, k); P.x = x; P.z = z; P.model.position.set(x, lerp(by + 0.12, 0, k) + Math.sin(k * Math.PI) * 0.9, z); P.yaw = -1.2; P.model.rotation.y = P.yaw;
+    if (k >= 1 && !C.land) { C.land = true; try { SND('bossStep', { v: 0.25 }); } catch (e) {} if (P.model.userData.shadow) P.model.userData.shadow.visible = true; } }
+  else { const k = ease(clamp((t - 13.4) / 3, 0, 1)); P.x = lerp(0.4, 0, k); P.z = -37.6 + k * 1.0; P.model.position.set(P.x, 0, P.z); P.yaw += angDiff(P.yaw, 0) * Math.min(1, dt * 4); P.model.rotation.y = P.yaw; }
+  if (t > 14 && C.tm.parent === C.boat) { C.boat.remove(C.tm); C.tm.position.set(-0.9, 0, -37.2); C.tm.rotation.y = 0.2; ZG.add(C.tm); }
+  // Hibiki's little bucket beat, the only sound on the island
+  if (t > 15 && t > (C.tap || 0)) { C.tap = t + C15BEAT * 2; try { SND('drumHit', { f: C15NOTE[0], v: 0.25 }); } catch (e) {} }
+  let k;
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(6, 4.8, k), lerp(1, 1.4, k), lerp(-92, -86, k)); camera.lookAt(bx, 0.8, bz + 3); fovOvr = 50 + pt * 10; }
+  else if (t < 9) { k = ease((t - 5) / 4); camera.position.set(lerp(-14, -10, k), lerp(8, 16, k), lerp(-30, -14, k)); camera.lookAt(0, lerp(1, 3, k), lerp(-4, 14, k)); fovOvr = 50 + pt * 14; }
+  else if (t < 13) { k = ease((t - 9) / 4); camera.position.set(lerp(-3.2, -2.6, k), lerp(2.0, 2.4, k), lerp(-10.4, -9.6, k)); camera.lookAt(-2.5, 1.1, -12.6); fovOvr = 40 + pt * 10; C.focus = null; }
+  else { k = ease((t - 13) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 4, k), 0); fovOvr = 50 + pt * 12; }
+  C.ap = 0.002; C.hotAt = [P.x + 0.7, 1.9, P.z + 0.3];
+  capt(t < 0.3 ? '' : t < 5 ? 'West, toward the light that answered, the little bell boat sails into a warm evening sea.'
+    : t < 9 ? 'TORA-SEN: Narushima, the Island of Drums. Sailors used to steer home by the sound of it, the old charts say.'
+      : t < 13 ? 'But every drum on the island is wrapped tight in grey cloth, and not one of them makes a sound.' : 'HOTARU: It\'s so quiet, Popo. No drums. No gulls. Even the waves are holding their breath.');
+};
+C15END.ch15intro = C => {
+  if (C.boat && C.boat.parent) C.boat.parent.remove(C.boat); if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = true;
+  P.x = 0; P.z = -36.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -36.6); P.model.rotation.y = 0; P.safe = [0, -36.6];
+  $('chCard').classList.remove('show'); S.flags.c15met = 1; save(); { const tn = ENT.npcs.find(n => n.id === 'tora15'); if (tn) tn.m.visible = true; } try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.met = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('Someone by the hut in the cove is tapping out a beat. Go and say hello.'); }, 900);
+};
+/* ---------- the Thunder Hall: the great drum, the echo drums, Sen's memory and Danmari ---------- */
+function c15HallBuild() {
+  const f = S.flags, [ox, oz] = C15H.odaiko;
+  { const m = MD.makeOdaiko(); m.position.set(ox, 0, oz); ZG.add(m); let wrap = null;
+    if (!C15.mem && !f.c15win) { wrap = new THREE.Group(); const cm = MD.own('#9a98a4', { roughness: 0.95, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 2.9, 30, 1, true), cm); c.rotation.x = Math.PI / 2; wrap.add(c);
+      for (let i = 0; i < 6; i++) wrap.add(MD.part(MD.G.torus(0.06, 36), cm, 0, 0, -1.2 + i * 0.48, 2.3, 2.3, 2.3, 0, 0, 0.3 * (i % 2 ? 1 : -1)));
+      for (const sz of [-1, 1]) wrap.add(MD.part(MD.G.disc(), cm, 0, 0, sz * 1.46, 2.2, 2.2, 1, 0, sz > 0 ? 0 : Math.PI, 0));
+      wrap.position.set(ox, 2.9, oz); ZG.add(wrap); wrap.userData.cm = cm; }
+    C15.od = { m, wrap, x: ox, z: oz, flash: 0 }; m.userData.setGlow(f.c15win || C15.mem ? 0.5 : 0); }
+  if (!C15.mem) for (const [x, z] of C15H.echo) { const m = MD.makeTaikoDrum(0.8); m.position.set(x, 0, z); m.rotation.y = Math.atan2(-x, -z) + Math.PI / 2; ZG.add(m); m.userData.setGlow(f.c15win ? 0.3 : 0); C15.echo.push({ x, z, m, on: 0, flash: 0 }); }
+  if (C15.mem) return c15MemBuild();
+  if (f.c15win) { c15SpiritAdd(); return; }
+  if (!f.c15mem) { C15.pend = 'mem'; C15.pendT = 0.6; return; }
+  if (!BOSS) setupDanmari();
+}
+function c15SpiritAdd() { const s = MD.makeDrumSpirit(); s.position.set(1.6, 0, 4.2); s.rotation.y = Math.PI; ZG.add(s); C15.spirit = s; }
+function c15HallTick(dt) {
+  const od = C15.od; if (od) { od.flash = Math.max(0, od.flash - dt * 2.5); if (!od.wrap) od.m.userData.setGlow(Math.max(S.flags.c15win || C15.mem ? 0.4 + 0.1 * Math.sin(T * 2) : 0, od.flash)); od.m.userData.body.scale.setScalar(1 + od.flash * 0.03); }
+  for (const e of C15.echo) { e.flash = Math.max(0, e.flash - dt * 3); e.on = Math.max(0, e.on - dt); const pulse = e.on > 0 ? 0.65 + 0.35 * Math.abs(Math.sin(T * (e.on < 1.2 ? 12 : 5))) : 0; e.m.userData.setGlow(Math.max(pulse, e.flash, S.flags.c15win ? 0.3 : 0)); }
+  if (C15.spirit) { const u = C15.spirit.userData; u.bd.position.y = 0.42 + Math.abs(Math.sin(T * 5)) * 0.08; u.bd.rotation.z = Math.sin(T * 5) * 0.12; }
+  c15WaveTick(dt);
+  if (C15.mem) c15MemTick(dt);
+}
+/* ---------- Sen's memory: the Thunder Hall a hundred years ago, young Sen at the great drum, and the grey creeping in ---------- */
+function c15MemStart() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'memin15', len: 6.4 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C15CAM.memin15 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, od = C15.od;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = 3.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, 3.6); P.model.rotation.y = 0; try { SND('drumBig', { v: 0.4 }); } catch (e) {} }
+  if (t > 2.2 && !C.th) { C.th = true; try { SND('drumBig', { v: 0.7 }); SND('reveal', { rate: 0.8, v: 0.5 }); } catch (e) {} if (od) od.flash = 1; shake(0.2, 0.6); }
+  const k = ease(clamp(t / 6, 0, 1));
+  camera.position.set(lerp(2.2, 1.2, k), lerp(1.6, 2.4, k), lerp(-0.6, 0.6, k) - pt * 1.6); camera.lookAt(0, lerp(2.2, 2.9, k), 6.2); fovOvr = lerp(50, 34, k) + pt * 10; C.focus = null; C.ap = 0.002;
+  if (od && od.wrap) od.wrap.userData.cm.opacity = 0.95 - 0.3 * k;
+  { const fd = $('fade'), w = clamp((t - 4.2) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.96); } }
+  C.hotAt = [P.x + 0.6, 1.9, P.z - 0.4];
+  capt(t < 0.3 ? '' : t < 2.2 ? 'Popo-Jijo lays a paw on the great drum. Under the grey, something deep and slow is still beating.' : 'The thrum runs up Popo\'s legs, the hall turns gold, and it is a hundred years ago...');
+};
+C15END.memin15 = C => {
+  S.flags.c15memOn = 1; C15_MEMGO = true; MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  loadZone('raijinden', [0, 0.6, 0], { quiet: true }); C15_MEMGO = false;
+  { const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('Young Sen is drumming, and grey tendrils are creeping in from the edge! Strike them before they reach him.'); }, 800);
+};
+const C15TEND_N = 8;
+function c15MemBuild() {
+  C15.grey = 0; P.x = 0; P.z = 0.6; P.yaw = 0;
+  const s = MD.makeSenGhost(); { const u = s.userData; u.mats.forEach((m, i) => { m.blending = THREE.NormalBlending; m.color.set(i ? '#f0dcb8' : '#fbefd8'); m.opacity = i ? 0.45 : 0.6; m.userData.op0 = m.opacity; m.needsUpdate = true; }); if (u.halo) u.halo.material.opacity = 0.1; }
+  s.position.set(0, 0, 5.3); s.rotation.y = Math.PI; ZG.add(s); C15.sen = { m: s, beat: 0, falter: 0, done: false };
+  C15.tdone = 0; C15.tnext = 1.2; C15.tsent = 0;
+}
+function c15TendAdd() {
+  const a = (C15.tsent % 2 ? -1 : 1) * (0.5 + Math.random() * 1.9) + (C15.tsent % 3 === 2 ? Math.PI : 0), r = 9.2, g = new THREE.Group();
+  const mm = new THREE.MeshBasicMaterial({ color: '#8a8698', transparent: true, opacity: 0.85, depthWrite: false }), seg = [];
+  for (let i = 0; i < 6; i++) { const p = MD.part(MD.G.sph(8), mm, 0, 0.35 + Math.sin(i) * 0.1, 0, 0.32 - i * 0.04); g.add(p); seg.push(p); }
+  const h = MD.halo('#b8b4c8', 1.6, 0.25); h.position.y = 0.4; g.add(h);
+  g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); ZG.add(g); C15.tsent++;
+  C15.tend.push({ g, seg, mm, x: g.position.x, z: g.position.z, hp: 1, t: 0, dead: false });
+}
+function c15MemTick(dt) {
+  const s = C15.sen; if (!s) return; const su = s.m.userData;
+  if (su.scarf) su.scarf.rotation.x = 0.9 + Math.sin(T * 1.6) * 0.14;
+  // young Sen drums: a big two-handed strike on every beat, faltering when the grey touches him
+  s.beat += dt; s.falter = Math.max(0, s.falter - dt);
+  if (s.beat > C15BEAT * 2 && !s.done) { s.beat = 0; if (s.falter <= 0) { try { SND('drumBig', { v: 0.35 }); } catch (e) {} if (C15.od) C15.od.flash = 0.8; c15Wave(0, 6.4, '#ffd890', 6, 0.7, 0.08); } }
+  { const k = s.beat / (C15BEAT * 2), sw = s.falter > 0 ? 0 : Math.sin(Math.min(1, k * 3) * Math.PI); su.body.rotation.x = -0.25 * sw; su.body.position.y = 0; }
+  if (MODE !== 'play' || P.dead || s.done) return;
+  C15.tnext -= dt; if (C15.tsent < C15TEND_N && C15.tnext <= 0 && C15.tend.filter(q => !q.dead).length < 3) { c15TendAdd(); C15.tnext = 2.6 - Math.min(1.2, C15.tdone * 0.15); }
+  for (const q of C15.tend) {
+    q.t += dt;
+    if (q.dead) { q.mm.opacity = Math.max(0, q.mm.opacity - dt * 2.5); q.g.scale.multiplyScalar(1 + dt * 2); if (q.mm.opacity <= 0 && q.g.parent) q.g.parent.remove(q.g); continue; }
+    const dx = 0 - q.x, dz = 5.0 - q.z, L = Math.hypot(dx, dz), sp = (0.75 + (S.flags.assist ? 0 : 0.2)) * dt;
+    if (L < 1.2) { s.falter = 2.4; q.x -= dx / L * 4.5; q.z -= dz / L * 4.5; try { SND('ghush', { v: 0.5 }); } catch (e) {} if (T - C15.tipT > 5) { C15.tipT = T; toast('The grey touches Sen and his drumming falters! It slides back, but it will come again. Strike it!'); } }
+    else { q.x += dx / L * sp; q.z += dz / L * sp; }
+    q.g.position.set(q.x, 0, q.z); q.g.rotation.y = Math.atan2(dx, dz);
+    q.seg.forEach((p, i) => { p.position.set(Math.sin(T * 4 + i) * 0.12, 0.35 + Math.sin(T * 3 + i * 0.8) * 0.1, -i * 0.32); });
+  }
+  if (C15.tdone >= C15TEND_N) { s.done = true; setTimeout(() => { if (C15 && C15.mem) c15SenCine(); }, 900); }
+}
+function c15TendHit(inArc, set) {
+  let hit = false;
+  for (const q of C15.tend) if (!q.dead && !(set && set.has(q)) && inArc(q.x, q.z, 0.5)) { if (set) set.add(q); q.dead = true; C15.tdone++; hit = true;
+    sparks(q.x, 0.5, q.z, PHONE ? 10 : 18, '#ffe6a0', 5); burst(q.x, 0.5, q.z, 12, '#c8c4d4', 3, 0.4, 0.6, 1, false); c15Note(C15.tdone, 0.35, 2); try { SND('mothBurst', { v: 0.4 }); } catch (e) {}
+    if (C15.tdone === 1) toast('The grey tendril bursts into gold dust! Keep them away from Sen.'); }
+  return hit;
+}
+function c15SenCine() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'sen15', len: 28 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C15CAM.sen15 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, s = C15.sen, su = s.m.userData;
+  if (!C.setup) { C.setup = true; P.x = 2.2; P.z = 1.2; P.yaw = -0.4; P.model.position.set(2.2, 0, 1.2); P.model.rotation.y = -0.4;
+    for (const q of C15.tend) if (q.g.parent) q.g.parent.remove(q.g); C15.tend = [];
+    C.n = MD.makeNanashi(); C.n.position.set(0, -12, -8.6); C.n.scale.setScalar(1.6); C.n.rotation.y = 0; ZG.add(C.n); C.beat = 0; C.k = 0; }
+  if (su.scarf) su.scarf.rotation.x = 0.9 + Math.sin(T * 2.6) * 0.3;
+  const nu = C.n.userData;
+  // Nanashi rises over the edge of the hall, huge and grey, and reaches for the drums
+  const rise = ease(clamp((t - 1) / 5, 0, 1)); C.n.position.set(0, lerp(-12, -1, rise), lerp(-12, -9.4, rise));
+  for (const a of nu.arms) a.rotation.z = a.userData.sx * (0.4 + Math.sin(T * 1.4 + a.userData.sx) * 0.2) - (t > 14 && t < 20 ? a.userData.sx * 0.6 : 0);
+  // Sen drums harder and faster; each strike sends a gold wave at the grey and it flinches
+  const fast = t > 8 && t < 20; C.beat += dt;
+  if (C.beat > (fast ? C15BEAT : C15BEAT * 2)) { C.beat = 0; if (t < 20) { try { SND('drumBig', { v: fast ? 0.55 : 0.4 }); } catch (e) {} if (C15.od) C15.od.flash = 1; c15Wave(0, 6.4, '#ffd890', 14, 0.9, 0.1); if (fast) shake(0.08, 0.2); } }
+  { const k = C.beat / (fast ? C15BEAT : C15BEAT * 2); su.body.rotation.x = t < 20 ? -0.3 * Math.sin(Math.min(1, k * 3) * Math.PI) : lerp(su.body.rotation.x, 0, Math.min(1, dt * 3)); }
+  // the grey takes the drums' voices: grey ribbons wind over the great drum, and the hall falls silent
+  if (t > 14 && C15.od) { const k = clamp((t - 14) / 6, 0, 1); C15.od.m.userData.setGlow(0.5 * (1 - k)); nu.glow.material.opacity = 0.25 + 0.3 * k;
+    if (Math.random() < (PHONE ? 0.4 : 0.8) && t < 20) FX.emit(lerp(0, 0, 0) + (Math.random() - 0.5) * 4, 2 + Math.random() * 3, -9 + Math.random() * 15, 0, 0.3, 1.5, 1.4, 0.1, '#a8a4b4', 0.6); }
+  if (t > 20 && !C.sil) { C.sil = true; try { SND('ghush', { v: 0.8 }); } catch (e) {} }
+  if (t > 22) { const k = clamp((t - 22) / 3, 0, 1); C.n.position.y = lerp(-1, -14, ease(k)); for (const m of nu.mats) m.opacity = (m.userData.op0 || (m.userData.op0 = m.opacity)) * (1 - k); }
+  let k;
+  if (t < 6) { k = ease(t / 6); camera.position.set(lerp(1.6, 2.4, k), lerp(1.4, 1.2, k) + pt * 0.4, lerp(1.8, 0.6, k)); camera.lookAt(0, lerp(1.4, 5, k), lerp(5, -6, k)); fovOvr = 48 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 14) { k = ease((t - 6) / 8); camera.position.set(lerp(-4.4, -4.2, k) - pt * 0.8, lerp(2.0, 2.4, k), lerp(6.4, 6.0, k)); camera.lookAt(0, lerp(1.0, 1.8, k), pt ? 4.6 : lerp(3.6, 3.0, k)); fovOvr = 46 + pt * 12; C.focus = s.m.position; C.ap = 0.003; }
+  else if (t < 22) { k = ease((t - 14) / 8); camera.position.set(lerp(6.6, 5.6, k) + pt * 1.4, lerp(3, 4.4, k), lerp(-2, -0.6, k)); camera.lookAt(0, 3, lerp(2, 4, k)); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 22) / 6); camera.position.set(lerp(1.4, 1.1, k), lerp(1.5, 1.4, k), lerp(3.2, 3.6, k)); camera.lookAt(0, 1.2, 5.3); fovOvr = 40 + pt * 12; C.focus = s.m.position; C.ap = 0.005; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.6 ? '' : t < 6 ? 'Out of the clouds below the hall, something rises: a towering grey shape with a blank, pale face.'
+    : t < 10 ? 'SEN: So you\'re the one taking the songs. Not this island. Not while I\'m playing.'
+      : t < 14 ? 'Sen drums like a storm, and every boom drives the grey back from the edge of the hall.'
+        : t < 20 ? 'But Nanashi does not fight the drummer. It reaches past him, and winds its grey round every drum on the island.'
+          : t < 25 ? 'SEN: You can take their voices. You can\'t take what they sang. Someone will remember. Someone will come.'
+            : 'HOTARU: Popo... Sen was right. Someone came. Us.');
+};
+C15END.sen15 = C => {
+  if (C.n && C.n.parent) C.n.parent.remove(C.n);
+  delete S.flags.c15memOn; S.flags.c15mem = 1; save(); try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.mem = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); C15_MEMGO = false;
+  loadZone('raijinden', [0, -4.8, 0], { quiet: true });
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  if (C15) { C15.pend = 'boss'; C15.pendT = 0.6; }
+};
+/* ---------- the boss: Danmari, the grey that bound the drums, stood up ---------- */
+function setupDanmari() {
+  const m = MD.makeDanmari(); ZG.add(m); m.visible = false;
+  BOSS = { kind: 'danmari', m, x: 0, z: 3.4, y: 0, yaw: Math.PI, hp: DM_HP[0], max: DM_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 3, hintT: 0, flash: 0, hidden: false,
+    slams: 0, dazes: 0, echoes: 0, dzD: 0, waves: [], tele: null, smoke: false, nRing: 0, lastEcho: -1 };
+  try { BGM.cfg = 'shogun'; bgmLoad(['shogun1', 'shogun2', 'shogun3']); } catch (e) {}
+  bossNames('DANMARI', 'THE DRUM THAT KEEPS SILENT · 黙り', 'danmari');
+  if (!C15.tm) { const tm = MD.makeTora(); tm.position.set(-6.6, 0, -3.6); tm.rotation.y = Math.atan2(6.6, 3.6); ZG.add(tm); C15.tm = tm; }
+}
+function dmIntro() {
+  c10QuietTips(); $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; B.m.visible = true; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.dmSeen; S.flags.dmSeen = 1; save();
+  CINE = { t: seen ? 7.4 : 0, kind: 'boss15', len: 11.2 }; cinema(true);
+}
+C15CAM.boss15 = (C, dt) => {
+  const B = BOSS, pt = camera.aspect < 0.9 ? 1 : 0, t = C.t, od = C15.od; if (!B) return;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -4.8; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -4.8); P.model.rotation.y = 0; }
+  // the grey wrapping peels off the great drum, swirls down in front of it, and stands up
+  if (od && od.wrap) { const k = clamp((t - 0.8) / 3.2, 0, 1); od.wrap.userData.cm.opacity = 0.95 * (1 - k); od.wrap.scale.setScalar(1 + k * 0.3); od.wrap.position.y = 2.9 - k * 2; if (k >= 1) { if (od.wrap.parent) od.wrap.parent.remove(od.wrap); od.wrap = null; } }
+  if (t > 0.8 && t < 4.2 && Math.random() < (PHONE ? 0.5 : 1)) FX.emit((Math.random() - 0.5) * 4, 1 + Math.random() * 4, 5.4 + Math.random() * 2, (Math.random() - 0.5) * 2, -1, -2, 1.2, 0.12, '#a8a6b0', 0.6);
+  const k0 = ease(clamp((t - 3.4) / 2.4, 0, 1)); B.x = 0; B.z = 3.4; B.y = lerp(-4.2, 0, k0); B.yaw = Math.PI;
+  if (t > 6.4 && !C.slam) { C.slam = true; try { SND('drumBig', { v: 1 }); SND('stomp'); } catch (e) {} shake(0.5, 0.8); dustRing(0, 3.4, 1.4); c15Wave(0, 3.4, '#c8c4d8', 10, 0.9, 0.1); rumble('roar'); }
+  dmPose(B, dt, t > 5.8 && t < 6.5 ? 1 : 0);
+  let k;
+  if (t < 4) { k = ease(t / 4); camera.position.set(lerp(-2.6, -2.0, k), lerp(1.4, 2.2, k) + pt * 0.6, lerp(-2.6, -2.0, k)); camera.lookAt(0, lerp(3, 2.6, k), 7.6); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 7.4) { k = ease((t - 4) / 3.4); camera.position.set(lerp(3.4, 2.8, k) + pt, lerp(0.8, 1.2, k), lerp(-1.4, -0.6, k)); camera.lookAt(0, lerp(1.2, 2.4, k), 3.4); fovOvr = 46 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else { k = ease((t - 7.4) / 3.8); camera.position.set(lerp(2.6, 2.2, k) + pt * 0.8, lerp(2.4, 2.8, k) + pt * 0.8, lerp(-8.8, -9.2, k) - pt * 1.6); camera.lookAt(0, 1.8, 2.4); fovOvr = 54 + pt * 12; if (!C.card) { C.card = true; $('bossCard').classList.add('show'); } }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 3.4 ? 'The grey that bound the great drum for a hundred years peels away... and does not fall.'
+    : t < 7.4 ? 'It winds itself into a body: a drum with no voice, wearing Nanashi\'s blank mask.' : '');
+};
+C15END.boss15 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.state = 'walk'; B.t = 0; B.cd = 2.2; } MODE = 'play'; hud();
+  setTimeout(() => toast('Danmari slams the floor and sends rings of grey rolling out. Jump them with ' + actText('j') + '! After each slam an echo drum lights up: strike it!'), 900); };
+function dmPose(B, dt, lift) {
+  const u = B.m.userData; B.m.position.set(B.x, B.y, B.z); B.m.rotation.y = B.yaw;
+  const walk = B.state === 'walk' ? 1 : 0, dz = B.state === 'dazed';
+  u.bd.position.y = 1.9 + (dz ? -0.5 : Math.abs(Math.sin(T * 6)) * 0.08 * walk) + (B.state === 'wind' ? 0.25 * Math.min(1, B.t / 0.4) : 0);
+  u.bd.rotation.x = dz ? -0.35 : B.state === 'wind' ? -0.12 : 0;
+  u.legs.forEach((l, i) => { l.position.y = 0.35 + (walk ? Math.max(0, Math.sin(T * 6 + i * Math.PI / 2)) * 0.12 : 0); });
+  for (const a of u.arms) { const sx = a.userData.sx; let rx = Math.sin(T * 2 + sx) * 0.1, rz = -sx * 0.25;
+    if (B.state === 'wind' || lift) { rx = -2.6 * Math.min(1, (B.t || 0) / 0.5 + (lift ? 1 : 0)); rz = -sx * 0.1; }
+    else if (B.state === 'slam') rx = lerp(-2.6, 0.4, Math.min(1, B.t / 0.12));
+    else if (B.state === 'sweep') { rx = -1.2; rz = -sx * 1.4; }
+    else if (dz) { rx = 0.5; rz = -sx * 0.9; }
+    a.rotation.set(rx, 0, rz); }
+  u.tails.forEach((tl, i) => { tl.rotation.x = Math.sin(T * 3 + i) * 0.25; });
+  u.bellyM.emissiveIntensity = dz ? 0.9 + 0.5 * Math.sin(T * 8) : 0;
+  u.wood.emissive.setRGB(B.flash * 1.6, B.flash * 1.6, B.flash * 1.6); u.maskM.emissive.setRGB(B.flash, B.flash, B.flash);
+  u.glow.material.opacity = 0.18 + (dz ? 0.18 : 0);
+}
+function dmHint() {
+  const B = BOSS, lit = C15.echo.find(e => e.on > 0);
+  if (B.state === 'dazed') return toast('Danmari is knocked off its feet! Run in and strike its glowing belly drum.');
+  if (lit) return toast('An echo drum is glowing! Run to it and strike it before the glow fades.');
+  toast('Wait for Danmari to slam. Jump the grey rings with ' + actText('j') + ', and after the slam an echo drum lights up.');
+}
+function dmSlamRings(B) {
+  const n = B.phase === 3 ? 3 : B.phase === 2 ? 2 : 1;
+  for (let i = 0; i < n; i++) setTimeout(() => { if (BOSS !== B || !B.alive || MODE !== 'play' && MODE !== 'cine') return; const m = c15Ring(B.x, B.z, '#b8b4c8', 0.85, 0.12); m.scale.setScalar(1.2); B.waves.push({ m, x: B.x, z: B.z, r: 1.2, hit: false }); try { SND('shockRing', { v: 0.6 }); } catch (e) {} }, i * 520);
+}
+function dmEchoLight(B) {
+  // light the echo drum farthest from Danmari, so Popo has to cross the hall for it
+  let best = null, bd = -1; C15.echo.forEach((e, i) => { const d = Math.hypot(e.x - B.x, e.z - B.z) + (i === B.lastEcho ? -4 : 0); if (d > bd) { bd = d; best = e; } });
+  if (!best) return; B.lastEcho = C15.echo.indexOf(best); best.on = 4.4 + (S.flags.assist ? 1.6 : 0) - (B.phase - 1) * 0.3; best.flash = 1;
+  try { SND('drumHit', { f: C15NOTE[2], v: 0.5 }); } catch (e) {} fxLight(best.x, 1.6, best.z, '#ffd27a', 40, 0.4);
+  if (!f15Seen('c15echo')) toast('An echo drum lights up! Strike it with ' + actText('a') + ' while it glows.');
+}
+function c15EchoStrike(e) {
+  const B = BOSS && BOSS.kind === 'danmari' && BOSS.alive ? BOSS : null; e.flash = 1;
+  try { SND('drumHit', { f: C15NOTE[e.on > 0 ? 4 : 0], v: e.on > 0 ? 1 : 0.4 }); } catch (e2) {}
+  if (!B || e.on <= 0 || B.state === 'wait' || B.state === 'intro' || B.state === 'die') { if (B && B.alive && e.on <= 0) hint('c15echo0', 'The echo drum is quiet. Wait for one to light up after Danmari slams.'); return; }
+  e.on = 0; B.echoes++;
+  // the boom runs across the floor to Danmari and knocks it flat
+  c15Wave(e.x, e.z, '#ffd890', Math.hypot(B.x - e.x, B.z - e.z) + 1, 0.35, 0.1); c15Wave(e.x, e.z, '#fff0c8', 6, 0.5, 0.1); sparks(e.x, 1.4, e.z, PHONE ? 14 : 24, '#ffe6a0', 6);
+  setTimeout(() => { if (BOSS === B && B.alive) dmDaze(B); }, 320);
+}
+function dmDaze(B) {
+  for (const w of B.waves) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); } B.waves = []; dmTele(B, false);
+  B.dazes++; B.state = 'dazed'; B.t = 0; B.stun = 3.6 + (S.flags.assist ? 1 : 0); B.smoke = false; B.dzD = 0;
+  try { SND('drumBig', { v: 1 }); SND('parry', { rate: 0.7 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.4, 0.45); hitstop(0.1); artGain(10); punch(5, 0.01, 0.3); rumble('perfect');
+  sparks(B.x, 2, B.z, PHONE ? 24 : 40, '#fff2b0', 10); fxLight(B.x, 2, B.z, '#ffe8b0', 90, 0.6); burst(B.x, 1.8, B.z, 20, '#c8c4d4', 5, 0.6, 0.8, 1);
+  c15Note(B.dazes, 0.5, 0.5);
+  hitBoss(3, 'reso');
+  if (BOSS && BOSS.state === 'dazed') toast(B.dazes === 1 ? 'BOOM! The echo knocks Danmari flat, and its belly drum glows! Strike it now!' : 'Knocked flat! Strike the belly drum!');
+}
+function dmTele(B, on, r) {
+  if (on && !B.tele) { const m = c15Ring(B.x, B.z, '#e8c8a0', 0.6, 0.08); m.scale.setScalar(r || 2.6); B.tele = m; }
+  if (!on && B.tele) { if (B.tele.parent) B.tele.parent.remove(B.tele); B.tele.material.dispose(); B.tele = null; }
+}
+function dmToraSmoke(B) {
+  const tm = C15.tm; if (!tm) return; tm.rotation.y = Math.atan2(B.x - tm.position.x, B.z - tm.position.z);
+  const ball = MD.part(MD.G.sph(8), MD.mat('#e8e4dc'), 0, 0, 0, 0.12); ZG.add(ball); const x0 = tm.position.x, z0 = tm.position.z; let k = 0;
+  const iv = setInterval(() => { k += 0.08; ball.position.set(lerp(x0, B.x, k), 1.2 + Math.sin(k * Math.PI) * 1.4, lerp(z0, B.z, k)); if (k >= 1) { clearInterval(iv); if (ball.parent) ball.parent.remove(ball);
+    try { SND('smoke', { v: 0.6 }); } catch (e) {} burst(B.x, 1.2, B.z, PHONE ? 14 : 24, '#e8e4dc', 3, 0.8, 1.2, 1, false); if (BOSS === B && B.state === 'dazed') B.stun += 0.6; } }, 40);
+  if (B.dazes === 1) tipOnce('c15tora', 'TORA-SEN: Smoke ball! It can\'t see you. Go, Popo!', 0);
+}
+function updateDanmari(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt * 2);
+  const play = MODE === 'play', as = S.flags.assist ? 1 : 0;
+  // the grey rings roll outward; Popo has to be off the ground as one passes
+  for (let i = B.waves.length - 1; i >= 0; i--) { const w = B.waves[i]; w.r += dt * (5.6 + B.phase * 0.4 - as * 1.2); w.m.scale.setScalar(w.r); w.m.material.opacity = 0.85 * clamp((10.5 - w.r) / 2, 0, 1);
+    if (Math.random() < (PHONE ? 0.3 : 0.6)) { const a = Math.random() * 6.283; FX.emit(w.x + Math.sin(a) * w.r, 0.15, w.z + Math.cos(a) * w.r, 0, 0.6, 0, 0.6, 0.08, '#a8a4b8', 0.5); }
+    if (play && !w.hit) { const d = Math.hypot(P.x - w.x, P.z - w.z); if (Math.abs(d - w.r) < 0.42 && (P.y || 0) < 0.32 && !(P.dodge > 0) && !(P.inv > 0)) { w.hit = true; hurtPlayer(1, w.x, w.z); if (!f15Seen('c15jump')) toast('Jump the grey rings with ' + actText('j') + ' as they roll past!'); } }
+    if (w.r > 10.5) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); B.waves.splice(i, 1); } }
+  if (B.state === 'die' || B.state === 'wait' || B.state === 'intro') { if (B.state === 'wait') B.m.visible = false; return dmPose(B, dt, 0); }
+  if (B.state === 'roar') { dmTele(B, false); if (play) { B.state = 'walk'; B.t = 0; B.cd = 1.4; } return dmPose(B, dt, 0); }
+  if (!play) return dmPose(B, dt, 0);
+  const dx = P.x - B.x, dz = P.z - B.z, dist = Math.hypot(dx, dz);
+  if (B.state === 'walk') {
+    B.yaw += angDiff(B.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 3);
+    if (dist > 2.4) { const sp = (1.35 + B.phase * 0.25 - as * 0.3) * dt; B.x += Math.sin(B.yaw) * sp; B.z += Math.cos(B.yaw) * sp; }
+    { const r = Math.hypot(B.x, B.z); if (r > 7.8) { B.x *= 7.8 / r; B.z *= 7.8 / r; } if (B.z > 4.4) B.z = 4.4; }
+    if (Math.random() < 0.02) { try { SNDE('bossStep', B.x, B.z, { v: 0.5 }); } catch (e) {} }
+    B.cd -= dt;
+    if (B.cd <= 0) { B.state = B.phase === 3 && B.slams % 3 === 2 ? 'swind' : 'wind'; B.t = 0; dmTele(B, true, B.state === 'swind' ? 3.6 : 2.6); try { SND('bigSwish', { v: 0.5 }); } catch (e) {} }
+    if (T - B.hintT > 16) { B.hintT = T; dmHint(); }
+  }
+  else if (B.state === 'wind' || B.state === 'swind') {
+    const tl = (B.phase === 3 ? 0.7 : 0.85) + as * 0.35;
+    if (B.tele) { B.tele.position.set(B.x, 0.08, B.z); B.tele.material.opacity = 0.3 + 0.5 * Math.abs(Math.sin(B.t * 12)); }
+    if (B.t > tl) { dmTele(B, false);
+      if (B.state === 'swind') { B.state = 'sweep'; B.t = 0; B.sw0 = B.yaw; B.swHit = false; try { SND('bigSwish', { v: 0.9 }); } catch (e) {} }
+      else { B.state = 'slam'; B.t = 0; B.slams++; try { SND('drumBig', { v: 0.9 }); SND('stomp'); } catch (e) {} shake(0.35, 0.5); dustRing(B.x, B.z, 1.3); rumble('fall');
+        c15Wave(B.x, B.z, '#c8c4d8', 3.4, 0.4, 0.1);
+        if (dist < 2.7 && !(P.dodge > 0) && !(P.inv > 0) && (P.y || 0) < 0.6) hurtPlayer(1, B.x, B.z);
+        dmSlamRings(B); setTimeout(() => { if (BOSS === B && B.alive && B.state !== 'dazed') dmEchoLight(B); }, 300); } }
+  }
+  else if (B.state === 'sweep') {
+    // a full spin with both mallets out: jump it or roll clear
+    B.yaw = B.sw0 + ease(clamp(B.t / 0.8, 0, 1)) * Math.PI * 2;
+    if (!B.swHit && B.t > 0.15 && B.t < 0.75 && dist < 3.7 && (P.y || 0) < 0.5 && !(P.dodge > 0) && !(P.inv > 0)) { B.swHit = true; hurtPlayer(1, B.x, B.z); }
+    if (Math.random() < 0.5) FX.emit(B.x + Math.sin(B.yaw) * 3, 1, B.z + Math.cos(B.yaw) * 3, 0, 0.2, 0, 0.4, 0.1, '#c8c4d4', 0.6);
+    if (B.t > 0.9) { B.state = 'slam'; B.t = 0; B.slams++; try { SND('drumBig', { v: 0.9 }); } catch (e) {} shake(0.3, 0.4); dmSlamRings(B); setTimeout(() => { if (BOSS === B && B.alive && B.state !== 'dazed') dmEchoLight(B); }, 300); }
+  }
+  else if (B.state === 'slam') { if (B.t > 0.9) { B.state = 'walk'; B.t = 0; B.cd = (B.phase === 3 ? 2.6 : B.phase === 2 ? 3.0 : 3.6) + as * 1.2; } }
+  else if (B.state === 'dazed') {
+    B.stun -= dt;
+    if (Math.random() < 0.3) { const a = T * 4 + Math.random(); sparks(B.x + Math.sin(a) * 1.6, 2.6, B.z + Math.cos(a) * 1.6, 1, '#ffe6a0', 2); }
+    if (!B.smoke && B.t > 0.5 && C15.tm) { B.smoke = true; dmToraSmoke(B); }
+    if (B.stun <= 0) { B.stun = 0; B.state = 'walk'; B.t = 0; B.cd = 1.8 + as; try { SND('bossStep', { v: 0.7 }); } catch (e) {}
+      toast(B.phase === 3 ? 'Danmari is up! Now it spins its mallets too: jump or roll clear when it winds up wide.' : 'Danmari climbs back to its feet. Watch for the next slam.'); }
+  }
+  dmPose(B, dt, 0);
+}
+function hitBoss15(dmg, kind) {
+  const B = BOSS;
+  if (kind === 'reso') {}
+  else if (B.state === 'dazed' || B.stun > 0) { if (kind === 'fang') dmg = Math.max(dmg, 2); if (kind === 'claw' && dmg <= 0) dmg = 1; }
+  else if (kind === 'art') {}
+  else { HIT('clink', 0.9, 0.9, 'clink'); if (T - B.hintT > 7) { B.hintT = T; dmHint(); } return; }
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; }
+  if (kind !== 'reso' && B.state === 'dazed') { const room = 6 - (B.dzD || 0); if (room <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; } dmg = Math.min(dmg, room); B.dzD = (B.dzD || 0) + dmg;
+    if (B.dzD >= 6) { B.stun = Math.min(B.stun, 0.45); } }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); if (kind !== 'reso') { try { SND('drumBig', { v: 0.7 }); } catch (e) {} } rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.25; sparks(B.x, 1.4, B.z, PHONE ? 12 : 22, '#ffe6a0', 8); burst(B.x, 1.2, B.z, 12, '#c8c4d4', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  try { SND('drumHit', { f: C15NOTE[(Math.floor(B.hp) % 5 + 5) % 5], v: 0.5 }); } catch (e) {}
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= DM_HP[3] ? 3 : B.hp <= DM_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; rumble('roar'); dmTele(B, false); for (const w of B.waves) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); } B.waves = [];
+    for (const e of C15.echo) e.on = 0; try { SND('drumBig', { v: 1 }); SND('reveal'); } catch (e) {} shake(0.5, 1);
+    B.yaw = Math.atan2(P.x - B.x, P.z - B.z);
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_dm' + ph, ph === 2 ? 'Now every slam sends two grey rings. Jump one, land, and jump the next!' : 'Three rings now, and a wide spinning sweep. When it winds up wide, roll clear!', 3.4);
+    const a = Math.random() * 6.283, rb = MD.makeRamenBowl(); rb.position.set(Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4 - 1); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: rb.position.z });
+  }
+}
+function dmGem() { const B = BOSS; if (B.stun > 0) return hitBoss(1, 'star'); HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; dmHint(); } }
+function dmDie() {
+  const B = BOSS; S.flags.c15boss = 1; dmTele(B, false); for (const w of B.waves) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); } B.waves = []; S.flags.fighting = 0;
+  for (const e of C15.echo) e.on = 0;
+  try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.dm = { slams: B.slams, dazes: B.dazes, echoes: B.echoes }; }); } catch (e) {}
+  refreshGates(); c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win15', len: 30 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); save();
+}
+function c15Finale() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win15', len: 30, replay: true }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+/* ---------- the win: the grey unwinds, a little drum spirit hops out, and the whole island plays ---------- */
+C15CAM.win15 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true;
+    if (BOSS && BOSS.kind === 'danmari') C.E = BOSS; else { const m = MD.makeDanmari(); ZG.add(m); C.E = { m, x: 0, z: 2.6, y: 0, yaw: Math.PI, state: 'dazed', flash: 0, t: 0, waves: [] }; }
+    const E = C.E; E.state = 'dazed'; P.x = 0; P.z = -2.4; P.y = 0; P.yaw = Math.atan2(E.x - P.x, E.z - P.z); P.model.position.set(0, 0, -2.4); P.model.rotation.y = P.yaw;
+    C.sp = MD.makeDrumSpirit(); C.sp.visible = false; ZG.add(C.sp); C.hb = MD.makeVillager('hibiki'); C.hb.visible = false; ZG.add(C.hb); C.n = 0; C.beat = 0; }
+  const E = C.E, u = E.m.userData;
+  // the grey unwinds off the barrel in long ribbons and blows away; the mask cracks and falls
+  { const k = clamp(t / 6, 0, 1); E.m.scale.setScalar(1 - k * 0.92); E.m.visible = k < 0.98; u.bd.rotation.y += dt * (1 + k * 6); u.glow.material.opacity = 0.2 * (1 - k);
+    if (t < 6 && Math.random() < (PHONE ? 0.5 : 1)) FX.emit(E.x + (Math.random() - 0.5) * 3, 0.6 + Math.random() * 2.6, E.z + (Math.random() - 0.5) * 3, 3 + Math.random() * 3, 1 + Math.random(), -1 - Math.random() * 2, 2, 0.1, '#b8b6c4', 0.6); }
+  // a little hand drum with legs hops out, blinks, and taps its own head
+  if (t > 5.2) { const sp = C.sp; sp.visible = true; const k = clamp((t - 5.2) / 2, 0, 1); sp.position.set(E.x, Math.abs(Math.sin(t * 5)) * 0.3 * (1 - k * 0.5), lerp(E.z, 0.4, k)); sp.rotation.y = Math.PI; sp.userData.bd.rotation.z = Math.sin(T * 6) * 0.15;
+    if (!C.pop) { C.pop = true; try { SND('reveal', { rate: 1.3 }); SND('drumHit', { f: C15NOTE[4] * 2, v: 0.5 }); } catch (e) {} sparks(E.x, 0.6, E.z, PHONE ? 16 : 28, '#ffe6a0', 5); } }
+  // then the great drum, then every drum on the island, one after another, and the sea joins in
+  if (t > 9 && t < 20) { C.beat += dt; if (C.beat > C15BEAT) { C.beat = 0; C.n++; try { SND(C.n % 4 === 1 ? 'drumBig' : 'drumHit', { f: C15NOTE[(C.n * 2) % 5], v: 0.7 }); } catch (e) {} if (C15.od) C15.od.flash = C.n % 4 === 1 ? 1 : 0.5; c15Wave(0, 7.4, '#ffd890', 12 + (C.n % 4) * 3, 1, 0.1); if (C.n % 4 === 1) shake(0.12, 0.3);
+      const e = C15.echo[C.n % 3]; if (e) e.flash = 1; } }
+  if (t > 9 && !C.blaze) { C.blaze = true; excite(1, 3); fxLight(0, 4, 7.4, '#ffd27a', 160, 2); [0, 2, 4, 3, 1, 2, 4].forEach((n, i) => setTimeout(() => c15Note(n, 0.48 - i * 0.04, i < 3 ? 1 : 2), 300 + i * 250)); }
+  if (t > 20 && !C.hbIn) { C.hbIn = true; C.hb.visible = true; }
+  if (C.hbIn) { const k = ease(clamp((t - 20) / 2.4, 0, 1)); C.hb.position.set(lerp(-1.2, -1.6, k), Math.abs(Math.sin(t * 6)) * 0.2 * (1 - k), lerp(-9.8, -3.8, k)); C.hb.rotation.y = 0.3; }
+  P.yaw += angDiff(P.yaw, t < 20 ? Math.PI * 0 : Math.PI) * Math.min(1, dt * 3); P.model.rotation.y = P.yaw;
+  let k;
+  if (t < 5.2) { k = ease(t / 5.2); camera.position.set(lerp(3.6, 3.0, k) + pt, lerp(2.2, 1.8, k) + pt * 0.6, lerp(-2.8, -1.6, k)); camera.lookAt(E.x, 1.6, E.z); fovOvr = 48 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else if (t < 9) { k = ease((t - 5.2) / 3.8); camera.position.set(lerp(1.4, 1.1, k), lerp(0.7, 0.8, k), lerp(-1.2, -0.8, k)); camera.lookAt(E.x * 0.5, 0.5, 1.4); fovOvr = 40 + pt * 12; C.focus = C.sp.position; C.ap = 0.005; }
+  else if (t < 15) { k = ease((t - 9) / 6); camera.position.set(lerp(-6, -18, k), lerp(3, 14, k), lerp(-6, -24, k)); camera.lookAt(0, lerp(2.4, 0, k), lerp(6, 0, k)); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 20) { k = ease((t - 15) / 5); camera.position.set(lerp(-15, -11, k), lerp(3.6, 6.4, k), lerp(15, 11, k)); camera.lookAt(0, lerp(2.6, 1.6, k), 2); fovOvr = 50 + pt * 14; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 20) / 10); camera.position.set(lerp(2.6, 2.2, k), lerp(1.6, 1.8, k), lerp(0.4, 0.8, k) + pt * 1.6); camera.lookAt(-0.8, 1.0, -3.4); fovOvr = 46 + pt * 12; C.focus = null; C.ap = 0.003; }
+  C.hotAt = [P.x - 0.7, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 5.2 ? 'The grey unwinds off Danmari in long ribbons, and the blank mask cracks and falls away.'
+    : t < 9 ? 'Underneath: a little hand drum with stubby legs. It blinks at Popo, and taps its own head. Pom!'
+      : t < 15 ? 'The great drum answers it. BOOM. And then every drum on Narushima, one after another.'
+        : t < 20 ? 'Down below, the waves come back in, rolling and breaking in time. The sea is singing again.'
+          : t < 25 ? 'HIBIKI: Listen! LISTEN! A hundred years I waited for that! Oh, I\'m not crying. It\'s sea spray.'
+            : 'HIBIKI: Here, little ninja. A drummer\'s strike, for the end of a fight. Make the ground answer you.');
+};
+C15END.win15 = C => {
+  if (C.E && C.E.m && C.E.m.parent) C.E.m.parent.remove(C.E.m); if (C.sp && C.sp.parent) C.sp.parent.remove(C.sp); if (C.hb && C.hb.parent) C.hb.parent.remove(C.hb);
+  if (BOSS && BOSS.kind === 'danmari') BOSS = null;
+  S.flags.c15win = 1; S.flags.c15end = 1; S.flags.finThunder = 1; save(); try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.win = Math.round(T); }); } catch (e) {}
+  P.model.position.set(P.x, 0, P.z); MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  ending15();
+};
+function ending15() {
+  ptChapter(15); tutHide(); refreshGates();
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end15').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch15'); } catch (e) {} }, 8500);
+}
+$('e15Title').onclick = () => { $('end15').classList.remove('show'); toTitle(); };
+$('e15Stay').onclick = () => { wake(); $('end15').classList.remove('show'); loadZone('raijinden', [0, -4.8, 0], { quiet: true }); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); setTimeout(() => toast('New finishing move: THUNDER DRUM. Break a foe\'s balance, then finish it to shake the ground round it.'), 900); };
+$('eCh15').onclick = () => { wake(); startCh15(); };
+/* ---------- the strike and bark hooks ---------- */
+function c15Hits(inArc, set) {
+  if (!c15On() || MODE !== 'play') return false;
+  if (C15.id === 'narushima') { for (const d of C15.drums) { if (set && set.has(d)) continue; if (inArc(d.x, d.z, 0.85 * d.s)) { if (set) set.add(d); c15Strike(d); return true; } } return false; }
+  if (C15.mem) return c15TendHit(inArc, set);
+  for (const e of C15.echo) { if (set && set.has(e)) continue; if (inArc(e.x, e.z, 0.7)) { if (set) set.add(e); c15EchoStrike(e); return true; } }
+  return false;
+}
+function c15Bark() {
+  if (!c15On() || MODE !== 'play' || C15.id !== 'narushima') return;
+  let best = null, bd = 3.4; for (const d of C15.drums) if (!d.open) { const q = Math.hypot(P.x - d.x, P.z - d.z); if (q < bd) { bd = q; best = d; } }
+  if (best) c15Unwrap(best);
+}
+/* ---------- where to go next, and why ---------- */
+function ch15Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'narushima' && z !== 'raijinden') return z === 'tomoshi' ? { x: 8.6, z: -25.2, n: 'Boat to Narushima' } : { x: 8.6, z: -25.2, n: 'Boat to Narushima', zone: 'tomoshi' };
+  if (!C15) return null;
+  if (z === 'narushima') {
+    if (f.c15boss) return null;
+    if (!f.c15hib) return { x: -3.4, z: -23.2, n: 'Hibiki' };
+    for (const d of C15.drums) if (!d.awake) return { x: d.x, z: d.z, n: d.open ? 'Drum' : 'Wrapped drum' };
+    return { x: 0, z: 35.6, n: 'Thunder Hall' };
+  }
+  if (C15.mem) { let best = null, bd = 1e9; for (const q of C15.tend) if (!q.dead) { const d = Math.hypot(q.x, q.z - 5.0); if (d < bd) { bd = d; best = q; } } return best ? { x: best.x, z: best.z, n: 'Grey tendril' } : { x: 0, z: 5.3, n: 'Sen at the great drum' }; }
+  if (f.c15boss) return null;
+  const B = BOSS; if (B && B.kind === 'danmari' && B.alive && B.state !== 'wait') { if (B.state === 'dazed') return { x: B.x, z: B.z, n: 'Danmari' }; const e = C15.echo.find(q => q.on > 0); if (e) return { x: e.x, z: e.z, n: 'Echo drum' }; return { x: B.x, z: B.z, n: 'Danmari' }; }
+  return { x: 0, z: 6.0, n: 'Great drum' };
+}
+WHY.unshift(
+  [/^Boat to Narushima$/, () => 'take the little boat moored at the east side of Tomoshi\'s cove, out to Narushima'],
+  [/^Hibiki$/, () => 'talk to Hibiki, the old tanuki drummer by the hut in the cove'],
+  [/^Wrapped drum$/, () => 'Bark next to the grey-wrapped drum to shake the grey off'],
+  [/^Drum$/, () => 'strike the drum once to hear its call, then strike as each gold ring lands'],
+  [/^Thunder Hall$/, () => 'cross the last bridge and go into the Thunder Hall'],
+  [/^Great drum$/, () => 'walk up to the great drum in the hall'],
+  [/^Grey tendril$/, () => 'strike the grey tendril before it reaches young Sen'],
+  [/^Sen at the great drum$/, () => 'keep the grey tendrils away from young Sen while he drums'],
+  [/^Echo drum$/, () => 'strike the glowing echo drum while it glows, to knock Danmari flat'],
+  [/^Danmari$/, () => 'jump the grey rings, and after each slam strike the echo drum that lights up']
+);
+PREV.ch15 = 'On Tomoshi Isle, Popo-Jijo carried a flame up the cliff path, lit the three beacons and the great lamp, and saw Sen\'s memory of the night he sailed away. The Grey Moth came to smother the light and turned out to be a small white moth. Then, far to the west, another light answered.';
+STORY.push({ n: 15, t: 'The Island of Sleeping Drums', done: 'c15end', now: 'Popo-Jijo and Tora-Sen have followed the answering light to Narushima, an island of drums that has been silent for a hundred years.',
+  tell: 'Following the light that answered Tomoshi, the bell boat came to Narushima, the Island of Drums, where every drum had been wrapped in grey a hundred years ago and the whole island had fallen silent. Hibiki, an old tanuki drummer, taught Popo the drum call: bark to shake the grey off, strike once to hear the drum\'s call, then answer it in time. Each drum that sang brought back its plank bridge, and the three drums opened the Thunder Hall. There, the great drum showed Sen\'s memory of his first fight with Nanashi: young Sen drumming like a storm, and Nanashi reaching past him to take the voices of every drum on the island. Then the grey that had bound the great drum stood up as Danmari, the drum that keeps silent. Popo jumped its grey rings and struck the echo drums to knock it flat, and when the grey unwound there was only a little drum spirit. Every drum on Narushima played again, the sea sang along, and Hibiki taught Popo a drummer\'s finishing strike: the Thunder Drum.' });
+Object.assign(LOOKS, {
+  narushima: { exp: 1.06, cloud: 0.6, cloudCol: '#e8b8b0', sunCol: '#ffd0a0', sunGlow: 0.5, sunSize: 0.0009, fog: 0.009, sunI: 1.7, hemi: 0.7, env: 0.85, rays: [1.0, 0.4, '#ffd0a0', 0.2], rim: ['#ffb880', 0.5], bloom: 0.45, lanterns: true, dir: [0.55, 0.42, -0.5], grade: { sat: 1.04, warm: 0.04 } },
+  raijinden: { exp: 1.02, cloud: 0.9, cloudCol: '#6a6878', sunCol: '#e8dcff', sunGlow: 0.25, sunSize: 0.0005, fog: 0.012, sunI: 1.4, hemi: 0.74, env: 0.85, rays: [0.8, 0.3, '#e8dcff', 0.12], rim: ['#ffc890', 0.55], bloom: 0.5, lanterns: true, dir: [0.4, 0.7, -0.4], grade: { sat: 0.98, warm: 0.0 } },
+  raijindenMem: { exp: 0.96, cloud: 0.5, cloudCol: '#c89a68', sunCol: '#ffd8a0', sunGlow: 0.45, sunSize: 0.0007, fog: 0.008, sunI: 1.6, hemi: 0.64, env: 0.8, rays: [0.8, 0.3, '#ffd8a0', 0.15], rim: ['#ffc080', 0.45], bloom: 0.32, lanterns: false, dir: [-0.4, 0.6, -0.5], grade: { sat: 0.96, warm: 0.02 } },
+  raijindenWin: { exp: 1.06, cloud: 0.55, cloudCol: '#e8c0c0', sunCol: '#ffd8b0', sunGlow: 0.5, sunSize: 0.0009, fog: 0.008, sunI: 1.7, hemi: 0.72, env: 0.85, rays: [1.0, 0.4, '#ffd8b0', 0.2], rim: ['#ffb880', 0.5], bloom: 0.45, lanterns: true, dir: [0.4, 0.5, -0.4], grade: { sat: 1.04, warm: 0.04 } }
+});
+MOODS[15] = { w: [1.04, 1.0, 0.95], c: [0.97, 0.98, 1.04], s: 1.03 };
+function ch15Tick(dt) {
+  if (!C15) return; C15.t += dt;
+  if (C15.id === 'narushima') c15IsleTick(dt); else c15HallTick(dt);
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C15.pend) { C15.pendT -= dt; if (C15.pendT <= 0) { const p = C15.pend; C15.pend = null; if (p === 'mem') return c15MemStart(); if (p === 'boss') { if (!BOSS) setupDanmari(); return dmIntro(); } } }
+  if (C15.id === 'narushima') {
+    if (!f.c15met && C15.t > 0.3 && !CINE) { f.c15met = 1; save(); }
+    if (!f.c15end && T - C15.hintT > 55) { C15.hintT = T; const g = ch15Goal(); const w = g && WHY.find(q => q[0].test(g.n)); if (w) toast('Next: ' + w[1]() + '.'); }
+  } else if (!C15.mem) {
+    if (BOSS && BOSS.kind === 'danmari' && BOSS.state === 'wait' && f.c15mem && !CINE && C15.t > 0.8 && (!f.dmSeen || P.z > -3.6)) return dmIntro();
+    if (f.c15boss && !f.c15win && C15.t > 0.6 && !CINE) return c15Finale();
+  }
+}
+window.__gC15 = { get T() { return T; }, get C15() { return C15; }, C15S, C15H, C15PAT, C15BEAT, ch15Goal, startCh15, c15Strike, c15Judge, c15Unwrap, c15Wake, c15Bark, c15Hits, c15EchoStrike, dmDaze, setupDanmari, dmIntro, c15MemStart, c15SenCine, c15TendHit, get BOSS() { return BOSS; } };
+function c15Fall() {
+  P.softFall = true;
+  toast(S.zone === 'raijinden' ? 'Whoops! Popo bounces off a cloud and tumbles back onto the hall floor.' : 'Whoops! Hibiki\'s drumbeat bounces Popo back up onto the stones. (Tanuki magic. Don\'t ask.)');
+}
+
+/* ================= Chapter 16: The Garden That Forgot Spring (春苑) =================
+   A drum spirit's beat carries the boat north to Harusono, a walled spring garden where every cherry is grey and nothing has
+   bloomed for a hundred years. Tsubaki, an old crane gardener, can't remember why the garden matters, only that it does. Popo-Jijo
+   digs up three sleeping spring buds, carries them over his head to the three grey cherries and plants them, and the garden
+   remembers spring (the callback to spring coming back to Tsukikage in Chapter 7). Through the inner gate, the First Cherry shows
+   Sen's memory of the friend he lost: young Sen and young Tsubaki planting the sapling, and Nanashi taking every memory of Sen
+   out of her. Then the wind that stripped the garden bare stands up as Kogarashi, the withering wind. */
+var C16 = null;
+const C16CAM = C7CAM, C16END = C7END;
+const KG_HP = [36, 36, 24, 12];
+// F yo: F4 G4 A#4 C5 D5, the notes of the garden's song
+const C16NOTE = [349.23, 392.0, 466.16, 523.25, 587.33];
+let C16_MEMGO = false;
+function c16On() { return !!(S.flags.ch16 && C16); }
+function c16Note(n, v, oct) { try { SND('bnote', { f: C16NOTE[((n % 5) + 5) % 5] * (oct || 1), v: v == null ? 0.42 : v }); } catch (e) {} }
+function c16Bloomed() { const f = S.flags; return (f.c16a1 ? 1 : 0) + (f.c16a2 ? 1 : 0) + (f.c16a3 ? 1 : 0); }
+function ch16Build(id) {
+  if (C16) c16Clear();
+  C16 = null; const f = S.flags;
+  if (id !== 'ichiboku' && f.c16memOn && !C16_MEMGO) delete f.c16memOn;
+  if (!f.ch16) return;
+  if (id !== 'harusono' && id !== 'ichiboku') return;
+  P.softFall = false;
+  C16 = { id, t: 0, grey: 0, mem: id === 'ichiboku' && !!f.c16memOn, trees: [], buds: [], carry: null, hp0: S.hp, hintT: T, tipT: -99, pend: null, pendT: 0,
+    first: null, young: [], petals: [], got: 0, sen: null, tsu: null, tm: null, wav: [], fall: [], frost: [], blades: [] };
+  if (id === 'harusono') c16GardenBuild(); else c16CourtBuild();
+}
+function c16Clear() {
+  for (const w of C16.wav) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); } C16.wav = [];
+  if (C16.carry && C16.carry.m.parent) C16.carry.m.parent.remove(C16.carry.m);
+}
+function c16Wave(x, z, col, r1, dur, y) { const m = new THREE.Mesh(C15RING_G, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y || 0.08, z); m.renderOrder = 3; m.scale.setScalar(0.3); ZG.add(m); C16.wav.push({ m, t: 0, r1: r1 || 8, dur: dur || 0.9 }); return m; }
+function c16WaveTick(dt) {
+  for (let i = C16.wav.length - 1; i >= 0; i--) { const w = C16.wav[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.m.scale.setScalar(0.3 + (w.r1 - 0.3) * ease(k)); w.m.material.opacity = 0.9 * (1 - k);
+    if (k >= 1) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); C16.wav.splice(i, 1); } }
+}
+// pink petals drifting down round a tree: cheap sprites from the shared FX pool
+function c16Petals(x, z, n, h, spread) { for (let i = 0; i < n; i++) FX.emit(x + (Math.random() - 0.5) * spread, h + Math.random() * 1.6, z + (Math.random() - 0.5) * spread, (Math.random() - 0.5) * 1.2, -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 1.2, 2.4 + Math.random(), 0.07 + Math.random() * 0.04, Math.random() < 0.5 ? '#ffc0d4' : '#ffe0ea', 0.9); }
+/* ---------- Harusono: the grey cherries, the sleeping buds, carrying and planting ---------- */
+function c16GardenBuild() {
+  const f = S.flags;
+  C16S.trees.forEach(([x, z], i) => { const k = i + 1, on = !!f['c16a' + k], m = MD.makeCherryTree(1.15, on || f.c16win ? 1 : 0); m.position.set(x, 0, z); m.rotation.y = i * 2.1; ZG.add(m);
+    C16.trees.push({ k, x, z, m, on, grow: on ? 1 : 0, flash: 0 }); });
+  C16S.buds.forEach(([x, z], i) => { const k = i + 1; if (f['c16b' + k]) return;
+    const g = new THREE.Group(); g.position.set(x, 0, z); ZG.add(g);
+    g.add(MD.part(MD.G.sph(10), MD.mat('#6a5038'), 0, 0, 0, 0.75, 0.24, 0.75));
+    const sp = MD.part(MD.G.cone(5), MD.own('#7ac86a', { emissive: '#3a8a2a', emissiveIntensity: 0.6 }), 0, 0.28, 0, 0.05, 0.16, 0.05); g.add(sp);
+    const h = MD.halo('#ffd0e0', 1.6, 0.35); h.position.y = 0.3; g.add(h);
+    C16.buds.push({ k, x, z, g, h, sp, dug: false });
+  });
+  // a bud dug but not yet planted comes back in Popo's arms after a reload
+  for (let k = 1; k <= 3; k++) if (f['c16b' + k] && !f['c16p' + k] && !C16.carry) c16Carry(k);
+  C16.tsu = ENT.npcs.find(n => n.id === 'tsubaki') || null;
+  C16.grey = f.c16win ? 0 : 0.32 * (3 - c16Bloomed()) / 3;
+}
+function c16Carry(k) { const m = MD.makeBud(); m.scale.setScalar(1.6); ZG.add(m); C16.carry = { k, m, down: false, x: P.x, z: P.z }; C16.hp0 = S.hp; }
+function c16Dig(b) {
+  const f = S.flags; if (!f.c16tsu) { HIT('clink', 0.4, 0.8, 'clink'); return hint('c16tsu', 'A soft mound with something green poking out. Maybe the old gardener by the gate knows what it is.'); }
+  if (C16.carry) return hint('c16full', 'Popo is already carrying a bud! Plant it under a grey cherry first.');
+  b.dug = true; f['c16b' + b.k] = 1; save(); try { ptSet(q => { q.c16 = q.c16 || {}; q.c16['b' + b.k] = Math.round(T); }); } catch (e) {}
+  try { SND('dig'); setTimeout(() => SND('digFind'), 350); } catch (e) {} sparks(b.x, 0.4, b.z, PHONE ? 12 : 20, '#fff2c0', 4); burst(b.x, 0.3, b.z, 14, '#8a6a48', 3, 0.4, 0.6, 1, false);
+  if (b.g.parent) b.g.parent.remove(b.g); c16Carry(b.k); c16Note(b.k, 0.4, 1); excite(0.6, 1.2);
+  toast(c16Bloomed() === 0 && !f.tip_c16carry ? (f.tip_c16carry = 1, 'A spring bud! Popo holds it up high. Carry it to a grey cherry tree. If a foe hits Popo, he drops it!') : 'Another bud! Take it to a grey cherry.');
+}
+function c16Plant(t) {
+  const f = S.flags, c = C16.carry; C16.carry = null; if (c.m.parent) c.m.parent.remove(c.m);
+  f['c16p' + c.k] = 1; f['c16a' + t.k] = 1; t.on = true; t.flash = 1; save();
+  try { ptSet(q => { q.c16 = q.c16 || {}; q.c16['a' + t.k] = Math.round(T); }); } catch (e) {}
+  try { SND('bloom', { v: 1 }); SND('reveal'); } catch (e) {} [0, 2, 4, 3].forEach((n, i) => setTimeout(() => c16Note(n + t.k, 0.42, i > 1 ? 2 : 1), 200 + i * 220));
+  fxLight(t.x, 3, t.z, '#ffc8dc', 110, 1.6); c16Wave(t.x, t.z, '#ffd0e0', 16, 1.6); c16Wave(t.x, t.z, '#fff0f4', 9, 1.0); c16Petals(t.x, t.z, PHONE ? 30 : 60, 3.4, 4);
+  sparks(t.x, 3, t.z, PHONE ? 20 : 36, '#ffe0ea', 6); shake(0.18, 0.6); excite(0.9, 1.8); rumble('perfect');
+  const n = c16Bloomed(); banner('Spring comes back', ['ONE OF THREE', 'TWO OF THREE', 'THREE OF THREE'][n - 1]);
+  if (n < 3) toast(n === 1 ? 'The cherry blooms, and pink runs out across the lawn! Two more grey trees to go.' : 'Two trees in bloom! One more, and the inner gate will open.');
+  else { f.c16t3 = 1; save(); refreshGates(); c10QuietTips(); setTimeout(() => { if (MODE === 'play' && C16) c16GateCine(); }, 1500); }
+}
+function c16Drop() {
+  const c = C16.carry; if (!c || c.down) return; c.down = true; c.away = false; c.x = P.x; c.z = P.z;
+  try { SND('ghush', { v: 0.4 }); } catch (e) {} c.m.position.set(c.x, 0.2, c.z);
+  hint('c16drop', 'Oh no, Popo dropped the bud! Walk over it to pick it back up.');
+}
+function c16GardenTick(dt) {
+  const f = S.flags;
+  for (const t of C16.trees) { t.flash = Math.max(0, t.flash - dt * 1.5); if (t.on && t.grow < 1) { t.grow = Math.min(1, t.grow + dt * 0.6); t.m.userData.setBloom(ease(t.grow)); }
+    if (t.on && Math.random() < dt * (PHONE ? 1.2 : 2.5)) c16Petals(t.x, t.z, 1, 3.6, 3.4);
+    t.m.userData.canopy.rotation.y = Math.sin(T * 0.4 + t.k) * 0.04; }
+  for (const b of C16.buds) if (!b.dug) { b.h.material.opacity = 0.25 + 0.2 * Math.sin(T * 3 + b.k); b.sp.rotation.y += dt; }
+  const want = f.c16win ? 0 : 0.32 * (3 - c16Bloomed()) / 3; C16.grey += (want - C16.grey) * Math.min(1, dt * 1.2);
+  c16WaveTick(dt);
+  const c = C16.carry; if (c) {
+    if (!c.down) { c.m.position.set(P.x, (P.y || 0) + 1.55 + Math.sin(T * 4) * 0.04, P.z); c.m.rotation.y += dt * 1.5; if (S.hp < C16.hp0) c16Drop(); }
+    else { c.m.position.y = 0.2 + Math.sin(T * 3) * 0.05; c.m.rotation.y += dt; const dd = Math.hypot(P.x - c.x, P.z - c.z); if (dd > 1.4) c.away = true; if (c.away && dd < 0.9 && MODE === 'play') { c.down = false; C16.hp0 = S.hp; try { SND('pickup'); } catch (e) {} } }
+    C16.hp0 = S.hp;
+    if (!c.down && MODE === 'play') for (const t of C16.trees) if (!t.on && Math.hypot(P.x - t.x, P.z - t.z) < 1.9) { c16Plant(t); break; }
+  } else C16.hp0 = S.hp;
+}
+// the three cherries flower in turn, and the inner gate swings open on the First Cherry's courtyard
+function c16GateCine() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'gate16', len: 8 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C16CAM.gate16 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.n = 0; }
+  for (let i = 0; i < 3; i++) if (t > 0.5 + i * 1.1 && C.n === i) { C.n++; const tr = C16.trees[i]; tr.flash = 1; c16Note(i * 2, 0.45, 2); c16Wave(tr.x, tr.z, '#ffd0e0', 12, 1.2); c16Petals(tr.x, tr.z, PHONE ? 20 : 40, 3.6, 4); fxLight(tr.x, 3, tr.z, '#ffc8dc', 60, 0.6); }
+  if (t > 4.2 && !C.boom) { C.boom = true; try { SND('gate'); SND('bloom', { v: 0.6 }); } catch (e) {} fxLight(0, 3, 13.6, '#ffe0ea', 120, 1.2); c16Wave(0, 13.6, '#fff0f4', 14, 1.4); }
+  c16GardenTick(dt);
+  const k = ease(clamp(t / 8, 0, 1));
+  camera.position.set(lerp(-16, -10, k) - pt * 3, lerp(10, 12, k) + pt * 3, lerp(-18, 2, k) - pt * 3); camera.lookAt(0, 2, lerp(-4, 12, k)); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002;
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.2 ? 'Three cherries in flower, and the whole garden blushes pink, the way the valley did when spring came back to Tsukikage.' : 'At the top of the garden, the inner gate swings open. Beyond it stands the oldest tree of all.');
+};
+C16END.gate16 = C => { MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); setTimeout(() => { if (MODE === 'play') toast('The inner gate is open. Go through to the First Cherry.'); }, 700); };
+/* ---------- talking in the garden ---------- */
+function talk16(n) {
+  const f = S.flags; if (!f.ch16) return false;
+  if (n.id === 'tora16') {
+    if (f.c16end) return say([['Tora-Sen', 'She remembered him. A hundred years, and she still knew his name the second it came back.'], ['Tora-Sen', 'I\'m going to write mine on everything. Just in case.']]), true;
+    if (f.c16t3) return say([['Tora-Sen', 'The gate\'s open. Something old is waiting in there. I can feel it in my whiskers. Go on, I\'ll watch the door.']]), true;
+    return say([['Tora-Sen', 'Every tree in this garden is grey. Even the moss is grey.'], ['Tora-Sen', 'The old crane by the gate keeps looking at me like she\'s trying to remember someone. It\'s a bit spooky.']]), true;
+  }
+  if (n.id !== 'tsubaki') return false;
+  if (f.c16end) return say([['Tsubaki', 'Sen. His name was Sen. He planted the First Cherry with me, and he promised he\'d come back when it bloomed.'], ['Tsubaki', 'It bloomed. And you came instead, little ninja. I think he\'d like that very much.']]), true;
+  if (f.c16t3) return say([['Tsubaki', 'Three trees in flower! I\'d forgotten the smell. Go through the inner gate. The First Cherry is in there. I... I planted it, I think. With someone.']]), true;
+  if (f.c16tsu) return say([['Tsubaki', 'The buds sleep under the soft mounds at the edges of the garden. Claw them up gently, carry them high, and plant each one under a grey cherry.'], ['Tsubaki', 'Mind the wisps. If one bumps you, you\'ll drop the bud. Buds don\'t like being dropped. Neither do I, at my age.']]), true;
+  return say([['Tsubaki', 'Oh! Visitors. Please, walk softly. Everything here is waiting.'],
+    ['Tsubaki', 'I\'m Tsubaki. I look after the garden. I\'ve looked after it for... a long time. I\'m not sure how long. I\'m not sure why, either. Only that it matters.'],
+    ['Hotaru', 'Why is everything grey? Did the spring not come?'],
+    ['Tsubaki', 'A cold wind came through, long ago. It stripped every blossom, and took something else with it. Something I used to know.'],
+    ['Tora-Sen', 'Nanashi. It takes names. Memories.'],
+    ['Tsubaki', 'Perhaps. But the spring buds are still asleep under the soft mounds at the garden\'s edges. I can feel them. My old legs just can\'t dig any more.'],
+    ['Tsubaki', 'Dig them up with your claw. Carry each one high over your head to a grey cherry, and plant it there. Three trees in bloom, and the inner gate will open.']],
+  () => { f.c16tsu = 1; save(); banner('New skill', 'SPRING BUDS'); try { SND('bloom', { v: 0.5 }); } catch (e) {} excite(0.8, 1.6);
+    try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.tsu = Math.round(T); }); } catch (e) {}
+    setTimeout(() => { if (MODE === 'play') toast('Sniff with ' + actText('s') + ' for a trail to the nearest soft mound.'); }, 700); }), true;
+}
+/* ---------- the start: the boat follows the drum spirit's beat north to a grey garden island ---------- */
+function startCh16() {
+  $('end15').classList.remove('show'); const f = S.flags; f.ch16 = 1; S.hp = S.maxhp; P.dead = false;
+  try { bgmReset(); } catch (e) {}
+  loadZone('harusono', [0, -36.6, 0], { quiet: true }); P.yaw = 0; hotReset(); { const tn = ENT.npcs.find(n => n.id === 'tora16'); if (tn) tn.m.visible = false; }
+  chCardSet('CHAPTER 16', 'THE GARDEN THAT FORGOT SPRING', '春を忘れた庭');
+  MODE = 'cine'; CINE = { t: 0, kind: 'ch16intro', len: 21, pre: 4.6, prev: PREV.ch16 }; cinema(true);
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
+}
+C16CAM.ch16intro = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  if (!C.setup) { C.setup = true; C.boat = MD.makeBoat(); C.boat.scale.setScalar(0.92); ZG.add(C.boat); if (C.boat.userData.halo) { C.boat.userData.halo.material.opacity = 0.3; C.boat.userData.halo.scale.multiplyScalar(0.5); }
+    C.tm = MD.makeTora(); C.tm.position.set(0, 0.1, -0.6); C.boat.add(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = false; }
+  const bz = t < 11 ? lerp(-82, -40.4, ease(clamp(t / 11, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.2) * 0.1;
+  C.boat.position.set(bx, by, bz); C.boat.rotation.set(Math.sin(T * 1.0) * 0.04, 0, Math.sin(T * 0.8) * 0.04);
+  if (t < 11) { P.x = bx; P.z = bz + 0.6; P.model.position.set(bx, by + 0.12, bz + 0.6); P.yaw = 0; P.model.rotation.y = 0; }
+  else if (t < 12.4) { const k = clamp((t - 11) / 1.1, 0, 1), x = lerp(bx, 0.4, k), z = lerp(bz + 0.6, -37.6, k); P.x = x; P.z = z; P.model.position.set(x, lerp(by + 0.12, 0, k) + Math.sin(k * Math.PI) * 0.9, z); P.yaw = -1.2; P.model.rotation.y = P.yaw;
+    if (k >= 1 && !C.land) { C.land = true; if (P.model.userData.shadow) P.model.userData.shadow.visible = true; } }
+  else { const k = ease(clamp((t - 12.4) / 3, 0, 1)); P.x = lerp(0.4, 0, k); P.z = -37.6 + k; P.model.position.set(P.x, 0, P.z); P.yaw += angDiff(P.yaw, 0) * Math.min(1, dt * 4); P.model.rotation.y = P.yaw; }
+  if (t > 13 && C.tm.parent === C.boat) { C.boat.remove(C.tm); C.tm.position.set(-0.9, 0, -37.2); C.tm.rotation.y = 0.2; ZG.add(C.tm); }
+  // a few grey leaves blow past, the only thing moving in the garden
+  if (t > 5 && Math.random() < (PHONE ? 0.25 : 0.5)) FX.emit(-6 + Math.random() * 4, 2 + Math.random() * 3, -24 + Math.random() * 20, 3, -0.3, 1, 2.4, 0.08, '#a8a4a0', 0.8);
+  let k;
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(7, 5.6, k), lerp(1.2, 1.6, k), lerp(-90, -84, k)); camera.lookAt(bx, 1, bz + 3); fovOvr = 50 + pt * 10; C.focus = null; }
+  else if (t < 9) { k = ease((t - 5) / 4); camera.position.set(lerp(-18, -12, k), lerp(10, 16, k), lerp(-30, -18, k)); camera.lookAt(0, 1, lerp(-10, 0, k)); fovOvr = 52 + pt * 14; }
+  else if (t < 12) { k = ease((t - 9) / 3); camera.position.set(lerp(-11, -9, k), lerp(2.4, 2.8, k), lerp(-13.6, -12.6, k)); camera.lookAt(-9.6, 3, -10.6); fovOvr = 42 + pt * 10; }
+  else { k = ease((t - 12) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 3.4, k), -20); fovOvr = 50 + pt * 12; }
+  C.ap = 0.002; C.hotAt = [P.x + 0.7, 1.9, P.z + 0.3];
+  capt(t < 0.3 ? '' : t < 5 ? 'The little drum spirit\'s beat carries the boat north, to an island with a garden on its back.'
+    : t < 9 ? 'HOTARU: A garden! Oh... but it\'s all grey. Every tree, every bush, even the moss.'
+      : t < 12 ? 'Cherry trees that have not flowered for a hundred years, standing very still, as if they are trying to remember something.' : 'TORA-SEN: Someone\'s at the gate. Tall. Feathers. Holding a rake like she\'s forgotten what it\'s for.');
+};
+C16END.ch16intro = C => {
+  if (C.boat && C.boat.parent) C.boat.parent.remove(C.boat); if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = true;
+  P.x = 0; P.z = -36.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -36.6); P.model.rotation.y = 0; P.safe = [0, -36.6];
+  $('chCard').classList.remove('show'); S.flags.c16met = 1; save(); { const tn = ENT.npcs.find(n => n.id === 'tora16'); if (tn) tn.m.visible = true; } try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.met = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('An old crane is waiting by the garden gate. Go and say hello.'); }, 900);
+};
+/* ---------- the First Cherry's courtyard: the old tree, the young trees, Sen's memory and Kogarashi ---------- */
+function c16CourtBuild() {
+  const f = S.flags, [fx, fz] = C16C.first;
+  { const m = MD.makeCherryTree(C16.mem ? 0.32 : 1.9, C16.mem || f.c16win ? 1 : 0); m.position.set(fx, 0, fz); ZG.add(m); C16.first = { m, x: fx, z: fz, grow: f.c16win ? 1 : 0 }; }
+  if (!C16.mem) for (const [x, z] of C16C.young) { const m = MD.makeCherryTree(0.62, 0.15); m.position.set(x, 0, z); m.rotation.y = x + z; ZG.add(m); C16.young.push({ x, z, m, ch: 1, cd: 0, flash: 0 }); }
+  if (C16.mem) return c16MemBuild();
+  if (f.c16win) return;
+  if (!f.c16mem) { C16.pend = 'mem'; C16.pendT = 0.6; return; }
+  if (!BOSS) setupKogarashi();
+}
+function c16CourtTick(dt) {
+  const f = S.flags, F = C16.first;
+  if (F) { F.m.userData.canopy.rotation.y = Math.sin(T * 0.3) * 0.05; if ((f.c16win || C16.mem) && Math.random() < dt * (PHONE ? 2 : 4)) c16Petals(F.x, F.z, 1, C16.mem ? 1.2 : 5.6, C16.mem ? 1 : 5); }
+  for (const y of C16.young) { y.flash = Math.max(0, y.flash - dt * 2); if (y.cd > 0) { y.cd -= dt; if (y.cd <= 0) { y.ch = 1; y.flash = 0.8; try { SND('bnote', { f: C16NOTE[4] * 2, v: 0.2 }); } catch (e) {} } }
+    const k = f.c16win ? 1 : y.ch ? 0.55 + 0.2 * Math.sin(T * 3 + y.x) : 0.1 + 0.45 * (1 - y.cd / 6); y.m.userData.setBloom(Math.max(k, y.flash)); }
+  for (let i = C16.frost.length - 1; i >= 0; i--) { const q = C16.frost[i]; q.t += dt; const k = q.t < 0.6 ? q.t / 0.6 : q.t > q.life - 1 ? (q.life - q.t) : 1; q.m.material.opacity = 0.55 * clamp(k, 0, 1);
+    if (q.t > 0.6 && MODE === 'play' && Math.hypot(P.x - q.x, P.z - q.z) < q.r && (P.y || 0) < 0.2) { P.vx *= 0.9; P.vz *= 0.9; if (T - (q.hitT || -9) > 1.2 && !(P.dodge > 0)) { q.hitT = T; hurtPlayer(1, q.x, q.z); } }
+    if (q.t > q.life) { if (q.m.parent) q.m.parent.remove(q.m); q.m.material.dispose(); C16.frost.splice(i, 1); } }
+  c16WaveTick(dt);
+  if (C16.mem) c16MemTick(dt);
+}
+/* ---------- Sen's memory: a hundred years ago, young Sen and young Tsubaki plant the sapling; Popo gathers the gold petals ---------- */
+function c16MemStart() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'memin16', len: 6.2 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C16CAM.memin16 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, F = C16.first;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = 0.9; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, 0.9); P.model.rotation.y = 0; try { SND('bloom', { v: 0.4 }); } catch (e) {} }
+  if (t > 2 && !C.th) { C.th = true; try { SND('reveal', { rate: 0.8, v: 0.5 }); } catch (e) {} if (F) c16Petals(F.x, F.z, PHONE ? 20 : 40, 4, 4); }
+  const k = ease(clamp(t / 6, 0, 1));
+  camera.position.set(lerp(5.2, 4.4, k) + pt * 1.8, lerp(1.5, 2.1, k), lerp(-1.4, -1.0, k)); camera.lookAt(lerp(0.1, 0, k), lerp(1.1, 3.2, k), lerp(1.5, 2.2, k)); fovOvr = lerp(44, 40, k) + pt * 10; C.focus = null; C.ap = 0.002;
+  { const fd = $('fade'), w = clamp((t - 4) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.96); } }
+  C.hotAt = [P.x + 0.6, 1.9, P.z - 0.4];
+  capt(t < 0.3 ? '' : t < 2 ? 'Popo-Jijo presses his nose to the First Cherry\'s grey bark. It smells, very faintly, of spring.' : 'A single grey petal falls, turns gold as it drifts, and it is a hundred years ago...');
+};
+C16END.memin16 = C => {
+  S.flags.c16memOn = 1; C16_MEMGO = true; MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  loadZone('ichiboku', [0, -4.6, 0], { quiet: true }); C16_MEMGO = false;
+  { const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  setTimeout(() => { if (MODE === 'play') toast('Two children are planting a sapling. Gold petals are drifting round the courtyard: gather all twelve.'); }, 800);
+};
+const C16PET_N = 12;
+function c16MemBuild() {
+  C16.grey = 0; P.x = 0; P.z = -4.6; P.yaw = 0;
+  const ghost = (m, col, col2) => { m.traverse(o => { if (o.isMesh && o.material) { const mm = o.material.clone(); mm.transparent = true; mm.depthWrite = false; mm.opacity = 0.55; if (mm.color) mm.color.lerp(new THREE.Color(col), 0.55); if (mm.emissive) mm.emissive.set(col2); mm.emissiveIntensity = 0.35; o.material = mm; o.castShadow = false; } }); return m; };
+  const s = MD.makeSenGhost(); { const u = s.userData; u.mats.forEach((m, i) => { m.blending = THREE.NormalBlending; m.color.set(i ? '#f0dcb8' : '#fbefd8'); m.opacity = i ? 0.45 : 0.6; m.needsUpdate = true; }); if (u.halo) u.halo.material.opacity = 0.1; }
+  s.position.set(-1.1, 0, 2.4); s.rotation.y = Math.PI / 2; ZG.add(s);
+  const y = ghost(MD.makeVillager('tsubaki'), '#fbefd8', '#5a4020'); y.scale.setScalar(0.66); y.position.set(1.1, 0, 2.4); y.rotation.y = -Math.PI / 2; ZG.add(y);
+  C16.sen = s; C16.ytsu = y;
+  for (let i = 0; i < C16PET_N; i++) { const a = i / C16PET_N * 6.283 + 0.3, r = 3.2 + (i % 3) * 1.7, m = MD.halo('#ffd890', 1.1, 0.8); const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    const core = MD.part(MD.G.sph(6), MD.own('#ffe8b0', { emissive: '#ffb84a', emissiveIntensity: 1.2 }), 0, 0, 0, 0.1, 0.05, 0.14); m.add(core);
+    m.position.set(x, 0.9, z); ZG.add(m); C16.petals.push({ m, x, z, a, r, got: false, ph: i }); }
+}
+function c16MemTick(dt) {
+  if (C16.sen) { const su = C16.sen.userData; if (su.scarf) su.scarf.rotation.x = 0.9 + Math.sin(T * 1.6) * 0.14; su.body.rotation.x = 0.35 + Math.sin(T * 2.2) * 0.12; }
+  if (C16.ytsu) C16.ytsu.rotation.z = Math.sin(T * 1.8) * 0.04;
+  for (const p of C16.petals) { if (p.got) { p.m.scale.multiplyScalar(1 + dt * 3); p.m.material.opacity = Math.max(0, p.m.material.opacity - dt * 2); if (p.m.material.opacity <= 0 && p.m.parent) p.m.parent.remove(p.m); continue; }
+    p.a += dt * 0.12; p.x = Math.sin(p.a) * p.r; p.z = Math.cos(p.a) * p.r; p.m.position.set(p.x, 0.9 + Math.sin(T * 2 + p.ph) * 0.25, p.z); p.m.children[0].rotation.y += dt * 2;
+    if (MODE === 'play' && Math.hypot(P.x - p.x, P.z - p.z) < 0.95) { p.got = true; C16.got++; c16Note(C16.got, 0.4, 2); sparks(p.x, 1, p.z, PHONE ? 8 : 14, '#ffe6a0', 3); try { SND('chime', { v: 0.3 }); } catch (e) {}
+      if (C16.got === 1) toast('A gold petal! ' + (C16PET_N - 1) + ' more.'); else if (C16.got === 6) toast('Halfway! The sapling is putting out its first leaves.');
+      if (C16.got >= C16PET_N) setTimeout(() => { if (C16 && C16.mem) c16SenCine(); }, 900); } }
+  if (C16.first) C16.first.m.userData.setBloom(0.25 + 0.75 * C16.got / C16PET_N);
+}
+function c16SenCine() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'sen16', len: 30 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+C16CAM.sen16 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, s = C16.sen, su = s.userData, y = C16.ytsu;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -3.6; P.yaw = 0; P.model.position.set(0, 0, -3.6); P.model.rotation.y = 0;
+    C.n = MD.makeNanashi(); C.n.position.set(0, -12, 8.4); C.n.rotation.y = Math.PI; C.n.scale.setScalar(1.4); ZG.add(C.n); }
+  if (su.scarf) su.scarf.rotation.x = 0.9 + Math.sin(T * 2.2) * 0.25;
+  const nu = C.n.userData;
+  // the two children pat the earth down round the sapling, and Sen says goodbye
+  if (t < 10) { su.body.rotation.x = 0.35 + Math.sin(T * 3) * 0.15; y.rotation.z = Math.sin(T * 2) * 0.05; }
+  else if (t < 13) { const k = ease((t - 10) / 3); s.position.set(lerp(-1.1, -3.6, k), 0, lerp(2.4, -6, k)); s.rotation.y = lerp(Math.PI / 2, Math.PI, k); su.body.rotation.x = 0; }
+  else if (t < 15) { s.position.set(-3.6, 0, -6); s.rotation.y = Math.PI + Math.sin(T * 8) * 0.05; if (!C.wave) { C.wave = true; c16Note(4, 0.35, 2); } }
+  else { const k = clamp((t - 15) / 2, 0, 1); s.position.z = -6 - k * 3; for (const m of su.mats) m.opacity = (m.userData.op0 || (m.userData.op0 = m.opacity)) * (1 - k); }
+  // a cold wind; Nanashi rises over the wall, and the memories pour out of young Tsubaki like grey leaves
+  const rise = ease(clamp((t - 16) / 4, 0, 1)); C.n.position.y = lerp(-12, -0.6, rise);
+  for (const a of nu.arms) a.rotation.z = a.userData.sx * (0.4 + Math.sin(T * 1.2 + a.userData.sx) * 0.2) + (t > 19 && t < 25 ? a.userData.sx * 0.5 : 0);
+  if (t > 16 && t < 25 && Math.random() < (PHONE ? 0.5 : 1)) FX.emit(-6 + Math.random() * 2, 1 + Math.random() * 3, -8 + Math.random() * 16, 5, 0.2, 0.4, 2, 0.09, '#a8a4a0', 0.7);
+  if (t > 19 && t < 25) { if (Math.random() < (PHONE ? 0.4 : 0.8)) FX.emit(y.position.x, 1.4, y.position.z, (Math.random() - 0.5) * 2, 1.4 + Math.random(), 2 + Math.random() * 2, 1.6, 0.08, '#c8c4cc', 0.7);
+    const k = clamp((t - 19) / 6, 0, 1); C16.first.m.userData.setBloom(1 - k); y.traverse(o => { if (o.isMesh && o.material.color) o.material.color.lerp(new THREE.Color('#a8a6ac'), dt * 0.6); }); }
+  if (t > 19 && !C.cold) { C.cold = true; try { SND('leafWhirl', { v: 0.6 }); SND('ghush', { v: 0.7 }); } catch (e) {} }
+  if (t > 25) { const k = clamp((t - 25) / 3, 0, 1); C.n.position.y = lerp(-0.6, -14, ease(k)); for (const m of nu.mats) m.opacity = (m.userData.op0 || (m.userData.op0 = m.opacity)) * (1 - k); }
+  let k;
+  if (t < 10) { k = ease(t / 10); camera.position.set(lerp(0.4, -0.4, k), lerp(1.2, 1.6, k) + pt * 0.4, lerp(-0.6, -1.0, k) - pt); camera.lookAt(0, 0.7, 2.4); fovOvr = 40 + pt * 12; C.focus = null; C.ap = 0.004; }
+  else if (t < 16) { k = ease((t - 10) / 6); camera.position.set(lerp(2.6, 1.6, k), lerp(1.6, 2.2, k), lerp(1.2, -0.2, k)); camera.lookAt(-2.4, 1.2, lerp(-2, -6, k)); fovOvr = 44 + pt * 12; C.focus = s.position; C.ap = 0.004; }
+  else if (t < 25) { k = ease((t - 16) / 9); camera.position.set(lerp(5.6, 4.4, k) + pt, lerp(2.2, 3.4, k), lerp(-5.6, -4.6, k) - pt * 1.4); camera.lookAt(0, lerp(1.6, 4, k), lerp(3, 6, k)); fovOvr = 54 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else { k = ease((t - 25) / 5); camera.position.set(lerp(2.6, 2.2, k), lerp(1.4, 1.5, k), lerp(0.6, 1.0, k)); camera.lookAt(y.position.x, 1.1, y.position.z); fovOvr = 40 + pt * 12; C.focus = y.position; C.ap = 0.005; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.6 ? '' : t < 5 ? 'YOUNG TSUBAKI: Pat it down. Gently! It\'s only little. It won\'t flower for years and years.'
+    : t < 10 ? 'SEN: Then I\'ll come back when it does. Promise. You keep it safe, and I\'ll come back and see it bloom.'
+      : t < 16 ? 'Sen runs off down the garden path, waving all the way, his long scarf flying.'
+        : t < 22 ? 'Then a cold wind rises over the wall, and behind it, Nanashi. It doesn\'t take the tree. It reaches for Tsubaki.'
+          : t < 26 ? 'Every memory of Sen pours out of her like dead leaves, and the wind carries them away. His face. His laugh. His name.'
+            : 'YOUNG TSUBAKI: I... was waiting for someone. Wasn\'t I? I can\'t remember who.');
+};
+C16END.sen16 = C => {
+  if (C.n && C.n.parent) C.n.parent.remove(C.n);
+  delete S.flags.c16memOn; S.flags.c16mem = 1; save(); try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.mem = Math.round(T); }); } catch (e) {}
+  MODE = 'play'; $('cine').classList.remove('on'); cinema(false); C16_MEMGO = false;
+  loadZone('ichiboku', [0, -7.2, 0], { quiet: true });
+  $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  if (C16) { C16.pend = 'boss'; C16.pendT = 0.6; }
+};
+/* ---------- the boss: Kogarashi, the withering wind ---------- */
+function setupKogarashi() {
+  const m = MD.makeKogarashi(); ZG.add(m); m.visible = false;
+  BOSS = { kind: 'kogarashi', m, x: 0, z: 5.6, y: 0, yaw: Math.PI, hp: KG_HP[0], max: KG_HP[0], phase: 1, state: 'wait', t: 0, stun: 0, alive: true, cd: 3, hintT: 0, flash: 0, hidden: false,
+    dazes: 0, bursts: 0, volleys: 0, dzD: 0, tele: [], smoke: false, n: 0, spin: 0 };
+  try { BGM.cfg = 'kaza'; bgmLoad(['kaza1', 'kaza2', 'kaza3', 'kazast']); } catch (e) {}
+  bossNames('KOGARASHI', 'THE WITHERING WIND · 木枯らし', 'kogarashi');
+  if (!C16.tm) { const tm = MD.makeTora(); tm.position.set(1.6, 0, -8.4); tm.rotation.y = 0; ZG.add(tm); C16.tm = tm; }
+}
+function kgIntro() {
+  c10QuietTips(); $('cine').classList.remove('on'); S.flags.fighting = 1; refreshGates(); ptBossTry(); MODE = 'cine';
+  const B = BOSS; B.state = 'intro'; B.t = 0; B.m.visible = true; try { bgmBoss(1); } catch (e) {}
+  const seen = !!S.flags.kgSeen; S.flags.kgSeen = 1; save();
+  CINE = { t: seen ? 6.6 : 0, kind: 'boss16', len: 10.4 }; cinema(true);
+}
+C16CAM.boss16 = (C, dt) => {
+  const B = BOSS, pt = camera.aspect < 0.9 ? 1 : 0, t = C.t; if (!B) return;
+  if (!C.setup) { C.setup = true; P.x = 0; P.z = -6.4; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -6.4); P.model.rotation.y = 0; }
+  // the last grey leaves on the courtyard floor lift, spin, and gather into a whirlwind round a pale mask
+  const k0 = ease(clamp((t - 1) / 4, 0, 1)); B.x = 0; B.z = 5.6; B.y = 0; B.m.scale.setScalar(0.2 + 0.8 * k0); B.spin = 1 + k0 * 3;
+  if (t < 5 && Math.random() < (PHONE ? 0.6 : 1)) { const a = Math.random() * 6.283, r = 4 * (1 - k0) + 1; FX.emit(B.x + Math.sin(a) * r, 0.3 + Math.random() * 2.4, B.z + Math.cos(a) * r, Math.cos(a) * 3, 1, -Math.sin(a) * 3, 1.4, 0.09, '#a8a4a0', 0.7); }
+  if (t > 1 && !C.w) { C.w = true; try { SND('leafWhirl', { v: 0.9 }); } catch (e) {} }
+  if (t > 5.4 && !C.roar) { C.roar = true; try { SND('gust', { v: 1 }); SND('bossStep', { v: 0.6 }); } catch (e) {} shake(0.4, 0.8); c16Wave(B.x, B.z, '#c8c4cc', 10, 0.9); rumble('roar'); }
+  kgPose(B, dt);
+  let k;
+  if (t < 3.4) { k = ease(t / 3.4); camera.position.set(lerp(-3, -2.4, k), lerp(1.2, 1.6, k) + pt * 0.6, lerp(-4, -3, k)); camera.lookAt(0, lerp(0.6, 1.6, k), 5.6); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 6.6) { k = ease((t - 3.4) / 3.2); camera.position.set(lerp(2.8, 2.2, k) + pt, lerp(1.4, 2.0, k), lerp(1.4, 2.4, k)); camera.lookAt(0, lerp(1.6, 2.4, k), 5.6); fovOvr = 44 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else { k = ease((t - 6.6) / 3.8); camera.position.set(lerp(2.6, 2.2, k) + pt * 0.8, lerp(2.4, 2.8, k) + pt * 0.8, lerp(-10.2, -10.6, k) - pt * 1.6); camera.lookAt(0, 1.8, 3); fovOvr = 54 + pt * 12; if (!C.card) { C.card = true; $('bossCard').classList.add('show'); } }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 3.4 ? 'The grey leaves on the courtyard floor stir, though there is no wind. Then there is.'
+    : t < 6.6 ? 'They gather round a pale, blank mask: the cold wind that stripped this garden bare, a hundred years ago.' : '');
+};
+C16END.boss16 = C => { $('bossCard').classList.remove('show'); const B = BOSS; if (B) { B.state = 'drift'; B.t = 0; B.cd = 2.4; } MODE = 'play'; hud();
+  setTimeout(() => toast('Lure Kogarashi close to a pink young cherry, then Bark with ' + actText('w') + ' beside the tree. The petals will blow it apart!'), 900); };
+function kgPose(B, dt) {
+  const u = B.m.userData; B.m.position.set(B.x, B.y, B.z); B.m.rotation.y = 0;
+  const dz = B.state === 'dazed', sp = dz ? 0.6 : B.state === 'whirl' ? 6 : B.spin || 2;
+  u.rings.forEach((g, i) => { g.rotation.y += dt * g.userData.sp * sp * 0.6; g.scale.setScalar(dz ? 1.25 + 0.1 * Math.sin(T * 3 + i) : B.state === 'whirl' ? 1.15 : 1); g.position.y = dz ? 0.2 + i * 0.4 : 0.3 + i * 0.55; });
+  u.bd.position.y = Math.sin(T * 2) * 0.12 + (dz ? -0.3 : 0);
+  u.mask.rotation.y = Math.atan2(P.x - B.x, P.z - B.z); u.mask.position.set(Math.sin(u.mask.rotation.y) * 0.5, dz ? 1.6 : 2.3, Math.cos(u.mask.rotation.y) * 0.5);
+  u.maskM.emissive.setRGB(dz ? 0.6 + 0.4 * Math.sin(T * 8) : B.flash, dz ? 0.5 + 0.3 * Math.sin(T * 8) : B.flash, dz ? 0.6 : B.flash);
+  u.lm.emissive.setRGB(B.flash * 0.8, B.flash * 0.8, B.flash * 0.8);
+  u.glow.material.opacity = 0.2 + (B.state === 'whirl' ? 0.2 : 0);
+}
+function kgHint() {
+  const B = BOSS;
+  if (B.state === 'dazed') return toast('Kogarashi is blown apart! Strike its pale mask while it\'s low.');
+  const ready = C16.young.filter(y => y.ch).length;
+  toast(ready ? 'Stand by a pink young cherry and let Kogarashi come to you. When it\'s close, Bark with ' + actText('w') + '!' : 'The young cherries are gathering their petals again. Dodge the leaf blades until one turns pink.');
+}
+function kgBlade(B) {
+  // a fan of three (four, five) leaf-blade lines; each flies straight out from Kogarashi after a short marked warning
+  const n = B.phase === 3 ? 5 : B.phase === 2 ? 4 : 3, base = Math.atan2(P.x - B.x, P.z - B.z), spread = 0.42;
+  for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * spread;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: '#e0d0c8', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.set(-Math.PI / 2, 0, -a); m.position.set(B.x + Math.sin(a) * 8, 0.06, B.z + Math.cos(a) * 8); ZG.add(m); B.tele.push({ m, a, x0: B.x, z0: B.z, t: 0, hit: false }); }
+  try { SND('bigSwish', { v: 0.4 }); } catch (e) {}
+}
+function kgBladeTick(B, dt) {
+  const as = S.flags.assist ? 1 : 0, warn = 0.8 + as * 0.35;
+  for (let i = B.tele.length - 1; i >= 0; i--) { const q = B.tele[i]; q.t += dt;
+    if (q.t < warn) q.m.material.opacity = 0.12 + 0.18 * Math.abs(Math.sin(q.t * 14));
+    else { const k = (q.t - warn) / 0.45; q.m.material.opacity = 0.55 * (1 - k); q.m.material.color.set('#c8c4d0');
+      if (!q.fired) { q.fired = true; try { SND('leafWhirl', { v: 0.35 }); } catch (e) {} for (let j = 0; j < (PHONE ? 6 : 12); j++) { const r = j * 1.2; FX.emit(q.x0 + Math.sin(q.a) * r, 0.6, q.z0 + Math.cos(q.a) * r, Math.sin(q.a) * 14, 0.2, Math.cos(q.a) * 14, 0.6, 0.09, '#a8a4a0', 0.8); } }
+      if (!q.hit && k < 0.6 && MODE === 'play') { const dx = P.x - q.x0, dz = P.z - q.z0, along = dx * Math.sin(q.a) + dz * Math.cos(q.a), side = Math.abs(dx * Math.cos(q.a) - dz * Math.sin(q.a));
+        if (along > 0 && along < 16 && side < 0.5 && (P.y || 0) < 1.2 && !(P.dodge > 0) && !(P.inv > 0)) { q.hit = true; hurtPlayer(1, q.x0, q.z0); } }
+      if (k >= 1) { if (q.m.parent) q.m.parent.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); B.tele.splice(i, 1); } } }
+}
+function kgFrost(B) { const x = P.x + (Math.random() - 0.5) * 1.2, z = P.z + (Math.random() - 0.5) * 1.2, r = 1.3;
+  const m = new THREE.Mesh(C15DISC_G, new THREE.MeshBasicMaterial({ color: '#dce8f4', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); m.scale.setScalar(r); ZG.add(m);
+  C16.frost.push({ m, x, z, r, t: 0, life: 7 }); try { SND('shockRing', { v: 0.3 }); } catch (e) {} }
+function kgClearFx(B) { for (const q of B.tele) { if (q.m.parent) q.m.parent.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); } B.tele = []; }
+function c16Bark() {
+  if (!c16On() || MODE !== 'play') return;
+  if (C16.id !== 'ichiboku' || C16.mem) return;
+  const B = BOSS && BOSS.kind === 'kogarashi' && BOSS.alive ? BOSS : null;
+  let best = null, bd = 2.8; for (const y of C16.young) { const d = Math.hypot(P.x - y.x, P.z - y.z); if (d < bd) { bd = d; best = y; } }
+  if (!best) return;
+  if (!best.ch) return hint('c16cd', 'This young cherry has no petals left yet. Wait for it to turn pink again.');
+  best.ch = 0; best.cd = 6 - (S.flags.assist ? 1.5 : 0) + (B ? (B.phase - 1) * 0.5 : 0); best.flash = 1;
+  try { SND('petalFin', { v: 0.7 }); } catch (e) {} c16Petals(best.x, best.z, PHONE ? 30 : 60, 1.6, 2.4); c16Wave(best.x, best.z, '#ffd0e0', 7, 0.8); fxLight(best.x, 2, best.z, '#ffc8dc', 50, 0.5);
+  if (!B || B.state === 'wait' || B.state === 'intro' || B.state === 'die') return;
+  B.bursts++;
+  const d = Math.hypot(B.x - best.x, B.z - best.z);
+  if (d > 3.6) { B.flash = 0.2; return hint('c16far', 'The petals scatter, but Kogarashi was too far from the tree! Let it come closer first.'); }
+  // a storm of petals from the young tree blows straight through the whirlwind and scatters it
+  for (let i = 0; i < (PHONE ? 16 : 30); i++) { const k = i / 30; FX.emit(lerp(best.x, B.x, k), 1 + Math.random() * 1.6, lerp(best.z, B.z, k), (B.x - best.x) * 2, 0.6, (B.z - best.z) * 2, 1.1, 0.08, '#ffc0d4', 0.9); }
+  setTimeout(() => { if (BOSS === B && B.alive) kgDaze(B); }, 220);
+}
+function kgDaze(B) {
+  kgClearFx(B); B.dazes++; B.state = 'dazed'; B.t = 0; B.stun = 3.6 + (S.flags.assist ? 1 : 0); B.smoke = false; B.dzD = 0;
+  try { SND('bloom', { v: 0.8 }); SND('parry', { rate: 0.8 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); shake(0.35, 0.45); hitstop(0.1); artGain(10); punch(5, 0.01, 0.3); rumble('perfect');
+  c16Petals(B.x, B.z, PHONE ? 30 : 60, 2.6, 3); fxLight(B.x, 2, B.z, '#ffd0e0', 90, 0.6); burst(B.x, 1.6, B.z, 22, '#a8a4a0', 5, 0.6, 0.8, 1);
+  hitBoss(3, 'petal');
+  if (BOSS && BOSS.state === 'dazed') toast(B.dazes === 1 ? 'The petals tear the whirlwind apart! Its mask sinks low: strike it now!' : 'Blown apart! Strike the mask!');
+}
+function kgToraSmoke(B) {
+  const tm = C16.tm; if (!tm) return; tm.rotation.y = Math.atan2(B.x - tm.position.x, B.z - tm.position.z);
+  const ball = MD.part(MD.G.sph(8), MD.mat('#e8e4dc'), 0, 0, 0, 0.12); ZG.add(ball); const x0 = tm.position.x, z0 = tm.position.z; let k = 0;
+  const iv = setInterval(() => { k += 0.08; ball.position.set(lerp(x0, B.x, k), 1.2 + Math.sin(k * Math.PI) * 1.4, lerp(z0, B.z, k)); if (k >= 1) { clearInterval(iv); if (ball.parent) ball.parent.remove(ball);
+    try { SND('smoke', { v: 0.6 }); } catch (e) {} burst(B.x, 1.2, B.z, PHONE ? 14 : 24, '#e8e4dc', 3, 0.8, 1.2, 1, false); if (BOSS === B && B.state === 'dazed') B.stun += 0.6; } }, 40);
+  if (B.dazes === 1) tipOnce('c16tora', 'TORA-SEN: Smoke ball! The wind can\'t find you in there!', 0);
+}
+function updateKogarashi(dt) {
+  const B = BOSS; B.t += dt; B.flash = Math.max(0, B.flash - dt * 2);
+  const play = MODE === 'play', as = S.flags.assist ? 1 : 0;
+  kgBladeTick(B, dt);
+  if (B.state === 'die' || B.state === 'wait' || B.state === 'intro') { if (B.state === 'wait') B.m.visible = false; return kgPose(B, dt); }
+  if (B.state === 'roar') { if (play) { B.state = 'drift'; B.t = 0; B.cd = 1.6; } return kgPose(B, dt); }
+  if (!play) return kgPose(B, dt);
+  const dx = P.x - B.x, dz = P.z - B.z, dist = Math.hypot(dx, dz);
+  if (Math.random() < dt * (PHONE ? 4 : 8)) FX.emit(B.x + (Math.random() - 0.5) * 2, 0.4 + Math.random() * 2.6, B.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3, 0.8, (Math.random() - 0.5) * 3, 1, 0.08, '#a8a4a0', 0.7);
+  if (B.state === 'drift') {
+    B.spin = 2;
+    // it drifts toward Popo, a little slower than he walks, so he can lead it to a tree
+    if (dist > 1.4) { const sp = (1.5 + B.phase * 0.2 - as * 0.3) * dt; B.x += dx / dist * sp; B.z += dz / dist * sp; }
+    { const r = Math.hypot(B.x, B.z - 0); if (r > 8.2) { B.x *= 8.2 / r; B.z *= 8.2 / r; } const df = Math.hypot(B.x - C16C.first[0], B.z - C16C.first[1]); if (df < 1.8) { B.x = C16C.first[0] + (B.x - C16C.first[0]) / df * 1.8; B.z = C16C.first[1] + (B.z - C16C.first[1]) / df * 1.8; } }
+    if (dist < 1.3 && !(P.inv > 0) && !(P.dodge > 0)) hurtPlayer(1, B.x, B.z);
+    B.cd -= dt;
+    if (B.cd <= 0) { B.n++; const whirl = B.phase >= 2 && B.n % 3 === 0;
+      if (whirl) { B.state = 'whirl'; B.t = 0; try { SND('leafWhirl', { v: 0.9 }); } catch (e) {} if (!f16Seen('c16whirl')) toast('Kogarashi is spinning up a whirlwind! It pulls Popo in: run or roll away from it!'); }
+      else { B.state = 'blade'; B.t = 0; B.volleys++; kgBlade(B); }
+      if (B.phase === 3) for (let i = 0; i < 2; i++) setTimeout(() => { if (BOSS === B && B.alive && B.state !== 'dazed') kgFrost(B); }, 300 + i * 500); }
+    if (T - B.hintT > 16) { B.hintT = T; kgHint(); }
+  }
+  else if (B.state === 'blade') { B.spin = 4; if (B.t > 1.4) { B.state = 'drift'; B.t = 0; B.cd = (B.phase === 3 ? 2.2 : B.phase === 2 ? 2.6 : 3.0) + as * 1.2; } }
+  else if (B.state === 'whirl') {
+    // it pulls Popo in for two seconds; touching its core hurts
+    const pull = (2.6 - as * 0.8) * dt * clamp(1 - dist / 9, 0, 1); if (dist > 0.4) { P.x -= dx / dist * pull; P.z -= dz / dist * pull; }
+    if (dist < 1.5 && !(P.inv > 0) && !(P.dodge > 0) && T - (B.whT || -9) > 1) { B.whT = T; hurtPlayer(1, B.x, B.z); }
+    if (Math.random() < (PHONE ? 0.5 : 1)) { const a = Math.random() * 6.283, r = 2 + Math.random() * 5; FX.emit(B.x + Math.sin(a) * r, 0.3 + Math.random(), B.z + Math.cos(a) * r, -Math.sin(a) * 4 + Math.cos(a) * 3, 0.5, -Math.cos(a) * 4 - Math.sin(a) * 3, 0.9, 0.08, '#a8a4a0', 0.7); }
+    if (B.t > 2.2) { B.state = 'drift'; B.t = 0; B.cd = 2.2 + as; }
+  }
+  else if (B.state === 'dazed') {
+    B.stun -= dt;
+    if (Math.random() < 0.3) c16Petals(B.x, B.z, 1, 2.4, 2);
+    if (!B.smoke && B.t > 0.5 && C16.tm) { B.smoke = true; kgToraSmoke(B); }
+    if (B.stun <= 0) { B.stun = 0; B.state = 'drift'; B.t = 0; B.cd = 1.8 + as; try { SND('leafWhirl', { v: 0.6 }); } catch (e) {}
+      toast(B.phase === 3 ? 'Kogarashi gathers itself again, and the courtyard is icing over! Stay off the frost.' : 'The leaves whirl back together. Lead it to the next pink tree.'); }
+  }
+  kgPose(B, dt);
+}
+function f16Seen(k) { const f = S.flags; if (f['tip_' + k]) return true; f['tip_' + k] = 1; return false; }
+function hitBoss16(dmg, kind) {
+  const B = BOSS;
+  if (kind === 'petal') {}
+  else if (B.state === 'dazed' || B.stun > 0) { if (kind === 'fang') dmg = Math.max(dmg, 2); if (kind === 'claw' && dmg <= 0) dmg = 1; }
+  else if (kind === 'art') {}
+  else { HIT('clink', 0.7, 1.2, 'clink'); burst(B.x, 1.6, B.z, 6, '#a8a4a0', 2, 0.3, 0.4, 1, false); if (T - B.hintT > 7) { B.hintT = T; kgHint(); } return; }
+  if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; }
+  if (kind !== 'petal' && B.state === 'dazed') { const room = 6 - (B.dzD || 0); if (room <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; } dmg = Math.min(dmg, room); B.dzD = (B.dzD || 0) + dmg; if (B.dzD >= 6) B.stun = Math.min(B.stun, 0.45); }
+  B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
+  B.flash = 0.25; sparks(B.x, 1.6, B.z, PHONE ? 12 : 22, '#ffe0ea', 8); burst(B.x, 1.4, B.z, 12, '#a8a4a0', 4, 0.4, 0.4, 1); punch(2.5, 0.004); hud();
+  c16Note(Math.floor(B.hp), 0.32, 2);
+  if (B.hp <= 0) return bossDie();
+  const ph = B.hp <= KG_HP[3] ? 3 : B.hp <= KG_HP[2] ? 2 : 1;
+  if (ph > B.phase) {
+    B.phase = ph; B.stun = 0; B.flash = 0; B.state = 'roar'; B.t = 0; rumble('roar'); kgClearFx(B);
+    try { SND('gust', { v: 1 }); SND('leafWhirl', { v: 0.8 }); } catch (e) {} shake(0.5, 1);
+    MODE = 'cine'; CINE = { t: 0, kind: 'roar', len: 3.4, ph, from: camera.position.clone() }; cinema(true); slowmo = 0.5;
+    try { bgmBoss(ph); } catch (e) {} ptBossPhase(ph);
+    tipOnce('bp_kg' + ph, ph === 2 ? 'Now it throws four leaf blades, and sometimes spins up a whirlwind that pulls Popo in. Run or roll away!' : 'Five blades now, and frost patches that sting. Keep moving, and keep luring it to the pink trees.', 3.4);
+    const a = Math.random() * 6.283, rb = MD.makeRamenBowl(); rb.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); ZG.add(rb); ENT.decor.push({ ramen: rb, x: rb.position.x, z: rb.position.z });
+  }
+}
+function kgGem() { const B = BOSS; if (B.stun > 0) return hitBoss(1, 'star'); HIT('clink', 1, 0.8, 'clink'); if (T - B.hintT > 7) { B.hintT = T; kgHint(); } }
+function kgDie() {
+  const B = BOSS; S.flags.c16boss = 1; kgClearFx(B); S.flags.fighting = 0;
+  for (const q of C16.frost) q.life = Math.min(q.life, q.t + 1);
+  try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.kg = { dazes: B.dazes, bursts: B.bursts, volleys: B.volleys }; }); } catch (e) {}
+  refreshGates(); c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win16', len: 34 }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); save();
+}
+function c16Finale() { c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'win16', len: 34, replay: true }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show'); }
+/* ---------- the win: the wind drops, a small cold wind-spirit tumbles out, the First Cherry flowers and Tsubaki remembers ---------- */
+C16CAM.win16 = (C, dt) => {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, F = C16.first;
+  if (!C.setup) { C.setup = true;
+    if (BOSS && BOSS.kind === 'kogarashi') C.E = BOSS; else { const m = MD.makeKogarashi(); ZG.add(m); C.E = { m, x: 0, z: 5.6, y: 0, state: 'dazed', flash: 0, t: 0, tele: [] }; }
+    const E = C.E; E.state = 'dazed'; P.x = 0; P.z = -3.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -3.6); P.model.rotation.y = 0;
+    C.sp = MD.halo('#e0ecff', 1.6, 0); ZG.add(C.sp); C.ts = MD.makeVillager('tsubaki'); C.ts.visible = false; ZG.add(C.ts);
+    C.ship = new THREE.Group(); { const hull = MD.part(MD.G.box(), MD.own('#2a2430', { emissive: '#000000' }), 0, 0, 0, 5, 1.2, 14); C.ship.add(hull); for (let i = 0; i < 3; i++) C.ship.add(MD.part(MD.G.cyl(6), MD.mat('#3a3038'), 0, 4, -4 + i * 4, 0.12, 8, 0.12));
+      for (let i = 0; i < 18; i++) { const h = MD.halo(i % 3 ? '#ffc070' : '#ffe0a0', 2.2, 0.9); h.position.set((Math.random() - 0.5) * 5, 1 + Math.random() * 7, (Math.random() - 0.5) * 13); C.ship.add(h); } }
+    C.ship.position.set(-60, -12.6, 80); C.ship.rotation.y = 0.9; C.ship.visible = false; ZG.add(C.ship); }
+  const E = C.E, u = E.m.userData;
+  // the whirlwind slows and comes apart, leaves drifting down like snow; the mask cracks; a tiny cold wind-spirit tumbles out
+  { const k = clamp(t / 6, 0, 1); u.rings.forEach((g, i) => { g.rotation.y += dt * g.userData.sp * (1 - k) * 2; g.position.y = lerp(0.3 + i * 0.55, 0.05, k); g.scale.setScalar(1 + k * 1.6); });
+    if (!C.tr) { C.tr = true; for (const m of [u.lm, u.lm2, u.maskM]) { m.transparent = true; m.needsUpdate = true; } } u.lm.opacity = 1 - k; u.lm2.opacity = 1 - k; u.mask.position.y = lerp(2.3, 0.2, k); u.maskM.opacity = 1 - k; u.glow.material.opacity = 0.2 * (1 - k); }
+  if (t > 4.6) { const k = clamp((t - 4.6) / 3, 0, 1); C.sp.position.set(E.x + Math.sin(t * 3) * 0.4, 1 + Math.sin(t * 5) * 0.3, E.z - k * 2); C.sp.material.opacity = 0.7 * Math.min(1, k * 3); C.sp.scale.setScalar(0.5 + 0.2 * Math.sin(t * 7));
+    if (!C.pop) { C.pop = true; try { SND('reveal', { rate: 1.3 }); SND('bnote', { f: C16NOTE[4] * 2, v: 0.4 }); } catch (e) {} } }
+  // then the First Cherry flowers, all at once, and pink pours over the courtyard wall into the whole garden
+  if (t > 8) { if (!C.bl) { C.bl = true; try { SND('bloom', { v: 1 }); } catch (e) {} excite(1, 3); fxLight(F.x, 5, F.z, '#ffc8dc', 180, 2.4); c16Wave(F.x, F.z, '#ffd0e0', 24, 2.2); c16Wave(F.x, F.z, '#fff0f4', 14, 1.4); [0, 2, 4, 3, 1, 3, 4].forEach((n, i) => setTimeout(() => c16Note(n, 0.46 - i * 0.04, i < 3 ? 1 : 2), 300 + i * 260)); }
+    F.grow = Math.min(1, (F.grow || 0) + dt * 0.5); F.m.userData.setBloom(ease(F.grow)); if (Math.random() < (PHONE ? 0.6 : 1)) c16Petals(F.x, F.z, 2, 6, 6); }
+  for (const y of C16.young) y.m.userData.setBloom(Math.min(1, Math.max(y.m.userData.k, t > 9 ? (t - 9) / 2 : 0)));
+  // Tsubaki comes through the gate, slowly, and stops under the tree
+  if (t > 15 && !C.tsIn) { C.tsIn = true; C.ts.visible = true; }
+  if (C.tsIn) { const k = ease(clamp((t - 15) / 4, 0, 1)); C.ts.position.set(lerp(0, -0.8, k), 0, lerp(-10.4, -0.4, k)); C.ts.rotation.y = 0.1; }
+  // far out to sea, a ship hung with lanterns slides out of the mist
+  if (t > 27) { C.ship.visible = true; const k = clamp((t - 27) / 7, 0, 1); C.ship.position.set(lerp(-60, -40, k), -12.6, lerp(80, 70, k)); }
+  let k;
+  if (t < 4.6) { k = ease(t / 4.6); camera.position.set(lerp(3.2, 2.6, k) + pt, lerp(1.8, 1.5, k) + pt * 0.6, lerp(1.6, 2.6, k)); camera.lookAt(E.x, 1.2, E.z); fovOvr = 46 + pt * 12; C.focus = null; C.ap = 0.003; }
+  else if (t < 8) { k = ease((t - 4.6) / 3.4); camera.position.set(lerp(1.2, 0.9, k), lerp(1.0, 1.2, k), lerp(2.6, 2.2, k)); camera.lookAt(C.sp.position.x, 1, C.sp.position.z); fovOvr = 40 + pt * 12; C.focus = C.sp.position; C.ap = 0.005; }
+  else if (t < 15) { k = ease((t - 8) / 7); camera.position.set(lerp(-4, -12, k), lerp(1.4, 9, k), lerp(-5, -14, k)); camera.lookAt(F.x, lerp(4, 3, k), F.z); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 27) { k = ease((t - 15) / 12); camera.position.set(lerp(2.6, 2.0, k), lerp(1.6, 1.8, k), lerp(-3.6, -2.8, k) - pt * 1.2); camera.lookAt(-0.6, 1.4, -0.4); fovOvr = 44 + pt * 12; C.focus = C.ts.position; C.ap = 0.004; }
+  else { k = ease((t - 27) / 7); camera.position.set(lerp(-1.5, -3, k), lerp(5, 10, k), lerp(5, 8, k)); camera.lookAt(C.ship.position.x, -9, C.ship.position.z); fovOvr = 40 + pt * 10; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.3 ? '' : t < 4.6 ? 'The whirlwind slows. Grey leaves drift down like snow, and the pale mask cracks in two.'
+    : t < 8 ? 'Out tumbles a tiny wind-spirit, cold and dizzy, no bigger than a sparrow. It shivers, and flits away to find a warmer place.'
+      : t < 15 ? 'And the First Cherry flowers. All at once. Pink pours over the courtyard wall and into every corner of the garden.'
+        : t < 19 ? 'TSUBAKI: Oh. Oh, I remember. I remember this tree. And the boy who planted it with me.'
+          : t < 23 ? 'TSUBAKI: Sen. His name was Sen. He promised he\'d come back when it bloomed. A hundred years, and I forgot him.'
+            : t < 27 ? 'TSUBAKI: Thank you, little ninja. Here, take a petal storm with you. Spring is very hard to stop, once it starts.'
+              : 'HOTARU: Popo... look, out at sea. A ship, all hung with lanterns. And nobody aboard.');
+};
+C16END.win16 = C => {
+  if (C.E && C.E.m && C.E.m.parent) C.E.m.parent.remove(C.E.m); if (C.sp && C.sp.parent) C.sp.parent.remove(C.sp); if (C.ts && C.ts.parent) C.ts.parent.remove(C.ts); if (C.ship && C.ship.parent) C.ship.parent.remove(C.ship);
+  if (BOSS && BOSS.kind === 'kogarashi') BOSS = null;
+  S.flags.c16win = 1; S.flags.c16end = 1; S.flags.finPetal = 1; save(); try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.win = Math.round(T); }); } catch (e) {}
+  P.model.position.set(P.x, 0, P.z); MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
+  ending16();
+};
+function ending16() {
+  ptChapter(16); tutHide(); refreshGates();
+  MODE = 'end'; try { bgmVictory(); } catch (e) {} $('end16').classList.add('show'); $('hud').classList.remove('show'); $('pad').classList.remove('show'); cinema(false);
+  setTimeout(() => { try { if (MODE === 'end') playSong('ch16'); } catch (e) {} }, 8500);
+}
+$('e16Title').onclick = () => { $('end16').classList.remove('show'); toTitle(); };
+$('e16Stay').onclick = () => { wake(); $('end16').classList.remove('show'); loadZone('ichiboku', [0, -7.2, 0], { quiet: true }); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); setTimeout(() => toast('New finishing move: PETAL STORM. Finish a foe to send petals slicing through the others nearby.'), 900); };
+$('eCh16').onclick = () => { wake(); startCh16(); };
+/* ---------- the strike and bark hooks ---------- */
+function c16Hits(inArc, set) {
+  if (!c16On() || MODE !== 'play') return false;
+  if (C16.id === 'harusono') { for (const b of C16.buds) { if (b.dug || (set && set.has(b))) continue; if (inArc(b.x, b.z, 0.6)) { if (set) set.add(b); c16Dig(b); return true; } } }
+  return false;
+}
+/* ---------- where to go next, and why ---------- */
+function ch16Goal() {
+  const f = S.flags, z = S.zone;
+  if (z !== 'harusono' && z !== 'ichiboku') return z === 'narushima' ? { x: 5.7, z: -28.4, n: 'Boat to Harusono' } : { x: 5.7, z: -28.4, n: 'Boat to Harusono', zone: 'narushima' };
+  if (!C16) return null;
+  if (z === 'harusono') {
+    if (f.c16boss) return null;
+    if (!f.c16tsu) return { x: 2.6, z: -23.4, n: 'Tsubaki' };
+    if (C16.carry) { if (C16.carry.down) return { x: C16.carry.x, z: C16.carry.z, n: 'Dropped bud' }; let best = null, bd = 1e9; for (const t of C16.trees) if (!t.on) { const d = Math.hypot(P.x - t.x, P.z - t.z); if (d < bd) { bd = d; best = t; } } if (best) return { x: best.x, z: best.z, n: 'Grey cherry' }; }
+    if (f.c16t3) return { x: 0, z: 16.2, n: 'Inner gate' };
+    let best = null, bd = 1e9; for (const b of C16.buds) if (!b.dug) { const d = Math.hypot(P.x - b.x, P.z - b.z); if (d < bd) { bd = d; best = b; } }
+    if (best) return { x: best.x, z: best.z, n: 'Soft mound' };
+    return null;
+  }
+  if (C16.mem) { let best = null, bd = 1e9; for (const p of C16.petals) if (!p.got) { const d = Math.hypot(P.x - p.x, P.z - p.z); if (d < bd) { bd = d; best = p; } } return best ? { x: best.x, z: best.z, n: 'Gold petal' } : null; }
+  if (f.c16boss) return null;
+  const B = BOSS; if (B && B.kind === 'kogarashi' && B.alive && B.state !== 'wait') { if (B.state === 'dazed') return { x: B.x, z: B.z, n: 'Kogarashi' }; let best = null, bd = 1e9; for (const y of C16.young) if (y.ch) { const d = Math.hypot(P.x - y.x, P.z - y.z); if (d < bd) { bd = d; best = y; } } if (best) return { x: best.x, z: best.z, n: 'Pink cherry' }; return { x: B.x, z: B.z, n: 'Kogarashi' }; }
+  return { x: 0, z: 0.6, n: 'First Cherry' };
+}
+WHY.unshift(
+  [/^Boat to Harusono$/, () => 'take the boat moored beside Narushima\'s cove, north to the garden island'],
+  [/^Tsubaki$/, () => 'talk to Tsubaki, the old crane gardener by the garden gate'],
+  [/^Soft mound$/, () => 'Claw the soft mound to dig up a sleeping spring bud'],
+  [/^Grey cherry$/, () => 'carry the bud to a grey cherry tree and plant it there'],
+  [/^Dropped bud$/, () => 'walk over the dropped bud to pick it back up'],
+  [/^Inner gate$/, () => 'go through the inner gate to the First Cherry'],
+  [/^First Cherry$/, () => 'walk up to the First Cherry in the courtyard'],
+  [/^Gold petal$/, () => 'gather the drifting gold petals'],
+  [/^Pink cherry$/, () => 'lead Kogarashi close to a pink young cherry, then Bark beside it'],
+  [/^Kogarashi$/, () => 'dodge the leaf blades and lure Kogarashi to a pink young cherry']
+);
+PREV.ch16 = 'On Narushima, the Island of Drums, Popo-Jijo woke three sleeping drums, saw Sen\'s memory of his first fight with Nanashi, and beat Danmari, the drum that keeps silent, which turned out to be a little drum spirit. Hibiki taught Popo the Thunder Drum.';
+STORY.push({ n: 16, t: 'The Garden That Forgot Spring', done: 'c16end', now: 'Popo-Jijo and Tora-Sen have come to Harusono, a walled spring garden where nothing has bloomed for a hundred years.',
+  tell: 'The drum spirit\'s beat carried the boat north to Harusono, a walled spring garden where every cherry was grey. Tsubaki, an old crane gardener, couldn\'t remember why the garden mattered, only that it did. Popo dug up three sleeping spring buds, carried them high to the grey cherries and planted them, and the garden remembered spring, the way Tsukikage once had. Through the inner gate, the First Cherry showed Sen\'s memory of the friend he lost: young Sen and young Tsubaki planting the sapling, Sen promising to come back when it bloomed, and Nanashi taking every memory of him out of her. Then the cold wind that stripped the garden stood up as Kogarashi. Popo lured it to the young cherries and barked their petals through it, and when the wind fell apart there was only a tiny shivering wind-spirit. The First Cherry flowered, Tsubaki remembered Sen\'s name, and she taught Popo the Petal Storm. Far out at sea, a ship hung with lanterns drifted out of the mist.' });
+Object.assign(LOOKS, {
+  harusono: { exp: 1.04, cloud: 0.8, cloudCol: '#a8a6b0', sunCol: '#f0f0ff', sunGlow: 0.3, sunSize: 0.0006, fog: 0.011, sunI: 1.45, hemi: 0.78, env: 0.85, rays: [0.7, 0.3, '#f0f0ff', 0.1], rim: ['#ffd8e0', 0.4], bloom: 0.36, lanterns: false, dir: [-0.5, 0.6, 0.4], grade: { sat: 1.0, warm: 0.0 } },
+  harusonoSpring: { exp: 1.08, cloud: 0.5, cloudCol: '#ffe0e8', sunCol: '#fff0e0', sunGlow: 0.5, sunSize: 0.0009, fog: 0.008, sunI: 1.7, hemi: 0.72, env: 0.85, rays: [1.0, 0.4, '#ffe8e0', 0.2], rim: ['#ffc8d8', 0.5], bloom: 0.45, lanterns: false, dir: [-0.5, 0.6, 0.4], grade: { sat: 1.06, warm: 0.03 } },
+  ichiboku: { exp: 1.02, cloud: 0.8, cloudCol: '#9a98a4', sunCol: '#e8ecff', sunGlow: 0.3, sunSize: 0.0006, fog: 0.012, sunI: 1.4, hemi: 0.78, env: 0.85, rays: [0.8, 0.3, '#e8ecff', 0.12], rim: ['#ffd0dc', 0.45], bloom: 0.4, lanterns: false, dir: [-0.45, 0.6, -0.4], grade: { sat: 0.98, warm: 0.0 } },
+  ichibokuMem: { exp: 0.96, cloud: 0.5, cloudCol: '#c89a68', sunCol: '#ffd8a0', sunGlow: 0.45, sunSize: 0.0007, fog: 0.008, sunI: 1.6, hemi: 0.64, env: 0.8, rays: [0.8, 0.3, '#ffd8a0', 0.15], rim: ['#ffc080', 0.45], bloom: 0.32, lanterns: false, dir: [-0.4, 0.6, -0.5], grade: { sat: 0.96, warm: 0.02 } },
+  ichibokuWin: { exp: 1.08, cloud: 0.5, cloudCol: '#ffe0e8', sunCol: '#fff0e0', sunGlow: 0.5, sunSize: 0.0009, fog: 0.008, sunI: 1.7, hemi: 0.72, env: 0.85, rays: [1.0, 0.4, '#ffe8e0', 0.2], rim: ['#ffc8d8', 0.5], bloom: 0.46, lanterns: false, dir: [-0.45, 0.6, -0.4], grade: { sat: 1.06, warm: 0.03 } }
+});
+MOODS[16] = { w: [1.03, 0.99, 1.0], c: [0.98, 0.97, 1.02], s: 1.02 };
+function ch16Tick(dt) {
+  if (!C16) return; C16.t += dt;
+  if (C16.id === 'harusono') c16GardenTick(dt); else c16CourtTick(dt);
+  if (MODE !== 'play' || P.dead || fading) return;
+  const f = S.flags;
+  if (C16.pend) { C16.pendT -= dt; if (C16.pendT <= 0) { const p = C16.pend; C16.pend = null; if (p === 'mem') return c16MemStart(); if (p === 'boss') { if (!BOSS) setupKogarashi(); return kgIntro(); } } }
+  if (C16.id === 'harusono') {
+    if (!f.c16end && T - C16.hintT > 55) { C16.hintT = T; const g = ch16Goal(); const w = g && WHY.find(q => q[0].test(g.n)); if (w) toast('Next: ' + w[1]() + '.'); }
+  } else if (!C16.mem) {
+    if (BOSS && BOSS.kind === 'kogarashi' && BOSS.state === 'wait' && f.c16mem && !CINE && C16.t > 0.8 && (!f.kgSeen || P.z > -5.6)) return kgIntro();
+    if (f.c16boss && !f.c16win && C16.t > 0.6 && !CINE) return c16Finale();
+  }
+}
+window.__gC16 = { get T() { return T; }, get C16() { return C16; }, C16S, C16C, ch16Goal, startCh16, c16Dig, c16Plant, c16Bark, c16Hits, kgDaze, setupKogarashi, kgIntro, c16MemStart, c16SenCine, get BOSS() { return BOSS; } };
+function c16Fall() {
+  P.softFall = true;
+  toast(S.zone === 'ichiboku' ? 'Whoops! A gust of petals lifts Popo back onto the moss.' : 'Whoops! A cloud of cherry petals catches Popo and sets him back on the path.');
+}
+
+window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.C11 = window.__gC11; window.__g.C12 = window.__gC12; window.__g.C13 = window.__gC13; window.__g.C14 = window.__gC14; window.__g.C15 = window.__gC15; window.__g.C16 = window.__gC16; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
 /* ---- Version 40.4: teaching the shuriken for Emberfang. A coworker of Sean's found the dragon hard: players did not
@@ -14986,3 +16315,14 @@ function popoGuard(dt) {
 }
 window.__g.popoLook = popoLook; window.__g.popoGuard = popoGuard; window.__g.PGD = PGD;
 
+/* test copy only: jump straight to the start of Chapter 15 or 16 (remove before going live) */
+(function () {
+  if (!document.getElementById('tT15')) return;
+const F11 = { elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, strawDone: 1, cleave: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1, ch2boss: 1, ch3: 1, ch3boss: 1, fangDone: 1, ch4: 1, ch4boss: 1, ch5: 1, ch5boss: 1, fest0: 1, ch6: 1, ch6boss: 1, kazane: 1, hotaru: 1, ch7: 1, ch7met: 1, c7boss: 1, westRoad: 1, ch8: 1, c8met: 1, c8in: 1, c8pA: 1, c8pB: 1, c8pC: 1, c8rip: 1, c8hush: 1, c8boss: 1, ch9: 1, c9met: 1, c9up: 1, c9pA: 1, c9pB: 1, c9pC: 1, c9steam: 1, c9hush: 1, c9boss: 1, c9land: 1, ch10: 1, c10met: 1, c10up: 1, c10kite: 1, c10pA: 1, c10pB: 1, c10pC: 1, c10race: 1, c10boss: 1, c10end: 1, ch11: 1, c11met: 1, c11bub: 1, c11down: 1, c11pA: 1, c11pB: 1, c11pC: 1, c11tora: 1, c11seal: 1, c11boss: 1, c11rise: 1, c11end: 1, band: 'lantern' };
+  const F12 = Object.assign({}, F11, { ch12: 1, c12met: 1, c12mask: 1, c12kiku: 1, c12up: 1, c12tail: 1, c12ck: 1, c12seen: 1, c12boss: 1, c12win: 1, c12end: 1 });
+  const F13 = Object.assign({}, F12, { ch13: 1, c13met: 1, c13mallet: 1, c13d1: 1, c13d2: 1, c13d3: 1, c13wake: 1, c13m1: 1, c13m2: 1, c13m3: 1, c13m4: 1, c13m5: 1, c13boss: 1, c13win: 1, c13end: 1 });
+  const F14 = Object.assign({}, F13, { ch14: 1, c14met: 1, c14lantern: 1, c14fire: 1, c14b1: 1, c14b2: 1, c14b3: 1, c14up: 1, c14mem: 1, c14boss: 1, c14win: 1, c14end: 1 });
+  const F15 = Object.assign({}, F14, { ch15: 1, c15met: 1, c15hib: 1, c15w1: 1, c15w2: 1, c15w3: 1, c15d1: 1, c15d2: 1, c15d3: 1, c15mem: 1, dmSeen: 1, c15boss: 1, c15win: 1, c15end: 1, finThunder: 1 });
+  const go = (fl, btn) => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'village', flags: Object.assign({ dayT: 0.62 }, fl), hp: 10, maxhp: 10, coins: 0, ramen: 1, at: null })); } catch (e) {} startSoon(true, btn); };
+  $('tT15').onclick = () => go(F14, $('tT15')); $('tT16').onclick = () => go(F15, $('tT16'));
+})();

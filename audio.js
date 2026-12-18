@@ -43,6 +43,7 @@ function audioInit() {
   for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 3.2); }
   AU.curve = curve;
   AU.SFX = { out: AU.sfxBus, send: AU.sfxVerb };
+  setTimeout(() => { try { if (typeof tkLoad === 'function') tkLoad(); if (typeof bkLoad === 'function') bkLoad(); } catch (e) {} }, 0); // Version 47.6c: the recorded taiko, for every drum in the game
   scoreDecode();
   setInterval(() => { musicTick(); try { liveTick(); } catch (e) {} }, 30);
   if (MUS.want) { const w = MUS.want; MUS.want = null; playSong(w); }
@@ -166,8 +167,14 @@ function bass(t, f, dur, v, D) {
   o1.connect(lp); o2.connect(g2); g2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g); out(g, D, 0.05);
   [o1, o2, o3].forEach(o => { o.start(t); o.stop(end + 0.05); });
 }
-// big festival drum
-function taiko(t, v, D, big) {
+// Version 47.6c: every taiko, shime and rim "ka" in the game plays the recorded drum once it has loaded (sfx3d.js keeps it);
+// the made drum below stands in until then. lift: how much louder than the made drum (sound effects 1.55, music 1.25)
+function taiko(t, v, D, big, lift) {
+  if (typeof tkPlay === 'function' && tkPlay(t, D, big ? 0 : 1, v * (big ? TK.mBig : TK.mHit), big ? 1 : 1.05, big ? 0.5 : 0.3, { lift })) return;
+  taikoSyn(t, v, D, big);
+}
+// big festival drum (made)
+function taikoSyn(t, v, D, big) {
   const c = AU.ctx, f0 = big ? 58 : 82;
   const o = osc('sine', f0 * 1.9, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + (big ? 0.5 : 0.3));
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 1.3 : 0.6));
@@ -179,13 +186,15 @@ function taiko(t, v, D, big) {
   out(g, D, big ? 0.5 : 0.3);
   o.start(t); o.stop(t + 1.4); o2.start(t); o2.stop(t + 0.36);
 }
-function shime(t, v, D) {
+function shime(t, v, D, lift) {
+  if (typeof tkPlay === 'function' && tkPlay(t, D, 1, v * TK.mShime, 1.9, 0.2, { lift, cut: 0.14 })) return;
   const c = AU.ctx, o = osc('sine', 560, t); o.frequency.exponentialRampToValueAtTime(330, t + 0.07);
   const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
   const n = noise(t, 0.05), hp = filt('highpass', 2500), ng = c.createGain(); ng.gain.setValueAtTime(v * 0.6, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
   o.connect(g); n.connect(hp); hp.connect(ng); ng.connect(g); out(g, D, 0.2); o.start(t); o.stop(t + 0.2);
 }
-function ka(t, v, D) {
+function ka(t, v, D, lift) {
+  if (typeof tkPlay === 'function' && tkPlay(t, D, 2, v * TK.mKa, 1, 0.1, { lift })) return;
   const n = noise(t, 0.05), bp = filt('bandpass', 3200, 1.4), g = AU.ctx.createGain();
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
   n.connect(bp); bp.connect(g); out(g, D, 0.15);
@@ -303,7 +312,7 @@ SONGS.frost = SONGS.forest; SONGS.cliffs = SONGS.hero; // synth stand-ins while 
 SONGS.moonless = SONGS.forest; SONGS.falls = SONGS.dungeon; // and for Chapter 3
 SONGS.starfall = SONGS.dungeon; // a stand-in for Chapter 4 until its recording loads
 SONGS.peak = SONGS.dungeon; // and for Ember Peak
-SONGS.ch9 = SONGS.village; SONGS.ch10 = SONGS.hero; SONGS.ch11 = SONGS.forest; SONGS.ch12 = SONGS.village; SONGS.ch13 = SONGS.forest; SONGS.ch14 = SONGS.village; // stand-ins while Chapters 9 to 14 load
+SONGS.ch9 = SONGS.village; SONGS.ch10 = SONGS.hero; SONGS.ch11 = SONGS.forest; SONGS.ch12 = SONGS.village; SONGS.ch13 = SONGS.forest; SONGS.ch14 = SONGS.village; SONGS.ch15 = SONGS.hero; SONGS.ch16 = SONGS.forest; // stand-ins while Chapters 9 to 14 load
 SONGS.inkvale = SONGS.forest; SONGS.festival = SONGS.village; SONGS.echo = SONGS.dungeon; SONGS.finale = SONGS.hero; // and for Chapter 5
 for (const k in SONGS) {
   const s = SONGS[k]; const m = parseMel(s.mel); s.ev = m.ev; s.len = s.chords.length * 16;
@@ -377,10 +386,10 @@ function schedStep(s, step, t, D) {
     bass(t, f, b === 'R' ? spb * 6 : spb * 0.9, s.bassV * hum(), D);
   }
   const dp = s.drums[bar % s.drums.length], dc = dp[st];
-  if (dc === 'O') taiko(t, 0.62 * hum(), D, true);
-  else if (dc === 'o') taiko(t, 0.42 * hum(), D, false);
-  else if (dc === 's') shime(t, 0.16 * hum(), D);
-  else if (dc === 'k') ka(t, 0.12 * hum(), D);
+  if (dc === 'O') taiko(t, 0.62 * hum(), D, true, 1.25);
+  else if (dc === 'o') taiko(t, 0.42 * hum(), D, false, 1.25);
+  else if (dc === 's') shime(t, 0.16 * hum(), D, 1.25);
+  else if (dc === 'k') ka(t, 0.12 * hum(), D, 1.25);
   if (bar === s.chords.length - 1 && st === 12 && !s.once) swell(t, spb * 4, 0.05, D);
   if (s.swellBars && s.swellBars.includes(bar) && st === 0) swell(t, spb * 16, 0.06, D);
 }
@@ -405,7 +414,7 @@ function musicTick() {
 const SONGK = { village: [84, 2, 1], forest: [70, 4, 0], hero: [126, 9, 0], peak: [92, 2, 0], frost: [72, 11, 0], cliffs: [112, 2, 1], starfall: [76, 2, 1], moonless: [66, 4, 0], falls: [144, 4, 0],
   inkvale: [68, 9, 0], festival: [100, 7, 1], echo: [120, 4, 0], finale: [80, 2, 1], winter: [76, 11, 0], steps: [80, 2, 1], sled: [146, 4, 0], sasanami: [88, 5, 1],
   // [tempo, root, major, the song's own scale for the glide flute, beats in a bar]
-  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]], ch13: [84, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch14: [76, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17]] };
+  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]], ch13: [84, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch14: [76, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch15: [96, 2, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch16: [70, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]] };
 const FIGHTK = { fight: 9, boss: 2, shogun: 4, oboro: 9, kage: 2, sora: 11, kaza: 7, jijo: 2, heron: 4 };
 const LIVE = { alert: 0, alertTo: 0, glide: 0, glideTo: 0, e: -1, D: null, src: null, ph: null, phAt: 0, last: 0 };
 function liveBus() {
@@ -440,15 +449,15 @@ function liveTick() {
     // drums: a heartbeat when foes stir, the full pattern once they have seen Popo-Jijo (a waltz gets its own)
     if (a > 0.04 && w3) {
       const v = 0.9 * a;
-      if (b === 0 || b === 6) taiko(t, v * 0.7, D, true);
-      if (a > 0.45 && (b === 4 || b === 10)) taiko(t, v * 0.35, D, false);
-      if (a > 0.7 && (b & 1) === 0 && b !== 0 && b !== 6) shime(t, v * 0.08, D);
+      if (b === 0 || b === 6) taiko(t, v * 0.7, D, true, 1.25);
+      if (a > 0.45 && (b === 4 || b === 10)) taiko(t, v * 0.35, D, false, 1.25);
+      if (a > 0.7 && (b & 1) === 0 && b !== 0 && b !== 6) shime(t, v * 0.08, D, 1.25);
     } else if (a > 0.04) {
       const v = 0.9 * a;
-      if (b === 0 || b === 8) taiko(t, v * 0.7, D, true);
-      if (a > 0.45) { if (b === 3 || b === 11) taiko(t, v * 0.35, D, false); if (b === 6 || b === 14) taiko(t, v * 0.45, D, false); if (b === 15) taiko(t, v * 0.3, D, false); }
-      if (a > 0.7 && (b & 1) === 0 && b !== 0 && b !== 8) shime(t, v * 0.08, D);
-      if (a > 0.7 && (b === 7 || b === 13)) ka(t, v * 0.12, D);
+      if (b === 0 || b === 8) taiko(t, v * 0.7, D, true, 1.25);
+      if (a > 0.45) { if (b === 3 || b === 11) taiko(t, v * 0.35, D, false, 1.25); if (b === 6 || b === 14) taiko(t, v * 0.45, D, false, 1.25); if (b === 15) taiko(t, v * 0.3, D, false, 1.25); }
+      if (a > 0.7 && (b & 1) === 0 && b !== 0 && b !== 8) shime(t, v * 0.08, D, 1.25);
+      if (a > 0.7 && (b === 7 || b === 13)) ka(t, v * 0.12, D, 1.25);
     }
     // the glide flute: a short phrase starts on a bar line and floats over the song
     if (LIVE.glide > 0.5 && b === 0 && (!LIVE.ph || t > LIVE.phAt)) {
@@ -569,7 +578,7 @@ const SFX = {
   // Version 40 moves: a light spring for the jump, a whip of air for the dash, a deep paw thump for the Paw Quake, quick taps on a wall and the snap of the sash
   jump: (t, D) => { sweepNoise(t, D, 500, 2400, 0.16, 0.16, 'bandpass', 1.2, 0.1); tone(t, D, 'sine', 330, 620, 0.12, 0.05, 0.05); },
   airdash: (t, D) => { sweepNoise(t, D, 4200, 600, 0.2, 0.3, 'bandpass', 1.1, 0.2); tone(t, D, 'triangle', 880, 1320, 0.08, 0.03); },
-  quake: (t, D) => { taiko(t, 1, D, true); tone(t, D, 'sine', 90, 34, 0.55, 0.7, 0.3); sweepNoise(t, D, 900, 80, 0.7, 0.5, 'lowpass', 1, 0.4); sweepNoise(t + 0.03, D, 3000, 600, 0.25, 0.12, 'bandpass', 2, 0.2); },
+  quake: (t, D) => { taikoSyn(t, 1, D, true); tone(t, D, 'sine', 90, 34, 0.55, 0.7, 0.3); sweepNoise(t, D, 900, 80, 0.7, 0.5, 'lowpass', 1, 0.4); sweepNoise(t + 0.03, D, 3000, 600, 0.25, 0.12, 'bandpass', 2, 0.2); },
   wallrun: (t, D) => { for (let i = 0; i < 5; i++) sweepNoise(t + i * 0.07, D, 1400, 700, 0.05, 0.08, 'lowpass', 1, 0.05); },
   sash: (t, D) => { sweepNoise(t, D, 900, 5200, 0.22, 0.22, 'bandpass', 2.2, 0.2); sweepNoise(t + 0.2, D, 2600, 900, 0.12, 0.14, 'bandpass', 3, 0.2); },
   step: (t, D, p) => { const f = [900, 1600, 600, 450][p] || 900; sweepNoise(t, D, f, f * 0.6, 0.06, 0.07, 'lowpass', 0.8, 0.02); },
@@ -624,7 +633,7 @@ const SFX = {
   drum3: (t, D) => { shime(t, 0.5, D); tone(t, D, 'sine', 330, 250, 0.2, 0.3); },
   save: (t, D) => { bell(t, hz('A5'), 0.12, D, 2.5); bell(t + 0.25, hz('D6'), 0.1, D, 3); },
   thunder: (t, D) => thunder(t, D),
-  slam: (t, D) => { taiko(t, 1, D, true); sweepNoise(t, D, 300, 60, 1.2, 0.6, 'lowpass', 1, 0.5); tone(t, D, 'sine', 70, 30, 0.8, 0.6); },
+  slam: (t, D) => { taikoSyn(t, 1, D, true); sweepNoise(t, D, 300, 60, 1.2, 0.6, 'lowpass', 1, 0.5); tone(t, D, 'sine', 70, 30, 0.8, 0.6); },
   roar: (t, D) => {
     const o = osc('sawtooth', 95, t), o2 = osc('sawtooth', 71, t), ws = AU.ctx.createWaveShaper(); ws.curve = AU.curve;
     const lp = filt('lowpass', 900, 3), g = AU.ctx.createGain(), lfo = osc('sine', 23, t), lg = gn(0.25);
@@ -656,12 +665,12 @@ const SFX = {
     o.connect(ws); o2.connect(ws); g3.connect(ws); ws.connect(lp); lp.connect(g); out(g, D, 0.55);
     [o, o2, o3, lfo].forEach(x => { x.start(t); x.stop(t + 2.4); });
     sweepNoise(t, D, 1400, 220, 2.1, 0.32, 'bandpass', 0.6, 0.45);
-    taiko(t, 0.8, D, true);
+    taikoSyn(t, 0.8, D, true);
   },
   shatter: (t, D) => {
     sweepNoise(t, D, 8000, 1500, 0.8, 0.5, 'highpass', 0.7, 0.5);
     for (let i = 0; i < 14; i++) metal(t + Math.random() * 0.5, D, 1800 + Math.random() * 3500, 0.05, 0.8);
-    taiko(t, 1, D, true); bell(t + 0.1, hz('D4'), 0.25, D, 5); bell(t + 0.1, hz('A4'), 0.15, D, 5);
+    taikoSyn(t, 1, D, true); bell(t + 0.1, hz('D4'), 0.25, D, 5); bell(t + 0.1, hz('A4'), 0.15, D, 5);
   },
   heartbeat: (t, D) => { tone(t, D, 'sine', 70, 45, 0.12, 0.3, 0); tone(t + 0.16, D, 'sine', 60, 40, 0.12, 0.22, 0); },
   open: (t, D) => { tone(t, D, 'triangle', 660, 990, 0.12, 0.12); sweepNoise(t, D, 2000, 4000, 0.15, 0.05, 'highpass'); },
@@ -700,7 +709,7 @@ function subBoom(t, D) {
   tone(t, D, 'sine', 60, 24, 3.4, 1, 0.2); tone(t, D, 'triangle', 120, 38, 0.7, 0.4, 0.3);
   // upper-bass punch so the hit is felt on small speakers that can't reach the sub
   tone(t, D, 'triangle', 190, 88, 0.9, 0.55, 0.3); tone(t, D, 'sine', 110, 70, 1.3, 0.6, 0.2); sweepNoise(t, D, 900, 180, 0.5, 0.4, 'lowpass', 1.2, 0.4);
-  sweepNoise(t, D, 1200, 45, 2.8, 0.75, 'lowpass', 0.8, 0.8); taiko(t, 1, D, true); taiko(t + 0.012, 0.9, D, true);
+  sweepNoise(t, D, 1200, 45, 2.8, 0.75, 'lowpass', 0.8, 0.8); taikoSyn(t, 1, D, true); taikoSyn(t + 0.012, 0.9, D, true);
 }
 /* the cold open's trailer score: rendered offline as a real mixed and mastered track, fetched while the
    splash shows and decoded the moment sound wakes. If it isn't ready, the live synth score plays instead. */
@@ -747,13 +756,15 @@ const REC = {
   // Chapter 13: the Archive of Bells, celesta and koto over strings in F yo
   ch13: { T: recTrack('score/z_ch13.mp3', 'ch13'), loop: [0.25, 91.678571], gain: 1.7, lazy: true },
   // Chapter 14: the Lighthouse Without a Light, harp rocking like a boat and a turning vibes figure, in Eb yo
-  ch14: { T: recTrack('score/z_ch14.mp3', 'ch14'), loop: [0.25, 101.30263], gain: 1.7, lazy: true }
+  ch14: { T: recTrack('score/z_ch14.mp3', 'ch14'), loop: [0.25, 101.30263], gain: 1.7, lazy: true },
+  ch15: { T: recTrack('score/z_ch15.mp3', 'ch15'), loop: [0.25, 80.25], gain: 1.7, lazy: true },
+  ch16: { T: recTrack('score/z_ch16.mp3', 'ch16'), loop: [0.25, 109.964286], gain: 1.7, lazy: true }
 };
 /* which recorded song each area plays, so the next one can be fetched and warmed up before the player arrives */
 function zoneSongOf(id) {
   const G = typeof window !== 'undefined' && window.__g, F = (G && G.S && G.S.flags) || {};
   return ({ village: F.ch6 && !F.ch7 ? 'winter' : F.ch5 && !F.fest0 ? 'festival' : F.ch3 && !F.ch3boss ? 'moonless' : 'village', inkvale: 'inkvale', echoes: 'inkvale', kseal: 'inkvale', mistwood: 'forest', rooftops: 'hero', peak: 'peak', pass: 'frost', cliffs: 'cliffs', summit: 'cliffs',
-    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', archive: 'ch13', bellstair: 'ch13', tomoshi: 'ch14', lamproom: 'ch14', kitecliffs: 'ch10', galepeak: 'ch10' })[id] || null;
+    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', archive: 'ch13', bellstair: 'ch13', tomoshi: 'ch14', lamproom: 'ch14', narushima: 'ch15', raijinden: 'ch15', harusono: 'ch16', ichiboku: 'ch16', kitecliffs: 'ch10', galepeak: 'ch10' })[id] || null;
 }
 function trackFetch(T) {
   if (T.state !== 'idle' || typeof fetch === 'undefined') return;
@@ -839,8 +850,8 @@ function coldOpenAudio() {
     [20.0, 0, 3, 1, 0.8], [20.4, -2, 2, 0, 0.7], [20.6, 2, 2, 0, 0.7], [20.8, 0, 2, 1, 0.9], [21.0, -1, -2, 0, 0.8], [21.15, 1, -2, 0, 0.8], [21.3, 0, -2, 1, 1]];
   // an accelerating roll that travels all the way around the listener
   for (let t = 15, gap = 0.32, i = 0; t < 17.45; t += gap, gap = Math.max(0.075, gap * 0.9), i++) hits.push([t, Math.cos(i * 0.8) * 3.5, Math.sin(i * 0.8) * 3.5, 0, 0.45 + (t - 15) * 0.2]);
-  for (const [t, x, z, big, v] of hits) taiko(A(t), v, place(t, x, 0, z), !!big);
-  for (let t = 21.0; t < 21.45; t += 0.075) shime(A(t), 0.2, place(t, 0, 0.5, -1.5));
+  for (const [t, x, z, big, v] of hits) taiko(A(t), v, place(t, x, 0, z), !!big, 1.25);
+  for (let t = 21.0; t < 21.45; t += 0.075) shime(A(t), 0.2, place(t, 0, 0.5, -1.5), 1.25);
   // thunder with the lightning
   thunder(A(6.0), place(6, 1, 3, -3)); thunder(A(18.0), place(18, -4, 3, -1)); thunder(A(18.6), place(18.6, 4, 3, -1));
   // brass

@@ -2,7 +2,7 @@
 Object.assign(SFX, {
   // a soft two-note bell for hints, whispers and 'ready' moments; p.rate lifts the pitch
   // Version 33: Elder Hoshimi calls across the plaza: two taps of her staff on the stones, then a warm rising 'hoo-oo' and a little bell
-  call: (t, D) => { taiko(t, 0.22, D, false); taiko(t + 0.16, 0.18, D, false); tone(t + 0.3, D, 'triangle', 392, 523, 0.32, 0.09, 0.2); tone(t + 0.62, D, 'triangle', 523, 494, 0.42, 0.08, 0.25); tone(t + 0.3, D, 'sine', 196, 262, 0.32, 0.05); bell(t + 0.75, hz('E6'), 0.05, D, 1.4); },
+  call: (t, D) => { taikoSyn(t, 0.22, D, false); taikoSyn(t + 0.16, 0.18, D, false); tone(t + 0.3, D, 'triangle', 392, 523, 0.32, 0.09, 0.2); tone(t + 0.62, D, 'triangle', 523, 494, 0.42, 0.08, 0.25); tone(t + 0.3, D, 'sine', 196, 262, 0.32, 0.05); bell(t + 0.75, hz('E6'), 0.05, D, 1.4); },
   chime: (t, D, p) => { const r = (p && p.rate) || 1; bell(t, hz('E6') * r, 0.07, D, 1.6); bell(t + 0.08, hz('B6') * r, 0.05, D, 1.8); },
   // a parry: claws meet the blow and it rings off them, a bright steel ring over a short hiss
   parry: (t, D) => { metal(t, D, 2350, 0.13, 0.9); metal(t + 0.004, D, 3520, 0.08, 0.7); metal(t + 0.01, D, 1175, 0.07, 0.5); sweepNoise(t, D, 9000, 3000, 0.09, 0.16, 'highpass', 0.8, 0.08); bell(t + 0.02, hz('E6'), 0.06, D, 1.1); bell(t + 0.05, hz('B6'), 0.04, D, 1.3); },
@@ -23,11 +23,11 @@ Object.assign(SFX, {
   shatterSmall: (t, D) => { sweepNoise(t, D, 7000, 2000, 0.4, 0.3, 'highpass', 0.7, 0.3); for (let i = 0; i < 6; i++) metal(t + Math.random() * 0.25, D, 2200 + Math.random() * 3000, 0.04, 0.5); },
   bigSwish: (t, D) => { sweepNoise(t, D, 180, 2600, 0.32, 0.5, 'bandpass', 0.8, 0.3); metal(t + 0.08, D, 1100, 0.07, 0.6); },
   swordDraw: (t, D) => { sweepNoise(t, D, 2000, 7000, 0.5, 0.18, 'highpass', 1, 0.3); metal(t + 0.1, D, 1760, 0.1, 1.4); metal(t + 0.1, D, 2640, 0.06, 1.2); },
-  stomp: (t, D) => { taiko(t, 0.5, D, true); tone(t, D, 'sine', 60, 35, 0.3, 0.3, 0.1); },
+  stomp: (t, D) => { taikoSyn(t, 0.5, D, true); tone(t, D, 'sine', 60, 35, 0.3, 0.3, 0.1); },
   // Chapter 2: the Storm Shogun
   windBell: (t, D) => { [['A4', 0.16, 5.5], ['E5', 0.1, 4.5], ['A5', 0.07, 4], ['C#6', 0.05, 3.5], ['E6', 0.04, 3]].forEach(([n, v, d]) => bell(t, hz(n), v, D, d)); bell(t + 1.6, hz('A4'), 0.09, D, 5); bell(t + 1.6, hz('E5'), 0.06, D, 4); },
   zap: (t, D) => { sweepNoise(t, D, 9000, 1500, 0.22, 0.42, 'highpass', 0.8, 0.3); tone(t, D, 'sawtooth', 1400, 120, 0.18, 0.12, 0.2); thunder(t + 0.05, D); },
-  shogunRoar: (t, D) => { tone(t, D, 'sawtooth', 92, 58, 1.8, 0.28, 0.5); tone(t, D, 'sawtooth', 139, 86, 1.6, 0.16, 0.5); sweepNoise(t, D, 700, 160, 1.9, 0.5, 'bandpass', 0.9, 0.7); sweepNoise(t + 0.3, D, 3000, 400, 1.4, 0.18, 'lowpass', 0.8, 0.6); taiko(t, 1, D, true); thunder(t + 0.4, D); },
+  shogunRoar: (t, D) => { tone(t, D, 'sawtooth', 92, 58, 1.8, 0.28, 0.5); tone(t, D, 'sawtooth', 139, 86, 1.6, 0.16, 0.5); sweepNoise(t, D, 700, 160, 1.9, 0.5, 'bandpass', 0.9, 0.7); sweepNoise(t + 0.3, D, 3000, 400, 1.4, 0.18, 'lowpass', 0.8, 0.6); taikoSyn(t, 1, D, true); thunder(t + 0.4, D); },
   bolt: (t, D) => { sweepNoise(t, D, 1800, 500, 0.5, 0.25, 'bandpass', 1.4, 0.4); tone(t, D, 'square', 80, 160, 0.5, 0.04, 0.2); },
   // Chapter 3: the Moonless Night
   threadSnap: (t, D) => { tone(t, D, 'triangle', 1900, 820, 0.09, 0.14, 0.3); sweepNoise(t, D, 6000, 2500, 0.12, 0.16, 'highpass', 1, 0.2); bell(t + 0.02, hz('B6'), 0.05, D, 0.9); },
@@ -65,7 +65,7 @@ Object.assign(SFX, {
     sweepNoise(t + 0.16, D, 400 * r, 5200 * r, 0.26, 0.14 * v, 'bandpass', 0.9, 0.35); tone(t + 0.3, D, 'sine', 140 * r, 330 * r, 0.16, 0.12 * v, 0.2);
     bell(t + 0.38, hz('A5') * r, 0.05 * v, D, 1.6); bell(t + 0.44, hz('E6') * r, 0.035 * v, D, 1.8); },
   // a firework: a deep thump, a bright bloom, then a long sparkling crackle that drifts down
-  firework: (t, D, p) => { const r = _pr(p), v = _pv(p); taiko(t, 0.4 * v, D, true); sweepNoise(t, D, 1400 * r, 120, 0.5, 0.2 * v, 'lowpass', 0.8, 0.6);
+  firework: (t, D, p) => { const r = _pr(p), v = _pv(p); taikoSyn(t, 0.4 * v, D, true); sweepNoise(t, D, 1400 * r, 120, 0.5, 0.2 * v, 'lowpass', 0.8, 0.6);
     sweepNoise(t + 0.03, D, 7000, 2500, 0.9, 0.05 * v, 'highpass', 0.7, 0.7);
     for (let i = 0; i < 14; i++) { const s = t + 0.15 + Math.random() * 1.3; sweepNoise(s, D, 4000 + Math.random() * 5000, 2200, 0.012 + Math.random() * 0.02, (0.03 + Math.random() * 0.04) * v, 'highpass', 1, 0.5); } },
   // a rocket climbing: a rising whistle over a hiss
@@ -123,7 +123,7 @@ Object.assign(SFX, {
   icicle: (t, D) => { for (let i = 0; i < 7; i++) metal(t + Math.random() * 0.12, D, 2600 + Math.random() * 3400, 0.05, 0.7); sweepNoise(t, D, 9000, 3000, 0.35, 0.18, 'highpass', 0.7, 0.3); bell(t, hz('F#6'), 0.05, D, 1.2); },
   iceCrack: (t, D) => { sweepNoise(t, D, 4000, 600, 0.25, 0.3, 'bandpass', 1.6, 0.15); metal(t, D, 1400, 0.06, 0.4); tone(t, D, 'square', 220, 90, 0.08, 0.04, 0.1); },
   snowPuff: (t, D) => { sweepNoise(t, D, 1800, 600, 0.35, 0.12, 'lowpass', 0.8, 0.2); },
-  avalanche: (t, D) => { sweepNoise(t, D, 260, 90, 4.0, 0.5, 'lowpass', 0.7, 1.4); tone(t, D, 'sine', 48, 32, 4, 0.3, 1.2); for (let i = 0; i < 10; i++) taiko(t + i * 0.33 + Math.random() * 0.1, 0.25, D, false); sweepNoise(t + 0.5, D, 1600, 400, 3, 0.12, 'bandpass', 0.6, 1); },
+  avalanche: (t, D) => { sweepNoise(t, D, 260, 90, 4.0, 0.5, 'lowpass', 0.7, 1.4); tone(t, D, 'sine', 48, 32, 4, 0.3, 1.2); for (let i = 0; i < 10; i++) taikoSyn(t + i * 0.33 + Math.random() * 0.1, 0.25, D, false); sweepNoise(t + 0.5, D, 1600, 400, 3, 0.12, 'bandpass', 0.6, 1); },
   sledHiss: (t, D, p) => { const v = _pv(p); sweepNoise(t, D, 5200, 3800, 0.5, 0.06 * v, 'bandpass', 1.1, 0.2); },
   sledJump: (t, D) => { sweepNoise(t, D, 800, 4200, 0.25, 0.16, 'bandpass', 1, 0.2); tone(t, D, 'triangle', 420, 900, 0.18, 0.05, 0.1); },
   sledLand: (t, D) => { sweepNoise(t, D, 2000, 500, 0.3, 0.3, 'lowpass', 0.8, 0.2); tone(t, D, 'sine', 90, 45, 0.25, 0.25, 0.1); },
@@ -139,7 +139,7 @@ Object.assign(SFX, {
   snarl: (t, D, p) => { const r = _pr(p), v = _pv(p); tone(t, D, 'sawtooth', 110 * r, 80 * r, 0.6, 0.12 * v, 0.2); sweepNoise(t, D, 900 * r, 300 * r, 0.6, 0.22 * v, 'bandpass', 1.6, 0.3); for (let i = 0; i < 8; i++) sweepNoise(t + i * 0.07, D, 700 * r, 500 * r, 0.05, 0.06 * v, 'bandpass', 3, 0.1); },
   frostBreath: (t, D) => { sweepNoise(t, D, 7000, 1500, 1.4, 0.26, 'highpass', 0.6, 0.6); sweepNoise(t, D, 1200, 400, 1.2, 0.18, 'lowpass', 0.8, 0.5); for (let i = 0; i < 6; i++) metal(t + 0.2 + i * 0.16, D, 3000 + Math.random() * 2000, 0.025, 0.6); },
   // the Winter Bell itself: a huge temple bell with a long shimmer
-  bigBell: (t, D) => { [['B2', 0.3, 8], ['F#3', 0.18, 7], ['B3', 0.14, 6.5], ['D4', 0.08, 5.5], ['F#4', 0.06, 5], ['B4', 0.05, 4.5]].forEach(([n, v, d]) => bell(t, hz(n), v, D, d)); taiko(t, 0.6, D, true); metal(t, D, 247, 0.1, 4); }
+  bigBell: (t, D) => { [['B2', 0.3, 8], ['F#3', 0.18, 7], ['B3', 0.14, 6.5], ['D4', 0.08, 5.5], ['F#4', 0.06, 5], ['B4', 0.05, 4.5]].forEach(([n, v, d]) => bell(t, hz(n), v, D, d)); taikoSyn(t, 0.6, D, true); metal(t, D, 247, 0.1, 4); }
 });
 
 /* ---------- V40: sound all around ----------
@@ -323,4 +323,149 @@ Object.assign(SFX, {
     else if (k === 'samurai') { metal(t, D, 1400, 0.05 * v, 0.4); metal(t + 0.08, D, 1900, 0.035 * v, 0.35); tone(t + 0.02, D, 'sawtooth', 120, 95, 0.3, 0.035 * v, 0.1); }
     else if (k === 'straw') { for (let i = 0; i < 5; i++) sweepNoise(t + i * 0.035, D, 4200, 2600, 0.05, 0.04 * v, 'highpass', 0.8, 0.05); }
     else { sweepNoise(t, D, 600, 1500, 0.2, 0.07 * v, 'bandpass', 1.4, 0.2); } }
+});
+/* Version 47.5 (Chapters 15 and 16). All soft and in tune: the drum notes sit on the D yo notes of Narushima's song, the garden
+   sounds on the F yo notes of Harusono's. No slides on any tuned note; only the drum skins drop in pitch the way a real drum does. */
+Object.assign(SFX, {
+  // a tuned island drum: a short taiko thump with a clean note on top, f in Hz
+  drumHit: (t, D, p) => { const v = _pv(p), f = (p && p.f) || 293.66; taiko(t, 0.55 * v, D, false); tone(t, D, 'sine', f / 2, f / 2, 0.42, 0.22 * v, 0.2); tone(t, D, 'triangle', f, f, 0.16, 0.06 * v, 0.2); },
+  // the great drum: two big taiko hits close together, with a felt low body
+  drumBig: (t, D, p) => { const v = _pv(p); taiko(t, 0.9 * v, D, true); taiko(t + 0.01, 0.6 * v, D, true); tone(t, D, 'sine', 73.42, 73.42, 1.1, 0.3 * v, 0.3); sweepNoise(t, D, 700, 160, 0.6, 0.16 * v, 'lowpass', 0.9, 0.4); },
+  // a drum wakes: three quick taiko, then a soft rising koto arpeggio in D yo (D E G A D)
+  drumWake: (t, D, p) => { const v = _pv(p); [0, 0.12, 0.24].forEach((d, i) => taiko(t + d, (0.5 + i * 0.15) * v, D, i === 2)); [293.66, 329.63, 392.0, 440.0, 587.33].forEach((f, i) => koto(t + 0.34 + i * 0.09, f, 0.09 * v, D, 1.6)); bell(t + 0.8, 587.33, 0.05 * v, D, 2.2); },
+  // Thunder Drum: a deep drum strike, a ground rumble and a bright bell on top (D and A, a clean fifth)
+  thunderFin: (t, D, p) => { const v = _pv(p); taiko(t, 1 * v, D, true); taiko(t + 0.015, 0.8 * v, D, true); tone(t, D, 'sine', 73.42, 73.42, 1.3, 0.4 * v, 0.3); sweepNoise(t, D, 1200, 90, 0.9, 0.3 * v, 'lowpass', 0.8, 0.5); bell(t + 0.02, 587.33, 0.08 * v, D, 1.8); bell(t + 0.05, 880.0, 0.05 * v, D, 1.6); },
+  // Petal Storm: a soft airy whoosh and a quick falling-then-rising koto run in F yo
+  petalFin: (t, D, p) => { const v = _pv(p); sweepNoise(t, D, 900, 3200, 0.5, 0.14 * v, 'bandpass', 0.7, 0.4); [698.46, 587.33, 523.25, 698.46, 932.33].forEach((f, i) => koto(t + i * 0.07, f, 0.08 * v, D, 1.2)); bell(t + 0.4, 1046.5, 0.04 * v, D, 2); },
+  // a cherry flowers: a warm swell of soft bells on an F yo chord (F A# C), no pitch movement
+  bloom: (t, D, p) => { const v = _pv(p); sweepNoise(t, D, 500, 2400, 1.0, 0.08 * v, 'bandpass', 0.6, 0.6); [349.23, 466.16, 523.25, 698.46].forEach((f, i) => bell(t + 0.05 + i * 0.11, f, 0.06 * v, D, 2.6)); tone(t, D, 'sine', 174.61, 174.61, 1.6, 0.08 * v, 0.5); },
+  // a grey shock ring rolling out across the floor: a low soft whoosh
+  shockRing: (t, D, p) => { const v = _pv(p); sweepNoise(t, D, 260, 700, 0.5, 0.18 * v, 'bandpass', 0.8, 0.3); tone(t, D, 'sine', 98, 98, 0.4, 0.12 * v, 0.2); },
+  // a whirl of dry leaves
+  leafWhirl: (t, D, p) => { const v = _pv(p); sweepNoise(t, D, 600, 2200, 0.9, 0.12 * v, 'bandpass', 0.9, 0.4); for (let i = 0; i < 6; i++) sweepNoise(t + 0.08 + i * 0.09, D, 3800, 2200, 0.05, 0.03 * v, 'highpass', 0.8, 0.1); }
+});
+/* Version 47.6 test: real recorded taiko for Narushima's drums and the Thunder Drum (FluidR3 GM SoundFont by Frank Wen,
+   CC BY 3.0): a deep boom (pitched down a little, with a light room), a centre hit and a rim "ka", trimmed into one small
+   file. Until it has loaded, the made drum plays instead, so a hit is never silent. */
+const TK = { url: 'score/taiko.mp3', bytes: null, buf: null, state: 'idle', at: [0.15, 2.55, 4.05], len: [2.2, 1.3, 0.16], on: null, gain: 1.55, boost: 1.7, harm: 0.9, subF: 180, subCut: -14, phBoost: 1.6, phone: (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })(), mBig: 1, mHit: 0.77, mShime: 0.49, mKa: 0.32 }; // m*: match the made drums' loudness (Version 47.6c) // Version 47.6b: Sean asked for the drums a little louder
+function tkLoad() {
+  if (TK.state === 'idle' && typeof fetch !== 'undefined') {
+    TK.state = 'fetching';
+    fetch(TK.url).then(r => { if (!r.ok) throw new Error('taiko ' + r.status); return r.arrayBuffer(); })
+      .then(b => { TK.bytes = b; TK.state = 'fetched'; tkLoad(); }).catch(() => { TK.state = 'failed'; });
+  }
+  if (TK.state === 'fetched' && AU.ctx) {
+    TK.state = 'decoding';
+    const ok = b => { if (TK.state !== 'decoding') return; TK.buf = b; TK.bytes = null; TK.on = tkOnsets(b); TK.state = 'ready'; };
+    const bad = () => { if (TK.state === 'decoding') TK.state = 'failed'; };
+    try { const r = AU.ctx.decodeAudioData(TK.bytes, ok, bad); if (r && r.then) r.then(ok, bad); } catch (e) { bad(); }
+  }
+}
+// decoders can add a few milliseconds of silence at the start, so find where each hit really begins
+function tkOnsets(b) {
+  const d = b.getChannelData(0), sr = b.sampleRate;
+  return TK.at.map(a => {
+    const i0 = Math.max(0, Math.floor((a - 0.1) * sr)), i1 = Math.min(d.length, Math.floor((a + 0.15) * sr));
+    for (let i = i0; i < i1; i++) if (Math.abs(d[i]) > 0.02) return Math.max(0, i / sr - 0.002);
+    return a;
+  });
+}
+// k: 0 boom, 1 centre hit, 2 rim "ka"; rate: a bigger (below 1) or smaller drum; v: loudness
+// o: { lift: louder than the made drum (default TK.gain), cut: stop ringing after this many seconds (a short shime) }
+function tkPlay(t, D, k, v, rate, send, o) {
+  if (TK.state !== 'ready') { tkLoad(); return false; }
+  const c = AU.ctx, s = c.createBufferSource(), g = c.createGain();
+  s.buffer = TK.buf; s.playbackRate.value = rate || 1; const lift = (o && o.lift != null ? o.lift : TK.gain) * (TK.boost || 1) * (TK.phone ? (o && o.lift != null ? 1.25 : TK.phBoost) : 1); g.gain.setValueAtTime(v * lift, t); // Version 47.6e: Sean asked for the taiko louder again (+3 dB everywhere)
+  if (o && o.cut) g.gain.setTargetAtTime(0, t + o.cut, o.cut * 0.35);
+  // a little lift where phone speakers can play the drum's body (they can't reach its lowest boom) and on the stick's crack
+  const body = filt('peaking', 210, 1); body.gain.value = 2; const crack = filt('peaking', 2200, 0.9); crack.gain.value = 6; const pres = filt('peaking', 950, 1.1); pres.gain.value = 4; // phone speakers: more skin and slap, a little less sub that they can't play
+  // Version 47.6e: on a phone the deep boom only pushes the mix down (its speaker can't play it), so trim it there and let the skin and crack through
+  const sub = filt('lowshelf', TK.subF, 0.7); sub.gain.value = TK.phone ? TK.subCut : 0;
+  s.connect(sub); sub.connect(body); body.connect(pres); pres.connect(crack); crack.connect(g); out(g, D, send == null ? 0.25 : send);
+  // Version 47.6e: phone speakers can't play the drum's low boom, so its overtones are rebuilt above it (the ear hears the boom from them)
+  if (!TK.curve) { const n = 1024, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(3.2 * x) / Math.tanh(3.2); } TK.curve = cv; }
+  const lo = filt('lowpass', 220, 0.7), sh = c.createWaveShaper(), hi = filt('highpass', 380, 0.7), hg = c.createGain();
+  sh.curve = TK.curve; sh.oversample = '2x'; hg.gain.value = TK.harm; s.connect(lo); lo.connect(sh); sh.connect(hi); hi.connect(hg); hg.connect(g);
+  if (!(o && o.lift != null) && k !== 2) tkDuck(t, k === 0 ? 0.55 : 0.72, k === 0 ? 0.5 : 0.28);
+  s.start(t, TK.on[k], TK.len[k]);
+  return true;
+}
+// each island drum keeps its own size: the note it plays only nudges the pitch (a third of the way), so it still sounds like a drum
+// Version 47.6e: the music dips for a moment under a struck taiko, so the drum stands out (own gain stage, after the music's own sting duck)
+function tkDuck(t, depth, hold) {
+  try {
+    if (!AU.musicDuck || AU.musicDuck.context !== AU.ctx) return;
+    if (!AU.tkDuck || AU.tkDuck.context !== AU.ctx) { const g = AU.ctx.createGain(); g.gain.value = 1; AU.musicDuck.connect(g); g.connect(AU.master); AU.musicDuck.disconnect(AU.master); AU.tkDuck = g; }
+    const d = AU.tkDuck.gain, now = Math.max(t, AU.ctx.currentTime);
+    d.cancelScheduledValues(now); d.setValueAtTime(Math.min(d.value, 1), now); d.linearRampToValueAtTime(depth, now + 0.015); d.setTargetAtTime(1, now + hold, 0.18);
+  } catch (e) {}
+}
+const tkRate = f => Math.max(0.7, Math.min(1.35, Math.pow((f || 392) / 392, 1 / 3)));
+const TK_SYN = { drumHit: SFX.drumHit, drumBig: SFX.drumBig, drumWake: SFX.drumWake, thunderFin: SFX.thunderFin };
+Object.assign(SFX, {
+  drumHit: (t, D, p) => {
+    const v = _pv(p), f = (p && p.f) || 293.66;
+    if (f < 200) { // a miss or a muffled drum: a dry rim "ka" and a dull small thump
+      if (tkPlay(t, D, 2, 0.75 * v, 0.95, 0.12)) { tkPlay(t, D, 1, 0.35 * v, 0.8, 0.15); return; }
+    } else if (tkPlay(t, D, 1, 0.72 * v, tkRate(f), 0.25)) return;
+    TK_SYN.drumHit(t, D, p);
+  },
+  drumBig: (t, D, p) => {
+    const v = _pv(p);
+    if (tkPlay(t, D, 0, 0.95 * v, 1, 0.45)) { tkPlay(t + 0.004, D, 1, 0.3 * v, 0.85, 0.2); return; }
+    TK_SYN.drumBig(t, D, p);
+  },
+  drumWake: (t, D, p) => {
+    const v = _pv(p);
+    if (TK.state === 'ready') {
+      [0, 0.12, 0.24].forEach((d, i) => tkPlay(t + d, D, i === 2 ? 0 : 1, (0.5 + i * 0.15) * v, i === 2 ? 1 : 1.08 - i * 0.04, 0.25));
+      [293.66, 329.63, 392.0, 440.0, 587.33].forEach((f, i) => koto(t + 0.34 + i * 0.09, f, 0.09 * v, D, 1.6)); bell(t + 0.8, 587.33, 0.05 * v, D, 2.2);
+      return;
+    }
+    TK_SYN.drumWake(t, D, p);
+  },
+  thunderFin: (t, D, p) => {
+    const v = _pv(p);
+    if (tkPlay(t, D, 0, 1 * v, 1, 0.5)) {
+      tkPlay(t + 0.03, D, 0, 0.55 * v, 0.9, 0.4); tkPlay(t, D, 1, 0.35 * v, 0.95, 0.2);
+      sweepNoise(t, D, 1200, 90, 0.9, 0.2 * v, 'lowpass', 0.8, 0.5); bell(t + 0.02, 587.33, 0.08 * v, D, 1.8); bell(t + 0.05, 880.0, 0.05 * v, D, 1.6);
+      return;
+    }
+    TK_SYN.thunderFin(t, D, p);
+  }
+});
+/* Version 47.6g: Popo-Jijo's own bark, recorded by Sean. One real bark for each press of Bark, and three barks in a row
+   for a big moment. Until the file has loaded, the made bark plays instead, so a bark is never silent. */
+const BK = { url: 'score/bark.mp3', bytes: null, buf: null, state: 'idle', at: [0.1, 0.92], len: [0.44, 1.84], on: null, gain: 0.9 };
+function bkLoad() {
+  if (BK.state === 'idle' && typeof fetch !== 'undefined') {
+    BK.state = 'fetching';
+    fetch(BK.url).then(r => { if (!r.ok) throw new Error('bark ' + r.status); return r.arrayBuffer(); })
+      .then(b => { BK.bytes = b; BK.state = 'fetched'; bkLoad(); }).catch(() => { BK.state = 'failed'; });
+  }
+  if (BK.state === 'fetched' && AU.ctx) {
+    BK.state = 'decoding';
+    const ok = b => { if (BK.state !== 'decoding') return; BK.buf = b; BK.bytes = null; const d = b.getChannelData(0), sr = b.sampleRate;
+      BK.on = BK.at.map(a => { const i0 = Math.max(0, Math.floor((a - 0.08) * sr)), i1 = Math.min(d.length, Math.floor((a + 0.2) * sr)); for (let i = i0; i < i1; i++) if (Math.abs(d[i]) > 0.02) return Math.max(0, i / sr - 0.004); return a; });
+      BK.state = 'ready'; };
+    const bad = () => { if (BK.state === 'decoding') BK.state = 'failed'; };
+    try { const r = AU.ctx.decodeAudioData(BK.bytes, ok, bad); if (r && r.then) r.then(ok, bad); } catch (e) { bad(); }
+  }
+}
+// k: 0 one bark, 1 three barks; a phone speaker can't play the lowest part, so there the bark keeps its bright middle instead
+function bkPlay(t, D, k, v, rate, send) {
+  if (BK.state !== 'ready') { bkLoad(); return false; }
+  const c = AU.ctx, s = c.createBufferSource(), g = c.createGain();
+  s.buffer = BK.buf; s.playbackRate.value = rate || 1; g.gain.value = v * BK.gain * (TK.phone ? 1.25 : 1);
+  const hp = filt('highpass', TK.phone ? 220 : 90, 0.7), pres = filt('peaking', 1800, 1); pres.gain.value = TK.phone ? 4 : 2;
+  s.connect(hp); hp.connect(pres); pres.connect(g); out(g, D, send == null ? 0.16 : send);
+  tkDuck(t, 0.72, k ? 1.7 : 0.3); // the music steps back a little so the bark is heard
+  s.start(t, BK.on[k], BK.len[k] + 0.02);
+  return true;
+}
+const BK_SYN = SFX.bark;
+Object.assign(SFX, {
+  // each press sounds a little different (a touch higher or lower, louder or softer), so repeats never sound copied
+  bark: (t, D, p) => { const r = _pr(p) * (0.97 + Math.random() * 0.06), v = _pv(p) * (0.88 + Math.random() * 0.12); if (bkPlay(t, D, 0, v, r)) return; BK_SYN(t, D, p); },
+  barkBig: (t, D, p) => { const v = _pv(p); if (bkPlay(t, D, 1, v, _pr(p))) return; BK_SYN(t, D, p); BK_SYN(t + 0.62, D, { rate: 1.04 }); BK_SYN(t + 1.36, D, p); }
 });

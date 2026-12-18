@@ -153,6 +153,8 @@ export function makeVillager(kind) {
     ume: { owl: true },
     kazane: { fur: '#d9773a', fur2: '#f4eee4', robe: '#f2ead8', robe2: '#b8322a', ear: 'point', h: 1.05, foxTail: true, shrineBell: true },
     tsuru: { crane: true },
+    tsubaki: { crane: true, hat: '#d8c08a', scarf: '#5a8a4a' },
+    hibiki: { fur: '#8a6a4e', fur2: '#e8d8bc', robe: '#2a3a5a', robe2: '#b8322a', ear: 'round', h: 0.95, wide: 1.25, headband: '#f4f0e6', tanuki: true, bachi: true },
     nagi: { fur: '#8a5a3a', fur2: '#e6c8a0', robe: '#3e6a86', robe2: '#2a4a62', ear: 'round', h: 0.92, hat: '#c8a870', otterTail: true, pole: true },
     kiri: { fur: '#9a8268', fur2: '#e8dcc8', robe: '#8a4a6a', robe2: '#5e3048', ear: 'round', h: 0.88, wide: 1.18, apron: true, tanuki: true },
     tobi: { fur: '#a8865e', fur2: '#f2e8da', robe: '#3e6a5a', robe2: '#2a4a3e', ear: 'round', h: 0.84, headband: '#d8a83a', squirrel: true },
@@ -183,6 +185,8 @@ export function makeVillager(kind) {
       part(G.cyl(8), bk, 0, 1.42, 0.14, 0.05, 0.7, 0.05, 0.25), part(S8, wh, 0, 1.78, 0.24, 0.1, 0.1, 0.12), part(S8, mat('#d0262a'), 0, 1.86, 0.22, 0.06, 0.03, 0.06),
       part(G.cone(6), mat('#8a8a6a'), 0, 1.76, 0.42, 0.025, 0.28, 0.025, Math.PI / 2), part(S8, mat('#120d0d'), -0.06, 1.8, 0.31, 0.02), part(S8, mat('#120d0d'), 0.06, 1.8, 0.31, 0.02));
     for (const s of [-1, 1]) body.add(part(S8, mat('#e9e6e0'), s * 0.26, 1.08, -0.08, 0.06, 0.2, 0.38, 0.1, 0, s * 0.2));
+    if (P.hat) add(body, part(G.cone(16), mat(P.hat), 0, 2.0, 0.24, 0.3, 0.16, 0.3), part(G.torus(0.1, 20), mat('#8a6a3a'), 0, 1.93, 0.24, 0.17, 0.17, 0.3, Math.PI / 2));
+    if (P.scarf) add(body, part(G.torus(0.3, 20), mat(P.scarf), 0, 1.28, 0.08, 0.13, 0.13, 0.2, Math.PI / 2 - 0.4), part(G.box(), mat(P.scarf), 0.06, 1.1, 0.16, 0.08, 0.26, 0.03, 0.2));
     root.add(blobShadow(0.45)); root.userData = { body, head: null, h: 2 }; return root;
   }
   const w = P.wide || 1, h = P.h;
@@ -200,6 +204,7 @@ export function makeVillager(kind) {
   }
   if (P.beard) add(head, part(G.cone(8), mat('#f2efe8'), 0, -0.25, 0.16, 0.13, 0.32, 0.1, Math.PI), part(S8, mat('#f2efe8'), -0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, 0.2), part(S8, mat('#f2efe8'), 0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, -0.2));
   if (P.headband) head.add(part(G.torus(0.12, 24), mat(P.headband), 0, 0.1, 0, 0.29 * w, 0.29 * w, 0.4, Math.PI / 2 - 0.15));
+  if (P.bachi) for (const s of [-1, 1]) body.add(part(G.cyl(6), mat('#c8a070'), s * 0.4 * w, 0.62 * h, 0.2, 0.025, 0.5, 0.025, 0.9, 0, -s * 0.5));
   if (P.apron) body.add(part(G.box(), mat('#ffffff'), 0, 0.35 * h, 0.27, 0.42, 0.45 * h, 0.03, -0.18));
   if (P.helm) add(head, part(S, mat('#2c3e52'), 0, 0.1, -0.02, 0.32, 0.22, 0.31), part(G.box(), mat('#c9a13a'), 0, 0.27, 0.12, 0.05, 0.16, 0.05, -0.4));
   if (P.staff) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.4, 0.6 * h, 0.12, 0.03, 1.4 * h, 0.03), part(S8, mat('#7fd0c8', { emissive: '#225e58' }), 0.4, 1.32 * h, 0.12, 0.07));
@@ -1644,4 +1649,155 @@ export function makeWhiteMoth() {
   root.add(part(G.sph(8), mat('#f4ecdc'), 0, 0, 0, 0.05, 0.05, 0.14));
   for (const sx of [-1, 1]) { const pv = new THREE.Group(); root.add(pv); pv.add(part(G.disc(), w, sx * 0.13, 0, 0.02, 0.14, 0.11, 1, -Math.PI / 2, 0, 0)); pv.userData.sx = sx; wings.push(pv); }
   const h = halo('#fff0c8', 0.9, 0.6); root.add(h); root.userData = { wings, halo: h }; return root;
+}
+
+
+/* ================= Chapters 15 and 16 (Version 47.5 test) ================= */
+// a taiko drum on a red-lacquered stand, its heads facing along x. s: size. userData: heads, glow (the heads' gold light), halo, body
+export function makeTaikoDrum(s, col) {
+  s = s || 1; const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.05 * s;
+  const red = mat('#8a2a22'), red2 = mat('#6a1e18'), wood = mat(col || '#7a4a2a', { roughness: 0.55 }), brass = mat('#c8a050', { metalness: 0.6, roughness: 0.35 });
+  const headM = own('#efe2c4', { roughness: 0.8, emissive: '#ffb050', emissiveIntensity: 0 });
+  // the stand: two splayed legs each side and a cross bar
+  for (const sz of [-1, 1]) { root.add(part(G.box(), red, 0, 0.42 * s, sz * 0.5 * s, 0.14 * s, 0.84 * s, 0.12 * s, sz * 0.25, 0, 0)); root.add(part(G.box(), red2, 0, 0.08 * s, sz * 0.62 * s, 0.9 * s, 0.1 * s, 0.14 * s)); }
+  root.add(part(G.box(), red2, 0, 0.62 * s, 0, 0.1 * s, 0.1 * s, 1.0 * s));
+  // the barrel: three slices so it bulges in the middle, lacquered wood with brass rings of tacks at each head
+  const bar = new THREE.CylinderGeometry(0.66, 0.6, 0.5, 24); bar.rotateZ(Math.PI / 2);
+  const bar2 = new THREE.CylinderGeometry(0.6, 0.66, 0.5, 24); bar2.rotateZ(Math.PI / 2);
+  const m1 = new THREE.Mesh(bar, wood); m1.scale.setScalar(s); m1.position.x = 0.25 * s; body.add(m1); const m2 = new THREE.Mesh(bar2, wood); m2.scale.setScalar(s); m2.position.x = -0.25 * s; body.add(m2);
+  m1.castShadow = m2.castShadow = true;
+  const heads = [];
+  for (const sx of [-1, 1]) {
+    const h = part(G.cyl(28), headM, sx * 0.5 * s, 0, 0, 0.6 * s, 0.03 * s, 0.6 * s, 0, 0, Math.PI / 2); body.add(h); heads.push(h);
+    body.add(part(G.torus(0.05, 28), brass, sx * 0.49 * s, 0, 0, 0.61 * s, 0.61 * s, 0.61 * s, 0, Math.PI / 2, 0));
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; body.add(part(G.sph(6), brass, sx * 0.44 * s, Math.sin(a) * 0.63 * s, Math.cos(a) * 0.63 * s, 0.035 * s)); }
+    // a tomoe crest painted on each head
+    const cr = part(G.disc(), mat('#a8322a'), sx * 0.52 * s, 0, 0, 0.18 * s, 0.18 * s, 1, 0, sx * Math.PI / 2, 0); body.add(cr);
+  }
+  // two carrying rings on top
+  for (const sx of [-1, 1]) body.add(part(G.torus(0.04, 16), brass, sx * 0.15 * s, 0.68 * s, 0, 0.12 * s, 0.12 * s, 0.12 * s));
+  const glow = halo('#ffd080', 3.4 * s, 0); glow.position.y = 1.05 * s; root.add(glow);
+  root.add(blobShadow(0.9 * s));
+  root.userData = { body, heads, headM, glow, s, setGlow(k) { headM.emissiveIntensity = k * 1.4; glow.material.opacity = k * 0.7; } }; return root;
+}
+// the grey wrapping Nanashi winds round a sleeping drum: loose grey cloth and thread. userData.strips fall away when Popo barks
+export function makeGreyWrap(s) {
+  s = s || 1; const root = new THREE.Group(), cm = own('#9a98a4', { roughness: 0.95, transparent: true, opacity: 0.96, side: THREE.DoubleSide }), strips = [];
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.12, 20, 1, true), cm); c.rotation.z = Math.PI / 2; c.scale.setScalar(s); root.add(c); strips.push(c);
+  for (let i = 0; i < 5; i++) { const t = part(G.torus(0.05, 24), cm, (-0.44 + i * 0.22) * s, 0, 0, 0.74 * s, 0.74 * s, 0.74 * s, 0.4 * (i % 2 ? 1 : -1), Math.PI / 2, 0); root.add(t); strips.push(t); }
+  for (const sx of [-1, 1]) { const d = part(G.disc(), cm, sx * 0.57 * s, 0, 0, 0.7 * s, 0.7 * s, 1, 0, sx * Math.PI / 2, 0); root.add(d); strips.push(d); }
+  for (let i = 0; i < 4; i++) { const t = part(G.box(), cm, (-0.3 + i * 0.2) * s, -0.75 * s, 0.2 * (i % 2 ? 1 : -1) * s, 0.12 * s, 0.5 * s, 0.01, 0.2, 0, 0.3 * (i - 1.5)); root.add(t); strips.push(t); }
+  root.userData = { strips, cm }; return root;
+}
+// the Odaiko: the island's great drum, as tall as a house, on a heavy black frame, its head facing -z
+export function makeOdaiko() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 2.9;
+  const blk = mat('#2a1e1a'), wood = mat('#6a3a22', { roughness: 0.5 }), brass = mat('#c8a050', { metalness: 0.6, roughness: 0.35 });
+  const headM = own('#efe0c0', { roughness: 0.8, emissive: '#ffb050', emissiveIntensity: 0 });
+  const bar = new THREE.CylinderGeometry(2.1, 2.0, 2.6, 36); bar.rotateX(Math.PI / 2); const m = new THREE.Mesh(bar, wood); m.castShadow = true; body.add(m);
+  const heads = [];
+  for (const sz of [-1, 1]) { const h = part(G.cyl(40), headM, 0, 0, sz * 1.32, 2.0, 0.05, 2.0, Math.PI / 2, 0, 0); body.add(h); heads.push(h);
+    body.add(part(G.torus(0.09, 40), brass, 0, 0, sz * 1.3, 2.02, 2.02, 2.02));
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; body.add(part(G.sph(6), brass, Math.sin(a) * 2.05, Math.cos(a) * 2.05, sz * 1.18, 0.08)); } }
+  // the crest: three gold tomoe in a ring on the front head
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; body.add(part(G.sph(10), mat('#d8a840', { metalness: 0.5, roughness: 0.4 }), Math.sin(a) * 0.5, Math.cos(a) * 0.5, -1.36, 0.3, 0.3, 0.04)); }
+  // the frame: two black pillars, a beam, and a curved roof with shimenawa rope and paper streamers
+  for (const sx of [-1, 1]) { root.add(part(G.box(), blk, sx * 2.6, 2.6, 0, 0.4, 5.2, 0.5)); root.add(part(G.box(), blk, sx * 2.6, 0.15, 0, 0.9, 0.3, 1.6)); }
+  root.add(part(G.box(), blk, 0, 5.3, 0, 6.2, 0.4, 0.6), part(G.box(), mat('#3a2a22'), 0, 5.7, 0, 7.0, 0.2, 1.4));
+  root.add(part(G.torus(0.14, 30), mat('#d8c890'), 0, 5.0, -0.38, 2.6, 0.5, 1, 0, 0, 0));
+  for (let i = 0; i < 5; i++) root.add(part(G.box(), mat('#f4f0e6'), -1.6 + i * 0.8, 4.5, -0.42, 0.14, 0.5, 0.01, 0, 0, 0.1 * (i - 2)));
+  const glow = halo('#ffd080', 9, 0); glow.position.set(0, 2.9, -1.4); root.add(glow);
+  root.userData = { body, heads, headM, glow, setGlow(k) { headM.emissiveIntensity = k * 1.2; glow.material.opacity = k * 0.6; } }; return root;
+}
+// Danmari, "the one who keeps silent": a great drum spirit gone grey. A squat barrel body on four stubby legs, grey cloth
+// wound round it, two mallet arms, and Nanashi's blank pale mask where its face should be. Its belly drumhead glows when stunned.
+export function makeDanmari() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd); bd.position.y = 1.9;
+  const wood = own('#6a6470', { roughness: 0.7, emissive: '#000000' }), cloth = own('#a8a6b0', { roughness: 0.95, side: THREE.DoubleSide }), dark = mat('#3a3844');
+  const bellyM = own('#d8d4cc', { roughness: 0.8, emissive: '#ffb050', emissiveIntensity: 0 });
+  const bar = new THREE.CylinderGeometry(1.45, 1.35, 2.2, 28); const m = new THREE.Mesh(bar, wood); m.castShadow = true; bd.add(m);
+  bd.add(part(G.sph(20), wood, 0, 1.1, 0, 1.38, 0.35, 1.38), part(G.sph(20), wood, 0, -1.1, 0, 1.3, 0.3, 1.3));
+  // the belly drumhead facing forward (+z), and its brass ring
+  const belly = part(G.cyl(28), bellyM, 0, -0.1, 1.38, 0.9, 0.04, 0.9, Math.PI / 2, 0, 0); bd.add(belly);
+  bd.add(part(G.torus(0.06, 28), dark, 0, -0.1, 1.36, 0.92, 0.92, 0.92));
+  // grey wrappings
+  for (let i = 0; i < 4; i++) bd.add(part(G.torus(0.08, 30), cloth, 0, -0.8 + i * 0.55, 0, 1.5 - Math.abs(i - 1.5) * 0.04, 1.5 - Math.abs(i - 1.5) * 0.04, 1.2, Math.PI / 2 + (i % 2 ? 0.12 : -0.12), 0, 0));
+  const tails = [];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3, t = new THREE.Group(); t.position.set(Math.sin(a) * 1.4, -0.9, Math.cos(a) * 1.4); bd.add(t); t.add(part(G.box(), cloth, 0, -0.45, 0, 0.25, 0.9, 0.02)); t.rotation.y = a; tails.push(t); }
+  // the mask: smooth, pale and featureless, set high on the barrel
+  const maskM = own('#e0dee6', { roughness: 0.6, emissive: '#000000' }); const mask = part(G.oct(), maskM, 0, 0.62, 1.32, 0.42, 0.52, 0.1); bd.add(mask);
+  // stubby legs
+  const legs = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = part(G.cyl(10), dark, sx * 0.85, 0.35, sz * 0.75, 0.32, 0.8, 0.32); root.add(l); legs.push(l); }
+  // mallet arms: a pivot at each shoulder, a grey arm and a big round mallet head
+  const arms = [];
+  for (const sx of [-1, 1]) { const pv = new THREE.Group(); pv.position.set(sx * 1.45, 0.6, 0.2); bd.add(pv);
+    pv.add(part(G.cyl(8), dark, 0, -0.7, 0, 0.12, 1.4, 0.12), part(G.sph(14), cloth, 0, -1.55, 0, 0.42, 0.36, 0.42)); pv.userData.sx = sx; arms.push(pv); }
+  const glow = halo('#b8b4d8', 7, 0.18); glow.position.y = 2; root.add(glow);
+  const shadow = blobShadow(2.0); root.add(shadow);
+  root.userData = { bd, arms, legs, tails, wood, cloth, mask, maskM, belly, bellyM, glow, shadow, gem: belly, head: mask }; return root;
+}
+// a little drum spirit: what Danmari was before the grey found it. A hand drum with stubby legs and two bright eyes
+export function makeDrumSpirit() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd); bd.position.y = 0.42;
+  const wood = mat('#b85a3a', { roughness: 0.5 }), headM = own('#fff4dc', { emissive: '#ffd080', emissiveIntensity: 0.6 });
+  bd.add(part(G.cyl(18), wood, 0, 0, 0, 0.3, 0.42, 0.3), part(G.cyl(18), headM, 0, 0.22, 0, 0.29, 0.02, 0.29), part(G.torus(0.03, 18), mat('#d8a840'), 0, 0.21, 0, 0.3, 0.3, 0.3, Math.PI / 2));
+  for (const sx of [-1, 1]) { bd.add(part(G.sph(8), mat('#1a1414'), sx * 0.1, 0.04, 0.29, 0.045)); bd.add(part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#fff' }), sx * 0.1 + 0.012, 0.055, 0.32, 0.014));
+    root.add(part(G.cyl(6), mat('#6a3a22'), sx * 0.14, 0.12, 0, 0.05, 0.24, 0.05)); }
+  const h = halo('#ffd890', 1.2, 0.4); h.position.y = 0.5; root.add(h);
+  root.add(blobShadow(0.32)); root.userData = { bd, halo: h }; return root;
+}
+// Nanashi itself, as Sen saw it a hundred years ago: a towering grey mist in a ragged robe, long ribbon arms, and the blank pale face
+export function makeNanashi() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd);
+  const mist = own('#8e8c98', { roughness: 1, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide }), mist2 = own('#aaa8b2', { roughness: 1, transparent: true, opacity: 0.4, depthWrite: false });
+  const pale = own('#e4e2ea', { roughness: 0.5, transparent: true, opacity: 1, emissive: '#000000' });
+  add(bd, part(G.cone(10), mist, 0, 2.4, 0, 1.5, 4.8, 1.2), part(G.sph(14), mist, 0, 4.6, 0, 0.9, 1.0, 0.8));
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; bd.add(part(G.sph(10), mist2, Math.sin(a) * 1.3, 0.6 + (i % 3) * 0.5, Math.cos(a) * 1.1, 0.9, 0.7, 0.9)); }
+  const face = part(G.oct(), pale, 0, 4.7, 0.62, 0.42, 0.56, 0.12); bd.add(face);
+  const arms = [];
+  for (const sx of [-1, 1]) { const pv = new THREE.Group(); pv.position.set(sx * 0.9, 3.8, 0.2); bd.add(pv); for (let i = 0; i < 6; i++) pv.add(part(G.box(), mist, sx * (0.35 + i * 0.5), -i * 0.18, 0, 0.55, 0.22 - i * 0.02, 0.02, 0, 0, -sx * (0.3 + i * 0.05))); pv.userData.sx = sx; arms.push(pv); }
+  const glow = halo('#b8b4d8', 10, 0.25); glow.position.y = 3; root.add(glow);
+  root.userData = { bd, arms, face, mats: [mist, mist2, pale], glow }; return root;
+}
+// a cherry tree the game can bring into bloom: a twisting trunk, and a canopy of soft clusters that go from grey to pink.
+// userData.setBloom(k) 0..1; s: size
+export function makeCherryTree(s, k0) {
+  s = s || 1; const root = new THREE.Group(); const bark = mat('#4a3428', { roughness: 0.9 });
+  root.add(part(G.cyl(9), bark, 0, 1.2 * s, 0, 0.26 * s, 2.4 * s, 0.26 * s, 0, 0, 0.06), part(G.cyl(8), bark, 0.4 * s, 2.5 * s, 0.1 * s, 0.14 * s, 1.3 * s, 0.14 * s, 0.2, 0, -0.7), part(G.cyl(8), bark, -0.42 * s, 2.6 * s, -0.1 * s, 0.13 * s, 1.3 * s, 0.13 * s, -0.2, 0, 0.75), part(G.cyl(7), bark, 0, 2.8 * s, -0.4 * s, 0.11 * s, 1.1 * s, 0.11 * s, -0.8, 0, 0));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.5; root.add(part(G.cone(6), bark, Math.sin(a) * 0.3 * s, 0.15 * s, Math.cos(a) * 0.3 * s, 0.2 * s, 0.4 * s, 0.2 * s, Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9)); }
+  const cm = own('#8a8690', { roughness: 0.95, emissive: '#000000' }), cm2 = own('#9a96a0', { roughness: 0.95, emissive: '#000000' }), canopy = new THREE.Group(); canopy.position.y = 3.1 * s; root.add(canopy);
+  const R = (() => { let v = 0.37 + s; return () => { v = (v * 9301 + 49297) % 233280; return v / 233280; }; })();
+  const cl = [];
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + R() * 0.4, r = (i < 3 ? 0.2 : 0.9 + R() * 0.5) * s, y = (i < 3 ? 0.55 : -0.1 + R() * 0.7) * s, sz = (0.62 + R() * 0.35) * s;
+    const p = part(G.sph(10), i % 2 ? cm : cm2, Math.sin(a) * r, y, Math.cos(a) * r, sz, sz * 0.82, sz); p.castShadow = true; canopy.add(p); cl.push(p); }
+  const glow = halo('#ffc0d4', 6 * s, 0); glow.position.y = 3.2 * s; root.add(glow);
+  root.add(blobShadow(1.4 * s));
+  const G0 = new THREE.Color('#8a8690'), G1 = new THREE.Color('#9a96a0'), P0 = new THREE.Color('#f6b4c8'), P1 = new THREE.Color('#ffd6e2');
+  const ud = { canopy, cl, cm, cm2, glow, k: 0, s, setBloom(k) { ud.k = k; cm.color.copy(G0).lerp(P0, k); cm2.color.copy(G1).lerp(P1, k); cm.emissive.setRGB(0.18 * k, 0.06 * k, 0.1 * k); cm2.emissive.setRGB(0.2 * k, 0.08 * k, 0.12 * k);
+    const sc = 0.78 + 0.22 * k; canopy.scale.setScalar(sc); glow.material.opacity = 0.28 * k; } };
+  root.userData = ud; ud.setBloom(k0 || 0); return root;
+}
+// a spring bud: a little glowing green-and-pink bud, carried over Popo's head
+export function makeBud() {
+  const root = new THREE.Group(); const lf = own('#7ac86a', { emissive: '#3a8a2a', emissiveIntensity: 0.4 }), pk = own('#ffc0d4', { emissive: '#ff8ab0', emissiveIntensity: 0.7 });
+  root.add(part(G.sph(10), pk, 0, 0.1, 0, 0.12, 0.17, 0.12));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; root.add(part(G.sph(8), lf, Math.sin(a) * 0.08, 0.02, Math.cos(a) * 0.08, 0.06, 0.14, 0.04, Math.cos(a) * 0.5, a, 0)); }
+  root.add(part(G.cyl(5), lf, 0, -0.08, 0, 0.015, 0.14, 0.015));
+  const h = halo('#ffd0e0', 1.3, 0.55); h.position.y = 0.08; root.add(h);
+  root.userData = { halo: h, pk }; return root;
+}
+// Kogarashi, the withering wind: a whirlwind of grey dead leaves round Nanashi's pale mask. userData.rings spin; leaves are cards
+export function makeKogarashi() {
+  const root = new THREE.Group(), bd = new THREE.Group(); root.add(bd);
+  const lm = own('#9a96a0', { roughness: 0.95, side: THREE.DoubleSide, emissive: '#000000' }), lm2 = own('#7e7a86', { roughness: 0.95, side: THREE.DoubleSide });
+  const leafG = new THREE.CircleGeometry(0.22, 6); leafG.scale(0.6, 1, 1);
+  const rings = [];
+  for (let r = 0; r < 6; r++) { const g = new THREE.Group(); g.position.y = 0.3 + r * 0.55; bd.add(g); const rad = 0.5 + r * 0.32, n = 10 + r * 3;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283, l = new THREE.Mesh(leafG, i % 3 ? lm : lm2); l.position.set(Math.sin(a) * rad, (Math.random() - 0.5) * 0.3, Math.cos(a) * rad); l.rotation.set(Math.random() * 3, a, Math.random() * 3); g.add(l); }
+    g.userData.sp = (r % 2 ? -1 : 1) * (2.4 - r * 0.2); rings.push(g); }
+  const core = part(G.sph(12), own('#b8b6c0', { transparent: true, opacity: 0.25, depthWrite: false }), 0, 1.6, 0, 0.7, 1.6, 0.7); bd.add(core);
+  const maskM = own('#e2e0e8', { roughness: 0.6, emissive: '#000000' }); const mask = part(G.oct(), maskM, 0, 2.3, 0.5, 0.34, 0.44, 0.1); bd.add(mask);
+  const glow = halo('#c8c4dc', 7, 0.2); glow.position.y = 1.8; root.add(glow);
+  const shadow = blobShadow(1.6); root.add(shadow);
+  root.userData = { bd, rings, lm, lm2, mask, maskM, glow, shadow, gem: mask, head: mask }; return root;
 }
