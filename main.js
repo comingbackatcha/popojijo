@@ -3890,7 +3890,11 @@ let snapCam = true, shakeAmt = 0, shakeT = 0, slowmo = 0, stopT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function shake(a, t) { shakeAmt = Math.max(shakeAmt, a); shakeT = Math.max(shakeT, t); rumbleShake(a, t); }
 function hitstop(t) { stopT = Math.max(stopT, t); }
+// Version 47.6h: how far along a ray from (ox, oz) the camera can go before it leaves a round room of radius R (the Bell Stair's well)
+function circK(ox, oz, dx, dz, R) { const a = dx * dx + dz * dz; if (a < 1e-9 || ox * ox + oz * oz > R * R) return 1; const b = 2 * (ox * dx + oz * dz), c = ox * ox + oz * oz - R * R, t = (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a); return clamp(t, 0, 1); }
 function rayBox(ox, oy, oz, dx, dy, dz, s) {
+  if (s.a) { const c = Math.cos(s.a), sn = Math.sin(s.a), rx = ox - s.x, rz = oz - s.z; // Version 47.6h: a turned box (the Bell Stair's dark passage)
+    return rayBox(rx * c - rz * sn, oy, rx * sn + rz * c, dx * c - dz * sn, dy, dx * sn + dz * c, { x: 0, z: 0, hw: s.hw, hd: s.hd, y0: s.y0, h: s.h }); }
   let tmin = 0, tmax = 1;
   const lo = [s.x - s.hw, s.y0 || 0, s.z - s.hd], hi = [s.x + s.hw, s.h, s.z + s.hd], o = [ox, oy, oz], d = [dx, dy, dz];
   for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-6) { if (o[i] < lo[i] || o[i] > hi[i]) return 2; } else { let t1 = (lo[i] - o[i]) / d[i], t2 = (hi[i] - o[i]) / d[i]; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); if (tmin > tmax) return 2; } }
@@ -3935,8 +3939,9 @@ function updateCamera(dt) {
     if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue;
     const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th;
   }
+  if (Z.camR) hit = Math.min(hit, circK(tx, tz, ox * dist, oz * dist, Z.camR));
   let dd = Math.max(2.6, dist * hit - 0.35);
-  if (C12 && S.zone === 'kamibi' && dist * hit - 0.35 < 2.6) { const r = c12CamLift(tx, ty, tz, dist, pitch); if (r) { ox = r[0]; oy = r[1]; oz = r[2]; dd = r[3]; } else dd = Math.max(1.3, dist * hit - 0.35); }
+  if (((C12 && S.zone === 'kamibi') || S.zone === 'bellstair') && dist * hit - 0.35 < 2.6) { /* Version 47.6h: the Bell Stair entry lifts over the dark passage too */ const r = c12CamLift(tx, ty, tz, dist, pitch); if (r) { ox = r[0]; oy = r[1]; oz = r[2]; dd = r[3]; } else dd = Math.max(1.3, dist * hit - 0.35); }
   const want = new THREE.Vector3(tx + ox * dd, ty + oy * dd, tz + oz * dd);
   if (snapCam) { camPos.copy(want); camLook.set(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz); snapCam = false; }
   camPos.lerp(want, Math.min(1, dt * 8)); camLook.lerp(new THREE.Vector3(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz), Math.min(1, dt * 12));
@@ -4010,8 +4015,8 @@ function vistaTick() {
   if (MODE !== 'play' || fading || BOSS || S.flags.fighting || (typeof TUT !== 'undefined' && TUT.on) || P.air || T - VISTA.at < 0.7) return;
   VISTA.want = null; S.flags['vista_' + id] = 1; S.flags['seen_' + id] = 1;
   const big = { rooftops: [24, 15], mirror: [26, 14], skybridge: [26, 12], observatory: [22, 13], aurora: [26, 13], cliffs: [24, 13] }[id] || [22, 11];
-  const best = sweepBest(big[0], big[1]);
-  MODE = 'cine'; CINE = { t: 0, kind: 'zone', len: 5.2, a0: best, r0: big[0], h0: big[1], vista: id }; cinema(true);
+  const pk = sweepPick(big[0], big[1]); // Version 47.6h: comes in closer where walls or a tower would fill the lens
+  sweepHush(); MODE = 'cine'; CINE = { t: 0, kind: 'zone', len: 5.2, a0: pk[0], r0: pk[1], h0: pk[2], vista: id }; cinema(true);
   try { const b = $('banner'); b.classList.remove('show'); } catch (e) {}
   $('vk').textContent = Z.jp || ''; $('ve').textContent = (Z.name || '').toUpperCase(); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   SND('vista'); save();
@@ -4021,7 +4026,35 @@ function zoneSweep(id) {
   if (S.flags['seen_' + id]) return; S.flags['seen_' + id] = 1;
   if (id !== 'mistwood' && id !== 'rooftops') return;
   const r0 = id === 'rooftops' ? 19 : 12, h0 = id === 'rooftops' ? 12 : 5.5;
-  MODE = 'cine'; CINE = { t: 0, kind: 'zone', len: 3.6, a0: sweepBest(r0, h0), r0, h0 }; cinema(true);
+  const pk = sweepPick(r0, h0); sweepHush(); MODE = 'cine'; CINE = { t: 0, kind: 'zone', len: 3.6, a0: pk[0], r0: pk[1], h0: pk[2] }; cinema(true);
+}
+/* Version 47.6h: the sweep's starting spot is checked against the place's real walls, roofs and cliffs (not only the solid list),
+   so a tall tower or a stairwell can no longer put a wall right in front of the lens; it tries nearer and lower spots until the way to Popo is clear */
+const _swR = new THREE.Raycaster(), _swO = new THREE.Vector3(), _swD = new THREE.Vector3();
+// Version 47.6h: how far along (vx, vy, vz) from Popo's head the camera can go before a wall, a dark passage or a round room's edge
+function zoneRayK(vx, vy, vz) { let hit = 1;
+  for (const L of [Z.solids, Z.camOcc || []]) for (const sd of L) { if (L === Z.solids && (sd.t !== 'b' || sd.h < 1.6)) continue; if (L !== Z.solids && Math.min(sd.hw, sd.hd) < 0.45) continue; /* a thin gate beam behind Popo only crosses the view; pulling in under it looked worse */ const th = rayBox(P.x, 1.85, P.z, vx, vy, vz, sd); if (th < hit) hit = th; }
+  if (Z.camR) hit = Math.min(hit, circK(P.x, P.z, vx, vz, Z.camR));
+  return hit; }
+function sweepClear(a, r, h, meshes) {
+  const endR = camDist * Math.cos(camPitch), endOk = zoneRayK(-Math.sin(camYaw) * endR, Math.sin(camPitch) * camDist + 1.1 - 1.85, -Math.cos(camYaw) * endR) >= 0.97; // where play's own camera sits is boxed in (a gate right behind): only the wide start must be clear
+  for (let q = 0; q <= (endOk ? 8 : 4); q++) { const e = q / 10, ee = ease(e), aa = lerp(a, camYaw, ee), rr = lerp(r, camDist, ee) * Math.cos(camPitch * ee), hh = lerp(h, Math.sin(camPitch) * camDist + 1.1, ee);
+    if (zoneRayK(-Math.sin(aa) * rr, hh - 1.85, -Math.cos(aa) * rr) < 0.97) return false; } // the whole sweep, not just its start, stays clear of walls
+  for (const e of [0, 0.3, 0.6]) { const aa = lerp(a, camYaw, ease(e)), rr = lerp(r, camDist, ease(e)), hh = lerp(h, 3, ease(e)), cx = P.x - Math.sin(aa) * rr, cz = P.z - Math.cos(aa) * rr;
+    _swO.set(P.x, 1.6, P.z); _swD.set(cx - P.x, hh - 1.6, cz - P.z); const L = _swD.length(); if (L < 0.5) continue; _swD.multiplyScalar(1 / L);
+    _swR.set(_swO, _swD); _swR.near = 0.9; _swR.far = L + 0.6; const hit = _swR.intersectObjects(meshes, false); if (hit.length) return false; }
+  return true;
+}
+function sweepPick(r0, h0) {
+  const a0 = sweepBest(r0, h0); let meshes = [];
+  try { (ZG || scene).traverse(o => { if (!(o.isMesh || o.isInstancedMesh) || !o.visible) return; let vis = true; for (let q = o.parent; q; q = q.parent) if (!q.visible) { vis = false; break; } if (!vis) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || (m.transparent && m.opacity < 0.6) || m.depthWrite === false || o === P.model) return; for (let q = o.parent; q; q = q.parent) if (q === P.model) return; meshes.push(o); }); } catch (e) { return [a0, r0, h0]; }
+  if (!meshes.length) return [a0, r0, h0];
+  try { for (const k of [1, 0.75, 0.55, 0.4, 0.28]) { const r = Math.max(camDist + 1, r0 * k), h = Math.max(3, h0 * (0.4 + 0.6 * k));
+      for (const off of [0, 2.3, -2.3, 1.6, -1.6, 3.0, -3.0, 1.0, -1.0]) { const a = off ? camYaw + off : a0; if (sweepClear(a, r, h, meshes)) return [a, r, h]; } }
+    // nothing fully clear (thick trees): still keep the whole sweep off walls, so it never dives into Popo's fur
+    for (const k of [1, 0.75, 0.55, 0.4]) { const r = Math.max(camDist + 1, r0 * k), h = Math.max(3, h0 * (0.4 + 0.6 * k));
+      for (let q = 0; q <= 24; q++) { const off = (q % 2 ? 1 : -1) * Math.ceil(q / 2) * 0.25, a = camYaw + off; if (sweepClear(a, r, h, [])) return [a, r, h]; } } } catch (e) {}
+  return [a0, Math.max(camDist + 1, r0 * 0.28), Math.max(3, h0 * 0.57)];
 }
 function sweepBest(r0, h0) {
   // pick the swing that keeps the clearest view of Popo-Jijo (no trunk or wall across the lens)
@@ -4099,7 +4132,7 @@ function cineCamera(dt) {
   } else if (C.kind === 'roar') {
     // a new phase: the camera rushes in low on his face as he roars, then hands back
     const B = BOSS, H = headPos(), e = ease(Math.min(1, C.t / 0.9)), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
-    const tx = B.x + fw[0] * 7 + fw[1] * 2.4, ty = 1.1, tz = B.z + fw[1] * 7 - fw[0] * 2.4;
+    if (!C.spot) C.spot = roarSpot(B, fw); const tx = C.spot[0], ty = 1.1, tz = C.spot[1]; // Version 47.6h: never inside a wall or a tree
     capt(C.t < 0.2 ? '' : B.kind === 'danmari' ? (C.ph === 2 ? 'Danmari beats its mallets together, and the hall shudders. Now every slam sends two rings!' : 'The grey winds tighter round Danmari, and it starts to spin its mallets!') : B.kind === 'kogarashi' ? (C.ph === 2 ? 'The wind howls and the leaves spin faster. Now it can pull Popo in!' : 'The air turns bitter cold, and frost spreads over the moss!') : B.kind === 'gmoth' ? (C.ph === 2 ? 'The moth shakes grey dust from its wings. Now it leaves a trail of it on every dive!' : 'The moth spreads its wings over the lamp, and the great light gutters low!') : B.kind === 'gbell' ? (C.ph === 2 ? 'The Grey Bell tolls a deep, empty note. Now every slam sends out two rings!' : 'Grey thread spills from the bell and winds over its seals!') : B.kind === 'pdragon' ? (C.ph === 2 ? 'The paper dragon rustles and snaps its jaws. Now it dives twice in a row!' : 'The paper dragon shakes its folds, and ink drips from every crease!') : B.kind === 'eel' ? (C.ph === 2 ? 'The Grey Eel thrashes and bares its teeth. Now it strikes twice!' : 'The Grey Eel churns the water into a spinning whirlpool!') : B.kind === 'gkite' ? (C.ph === 2 ? 'The Grey Kite whips its tail and calls up a howling gale!' : 'The Grey Kite tears higher, faster and wilder!') : B.kind === 'kettle' ? (C.ph === 2 ? 'The Grey Kettle boils over and rattles its lid, louder and angrier!' : 'The Grey Kettle shrieks like a whistle. Lids everywhere!') : B.kind === 'heron' ? (C.ph === 2 ? 'The Grey Heron spreads its paper wings and lifts off the lake!' : 'The Grey Heron folds the dusk around it, faster now!') : B.kind === 'jijo' ? (C.ph === 2 ? 'MASTER JIJO: Good! Now I stop holding back.' : 'MASTER JIJO: The moon guard. Only a full Moon Cleave can break it!') : B.kind === 'kaza' ? 'KAZAHANA: Then let the snow swallow everything!' : B.kind === 'kage' ? 'KAGE: Light hurts. Then I will make everything dark!' : B.kind === 'sora' ? (C.ph === 2 ? 'SORA: Stop following me! I\'ll sweep you off the bridge!' : 'SORA: Fine! Then I\'ll fall on you like a comet!') : B.kind === 'oboro' ? (C.ph === 2 ? 'OBORO: You cut my threads? Then dance with the guardians you freed!' : 'OBORO: Enough light! Let the moon go dark!') : B.kind === 'shogun' ? (C.ph === 2 ? 'KUROGUMO: You sting like hail. Crows! Tear this pup from my sky!' : 'KUROGUMO: ENOUGH! Then let the whole storm fall!') : C.ph === 2 ? 'EMBERFANG: That medallion... it burns like HIS seal!' : 'EMBERFANG: Then let the whole peak burn with me!');
     // Version 42: the turning point into the last phase is a longer shot: after the rush in, the camera circles low round
     // the boss as it powers up, with one held ink beat as its aura bursts alight
@@ -4196,7 +4229,14 @@ function cineCamera(dt) {
     }
   } else if (C.kind === 'zone') {
     const e = C.vista ? ease(clamp((C.t - 0.9) / (C.len - 0.9), 0, 1)) : ease(C.t / C.len), a = lerp(C.a0, camYaw, e), r = lerp(C.r0, camDist, e) * Math.cos(camPitch * e), h = lerp(C.h0, Math.sin(camPitch) * camDist + 1.1, e);
-    camera.position.set(P.x - Math.sin(a) * r, h, P.z - Math.cos(a) * r); camera.lookAt(P.x, 1.85 - e * 0.0, P.z); fovOvr = lerp(44, BASEFOV, e); C.focus = e > 0.4 ? P : null; C.ap = 0.002;
+    { let vx = -Math.sin(a) * r, vy = h - 1.85, vz = -Math.cos(a) * r, hit = zoneRayK(vx, vy, vz); // Version 47.6h: pull in past walls and dark passages, as the play camera does
+      const vl = Math.hypot(vx, vy, vz);
+      if (vl * hit < 3.2) { // boxed in (the Bell Stair's dark passage right behind): rise up and look down over Popo instead of squeezing into his fur
+        const hz = Math.hypot(vx, vz) || 1, el0 = Math.atan2(vy, hz);
+        for (let el = el0 + 0.1; el <= 1.45; el += 0.1) { const tx = -Math.sin(a) * Math.cos(el) * vl, ty = Math.sin(el) * vl, tz = -Math.cos(a) * Math.cos(el) * vl, th = zoneRayK(tx, ty, tz);
+          if (vl * th >= 3.2 || el + 0.1 > 1.45) { vx = tx; vy = ty; vz = tz; hit = th; break; } } }
+      const k = hit < 1 ? Math.max(0.12, hit - 0.35 / Math.max(1, Math.hypot(vx, vy, vz))) : 1; camera.position.set(P.x + vx * k, 1.85 + vy * k, P.z + vz * k); }
+    camera.lookAt(P.x, 1.85 - e * 0.0, P.z); fovOvr = lerp(44, BASEFOV, e); C.focus = e > 0.4 ? P : null; C.ap = 0.002;
   } else if (C.kind === 'intro') introCam(C, dt);
   if (C.t >= C.len) endCine();
 }
@@ -4356,7 +4396,18 @@ function auraTick(dt) {
     FX.emit(B.x + Math.cos(a) * r, (B.y || 0) + 0.3 + Math.random() * 2, B.z + Math.sin(a) * r, Math.cos(a) * 0.4, 1.6 + Math.random() * 1.4, Math.sin(a) * 0.4, 1.1, 0.16, AURA.col[B.kind], 0.9); }
 }
 function headPos() { BOSS.m.userData.head.getWorldPosition(HP); return HP; }
-function cinema(on) { $('cine').classList.toggle('bars', on); document.body.classList.toggle('cinema', on); if (on) $('cine').classList.remove('on'); }
+// Version 47.6h: where the roar camera stands. The old spot (7 in front, a little to the side) could land inside a wall or a tree,
+// which showed a flat grey screen; now it tries nearer and turned spots until one is on open floor with a clear line to the boss
+function roarSpot(B, fw) {
+  const F = floorsNow(), SL = solidsNow(), ok = (x, z) => onFloor(x, z, F) && !blocked(x, z, 0.6, SL);
+  for (const d of [7, 5.8, 4.6, 3.6]) for (const a of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4]) for (const sd of [1, -1]) {
+    const ca = Math.cos(a), sa = Math.sin(a), fx = fw[0] * ca + fw[1] * sa, fz = fw[1] * ca - fw[0] * sa, sw = 2.4 * d / 7 * sd;
+    const x = B.x + fx * d + fz * sw, z = B.z + fz * d - fx * sw;
+    if (ok(x, z) && ok(B.x + (x - B.x) * 0.66, B.z + (z - B.z) * 0.66) && ok(B.x + (x - B.x) * 0.4, B.z + (z - B.z) * 0.4)) return [x, z];
+  }
+  return [B.x + fw[0] * 7 + fw[1] * 2.4, B.z + fw[1] * 7 - fw[0] * 2.4];
+}
+function cinema(on) { $('cine').classList.toggle('bars', on); document.body.classList.toggle('cinema', on); if (on) $('cine').classList.remove('on'); else { const c = $('cap'); if (c) c.classList.remove('onGold'); } }
 function ease(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
 function endCine(force) {
   if (!force && CINE && capWaiting()) { if (!CINE.hold) { CINE.hold = true; CINE.holdT = CINE.t; $('cap').classList.add('wait'); } return; }
@@ -4424,6 +4475,7 @@ const TIPMIN = 5, tipMs = t => Math.max(TIPMIN * 1000, readMs(t)), TVIS = { toas
 // Version 38: a tip never cuts another message short. A tip that arrives while a message is still being read waits its turn,
 // and a tip that game news has to cut short comes back once afterwards
 function toast(t, again) {
+  try { if (MODE === 'cine' && CINE && CINE.kind === 'zone') { setTimeout(() => toast(t, again), 500); return; } } catch (e) { /* not ready yet */ } // Version 47.6h: a tip waits until the area's opening sweep ends, so it never covers the area's name
   const e = $('toast'), on = e.classList.contains('show'), age = performance.now() - (+e.dataset.at || 0), isTip = /^Tip: /.test(t);
   if (on && toastCur && toastCur !== t && TVIS.toast < TIPMIN && typeof HN !== 'undefined') {
     if (isTip) { if (!HN.q.some(q => 'Tip: ' + q.t === t)) HN.q.push({ t: t.slice(5), at: 0, still: zoneTipStill() }); return; }
@@ -4442,6 +4494,10 @@ function toast(t, again) {
   toastAgain = !!again;
   if (toastCur !== t || !on) { TVIS.toast = 0; TVIS.held = 0; } toastCur = t;
   e.textContent = t; e.classList.remove('hold'); e.classList.add('show'); e.dataset.at = performance.now(); clearTimeout(toastT); toastT = setTimeout(toastEnd, tipMs(t)); }
+// Version 47.6h: a tip already on screen steps aside while an area's name sweeps in, and comes back right after
+function sweepHush() { try { const e = $('toast'); if (!e.classList.contains('show') || !toastCur) return; const t = toastCur;
+  clearTimeout(toastT); e.classList.remove('show', 'hold'); toastCur = ''; toastEndAt = performance.now();
+  if (typeof HN !== 'undefined' && !HN.q.some(q => q.raw && q.t === t)) HN.q.unshift({ t, raw: true, at: 0, exp: T + 20 }); } catch (err) {} }
 function toastEnd() { const e = $('toast'); if ((e.classList.contains('hold') || TVIS.toast < TIPMIN) && TVIS.held < 20 && performance.now() - (+e.dataset.at || 0) < 40000) { toastT = setTimeout(toastEnd, 300); return; } e.classList.remove('show', 'hold'); toastCur = ''; toastEndAt = performance.now(); }
 const HINTS = {};
 function hint(k, t) { if (HINTS[k] && T - HINTS[k] < 6) return; HINTS[k] = T; toast(t); }
@@ -8715,7 +8771,7 @@ function frame(now) {
   sky.position.copy(camera.position);
   // lens: a cutscene can set its own focal length; big hits widen it for a moment
   { const want = (fovOvr != null ? fovOvr : BASEFOV) + PUNCH.fov; if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
-    const rd = Math.min(0.05, (now - (frame.rl || now)) / 1000); frame.rl = now;
+    const rd = clamp((now - (frame.rl || now)) / 1000, 0, 0.05); frame.rl = Math.max(now, frame.rl || 0); // Version 47.6h: a frame time that steps backwards can no longer blow the lens wide open (a blank screen)
     PUNCH.fov = Math.max(0, PUNCH.fov - rd * 22); PUNCH.ca = Math.max(0, PUNCH.ca - rd * 0.03); PUNCH.flash = Math.max(0, PUNCH.flash - rd * 2.6);
     grade.uniforms.ca.value = 0.0012 + PUNCH.ca; grade.uniforms.flash.value = PUNCH.flash;
     // Version 42: speed lines on dashes, the impact frame, and heat haze over lava
@@ -13577,6 +13633,7 @@ function c12CamLift(tx, ty, tz, dist, pitch) {
     const ox = -Math.sin(camYaw) * Math.cos(p), oy = Math.sin(p), oz = -Math.cos(camYaw) * Math.cos(p); let hit = 1;
     for (const s of Z.solids) { if (s.t !== 'b' || s.h < 1.6) continue; if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue; const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th; }
     for (const s of Z.camOcc || []) { if (Math.abs(s.x - tx) > s.hw + dist + 1 || Math.abs(s.z - tz) > s.hd + dist + 1) continue; const th = rayBox(tx, ty, tz, ox * dist, oy * dist, oz * dist, s); if (th < hit) hit = th; }
+    if (Z.camR) hit = Math.min(hit, circK(tx, tz, ox * dist, oz * dist, Z.camR));
     const d = dist * hit - 0.35; if (d >= 2.6) return [ox, oy, oz, d];
     if (!best || d > best[3]) best = [ox, oy, oz, d];
   }
@@ -14268,6 +14325,7 @@ window.__gC7 = { get C7() { return C7; }, ch7Goal, startCh7, c7Clear, jijoOpen, 
 
 window.__g = { LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
 window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; }, FFLY, PUD, DIG, BRK, MOON, MOOD, bark, digStart, digZone, moonCounter, moonStart, dashPetals, chapterNow, perfectDodge, get FOCUS() { return FOCUS; }, DUST, FX, get ZG() { return ZG; }, get Z() { return Z; } };
+window.__g.V47H = { zoneRayK, sweepPick, sweepBest, circK };
 window.__g.V40S = { VOX, voiceTick, voxSay, CL, clBegin, clStop, get BGM() { return typeof BGM !== "undefined" ? BGM : null; } };
 window.__g.V40D = { get FILM() { return FILM; }, titleLive: () => titleLive() };
 
@@ -14533,14 +14591,14 @@ C14CAM.memin14 = (C, dt) => {
   const k = ease(clamp(t / 5, 0, 1));
   camera.position.set(lerp(1.4, 0.7, k), lerp(1.8, 2.3, k), lerp(7.6, 6.2, k) + pt * 1.6); camera.lookAt(0, lerp(1.8, 2.2, k), 0); fovOvr = lerp(48, 32, k) + pt * 10; C.focus = null; C.ap = 0.002;
   if (C14.beam) { C14.beam.h.material.opacity = 0.75 + k * 0.25; C14.beam.lm.emissiveIntensity = 2.2 + k * 3; C14.beam.h.scale.setScalar(7 * (1 + k * 1.2)); }
-  { const fd = $('fade'), w = clamp((t - 3.4) / 1.6, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.96); } }
+  { const fd = $('fade'), w = clamp((t - 3.4) / 1.6, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.9); } $('cap').classList.toggle('onGold', w > 0.15); } // Version 47.6h: words stay on top of the gold, on a soft dark band
   C14.gold = k; C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
   capt(t < 0.3 ? '' : 'Popo-Jijo looks into the great lens. The light turns gold, and warm, and very old...');
 };
 C14END.memin14 = C => {
   S.flags.c14memOn = 1; C14_MEMGO = true; MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
   loadZone('tomoshi', [0, 22.6, Math.PI], { quiet: true }); C14_MEMGO = false;
-  { const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
+  { $('cap').classList.remove('onGold'); const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
   if (C14.beam) C14.beam.h.scale.setScalar(7);
   $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
   setTimeout(() => { if (MODE === 'play') toast('A memory, a hundred years old. Follow young Sen down the path.'); }, 700);
@@ -15160,11 +15218,18 @@ function startCh15() {
   MODE = 'cine'; CINE = { t: 0, kind: 'ch15intro', len: 22, pre: 4.6, prev: PREV.ch15 }; cinema(true);
   $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); save();
 }
+/* Version 47.6h: the island zones keep their real sea far below the cliffs, so the boat scenes get a calm sea of their own at the boat's level */
+function cineSea(C, on) {
+  if (on && !C.sea && Z && Z.water) { const m = LK.waterMat(Z.water.color); m.roughness = 0.42; m.envMapIntensity = 0.7; m.transparent = false; m.opacity = 1;
+    const w = new THREE.Mesh(new THREE.CircleGeometry(150, 48), m); w.rotation.x = -Math.PI / 2; w.position.y = -0.78; w.receiveShadow = true; ZG.add(w); C.sea = w; }
+  if (C.sea) { C.sea.visible = !!on; if (!on && C.sea.parent) { C.sea.parent.remove(C.sea); C.sea.geometry.dispose(); C.sea.material.dispose(); C.sea = null; } }
+}
 C15CAM.ch15intro = (C, dt) => {
   const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  cineSea(C, t < 13); // Version 47.6h: a sea at the boat's level while it sails in
   if (!C.setup) { C.setup = true; C.boat = MD.makeBoat(); C.boat.scale.setScalar(0.92); ZG.add(C.boat); if (C.boat.userData.halo) { C.boat.userData.halo.material.opacity = 0.3; C.boat.userData.halo.scale.multiplyScalar(0.5); }
     C.tm = MD.makeTora(); C.tm.position.set(0, 0.1, -0.6); C.boat.add(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = false; }
-  const bz = t < 12 ? lerp(-84, -40.4, ease(clamp(t / 12, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.4) * 0.1;
+  const bz = t < 12 ? lerp(-70, -40.4, ease(clamp(t / 12, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.4) * 0.1;
   C.boat.position.set(bx, by, bz); C.boat.rotation.set(Math.sin(T * 1.1) * 0.05, 0, Math.sin(T * 0.9) * 0.05);
   if (t < 12) { P.x = bx; P.z = bz + 0.6; P.model.position.set(bx, by + 0.12, bz + 0.6); P.yaw = 0; P.model.rotation.y = 0; }
   else if (t < 13.4) { const k = clamp((t - 12) / 1.1, 0, 1), x = lerp(bx, 0.4, k), z = lerp(bz + 0.6, -37.6, k); P.x = x; P.z = z; P.model.position.set(x, lerp(by + 0.12, 0, k) + Math.sin(k * Math.PI) * 0.9, z); P.yaw = -1.2; P.model.rotation.y = P.yaw;
@@ -15174,16 +15239,17 @@ C15CAM.ch15intro = (C, dt) => {
   // Hibiki's little bucket beat, the only sound on the island
   if (t > 15 && t > (C.tap || 0)) { C.tap = t + C15BEAT * 2; try { SND('drumHit', { f: C15NOTE[0], v: 0.25 }); } catch (e) {} }
   let k;
-  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(6, 4.8, k), lerp(1, 1.4, k), lerp(-92, -86, k)); camera.lookAt(bx, 0.8, bz + 3); fovOvr = 50 + pt * 10; }
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(6, 4.8, k), lerp(1, 1.4, k), lerp(-78, -72, k)); camera.lookAt(bx, 0.8, bz + 3); fovOvr = 50 + pt * 10; }
   else if (t < 9) { k = ease((t - 5) / 4); camera.position.set(lerp(-14, -10, k), lerp(8, 16, k), lerp(-30, -14, k)); camera.lookAt(0, lerp(1, 3, k), lerp(-4, 14, k)); fovOvr = 50 + pt * 14; }
-  else if (t < 13) { k = ease((t - 9) / 4); camera.position.set(lerp(-3.2, -2.6, k), lerp(2.0, 2.4, k), lerp(-10.4, -9.6, k)); camera.lookAt(-2.5, 1.1, -12.6); fovOvr = 40 + pt * 10; C.focus = null; }
-  else { k = ease((t - 13) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 4, k), 0); fovOvr = 50 + pt * 12; }
+  else if (t < 13) { k = ease((t - 9) / 4); camera.position.set(lerp(-1.0, -0.7, k), lerp(2.0, 2.4, k), lerp(-10.6, -9.9, k)); camera.lookAt(-2.5, 1.1, -12.6); fovOvr = 44 + pt * 10; C.focus = C.drumF || (C.drumF = { x: -2.5, y: 1.1, z: -12.6 }); }
+  else { k = ease((t - 13) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 4, k), 0); fovOvr = 50 + pt * 12; C.focus = null; }
   C.ap = 0.002; C.hotAt = [P.x + 0.7, 1.9, P.z + 0.3];
   capt(t < 0.3 ? '' : t < 5 ? 'West, toward the light that answered, the little bell boat sails into a warm evening sea.'
     : t < 9 ? 'TORA-SEN: Narushima, the Island of Drums. Sailors used to steer home by the sound of it, the old charts say.'
       : t < 13 ? 'But every drum on the island is wrapped tight in grey cloth, and not one of them makes a sound.' : 'HOTARU: It\'s so quiet, Popo. No drums. No gulls. Even the waves are holding their breath.');
 };
 C15END.ch15intro = C => {
+  cineSea(C, false);
   if (C.boat && C.boat.parent) C.boat.parent.remove(C.boat); if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = true;
   P.x = 0; P.z = -36.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -36.6); P.model.rotation.y = 0; P.safe = [0, -36.6];
   $('chCard').classList.remove('show'); S.flags.c15met = 1; save(); { const tn = ENT.npcs.find(n => n.id === 'tora15'); if (tn) tn.m.visible = true; } try { ptSet(d => { d.c15 = d.c15 || {}; d.c15.met = Math.round(T); }); } catch (e) {}
@@ -15223,14 +15289,14 @@ C15CAM.memin15 = (C, dt) => {
   const k = ease(clamp(t / 6, 0, 1));
   camera.position.set(lerp(2.2, 1.2, k), lerp(1.6, 2.4, k), lerp(-0.6, 0.6, k) - pt * 1.6); camera.lookAt(0, lerp(2.2, 2.9, k), 6.2); fovOvr = lerp(50, 34, k) + pt * 10; C.focus = null; C.ap = 0.002;
   if (od && od.wrap) od.wrap.userData.cm.opacity = 0.95 - 0.3 * k;
-  { const fd = $('fade'), w = clamp((t - 4.2) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.96); } }
+  { const fd = $('fade'), w = clamp((t - 4.2) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.9); } $('cap').classList.toggle('onGold', w > 0.15); } // Version 47.6h: words stay on top of the gold, on a soft dark band
   C.hotAt = [P.x + 0.6, 1.9, P.z - 0.4];
   capt(t < 0.3 ? '' : t < 2.2 ? 'Popo-Jijo lays a paw on the great drum. Under the grey, something deep and slow is still beating.' : 'The thrum runs up Popo\'s legs, the hall turns gold, and it is a hundred years ago...');
 };
 C15END.memin15 = C => {
   S.flags.c15memOn = 1; C15_MEMGO = true; MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
   loadZone('raijinden', [0, 0.6, 0], { quiet: true }); C15_MEMGO = false;
-  { const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
+  { $('cap').classList.remove('onGold'); const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
   $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
   setTimeout(() => { if (MODE === 'play') toast('Young Sen is drumming, and grey tendrils are creeping in from the edge! Strike them before they reach him.'); }, 800);
 };
@@ -15759,9 +15825,10 @@ function startCh16() {
 }
 C16CAM.ch16intro = (C, dt) => {
   const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0;
+  cineSea(C, t < 12); // Version 47.6h: a sea at the boat's level while it sails in
   if (!C.setup) { C.setup = true; C.boat = MD.makeBoat(); C.boat.scale.setScalar(0.92); ZG.add(C.boat); if (C.boat.userData.halo) { C.boat.userData.halo.material.opacity = 0.3; C.boat.userData.halo.scale.multiplyScalar(0.5); }
     C.tm = MD.makeTora(); C.tm.position.set(0, 0.1, -0.6); C.boat.add(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = false; }
-  const bz = t < 11 ? lerp(-82, -40.4, ease(clamp(t / 11, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.2) * 0.1;
+  const bz = t < 11 ? lerp(-66, -40.4, ease(clamp(t / 11, 0, 1))) : -40.4, bx = 2.4, by = -0.5 + Math.sin(T * 1.2) * 0.1;
   C.boat.position.set(bx, by, bz); C.boat.rotation.set(Math.sin(T * 1.0) * 0.04, 0, Math.sin(T * 0.8) * 0.04);
   if (t < 11) { P.x = bx; P.z = bz + 0.6; P.model.position.set(bx, by + 0.12, bz + 0.6); P.yaw = 0; P.model.rotation.y = 0; }
   else if (t < 12.4) { const k = clamp((t - 11) / 1.1, 0, 1), x = lerp(bx, 0.4, k), z = lerp(bz + 0.6, -37.6, k); P.x = x; P.z = z; P.model.position.set(x, lerp(by + 0.12, 0, k) + Math.sin(k * Math.PI) * 0.9, z); P.yaw = -1.2; P.model.rotation.y = P.yaw;
@@ -15771,16 +15838,17 @@ C16CAM.ch16intro = (C, dt) => {
   // a few grey leaves blow past, the only thing moving in the garden
   if (t > 5 && Math.random() < (PHONE ? 0.25 : 0.5)) FX.emit(-6 + Math.random() * 4, 2 + Math.random() * 3, -24 + Math.random() * 20, 3, -0.3, 1, 2.4, 0.08, '#a8a4a0', 0.8);
   let k;
-  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(7, 5.6, k), lerp(1.2, 1.6, k), lerp(-90, -84, k)); camera.lookAt(bx, 1, bz + 3); fovOvr = 50 + pt * 10; C.focus = null; }
+  if (t < 5) { k = ease(t / 5); camera.position.set(lerp(6.4, 5.2, k), lerp(1.1, 1.5, k), lerp(-73, -67, k)); camera.lookAt(bx, 1, bz + 3); fovOvr = 50 + pt * 10; C.focus = null; }
   else if (t < 9) { k = ease((t - 5) / 4); camera.position.set(lerp(-18, -12, k), lerp(10, 16, k), lerp(-30, -18, k)); camera.lookAt(0, 1, lerp(-10, 0, k)); fovOvr = 52 + pt * 14; }
-  else if (t < 12) { k = ease((t - 9) / 3); camera.position.set(lerp(-11, -9, k), lerp(2.4, 2.8, k), lerp(-13.6, -12.6, k)); camera.lookAt(-9.6, 3, -10.6); fovOvr = 42 + pt * 10; }
-  else { k = ease((t - 12) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 3.4, k), -20); fovOvr = 50 + pt * 12; }
+  else if (t < 12) { k = ease((t - 9) / 3); camera.position.set(lerp(-13.0, -12.6, k), lerp(1.2, 1.5, k), lerp(-5.4, -6.1, k)); camera.lookAt(-9.4, lerp(2.9, 3.2, k), -10.6); fovOvr = 52 + pt * 12; C.focus = C.treeF || (C.treeF = { x: -9.6, y: 2.2, z: -10.6 }); } // Version 47.6h: stand back so the whole grey tree shows
+  else { k = ease((t - 12) / 5); camera.position.set(lerp(1.6, 1.3, k), lerp(1.4, 1.8, k), lerp(-40.2, -40.8, k)); camera.lookAt(0.2, lerp(1.6, 3.4, k), -20); fovOvr = 50 + pt * 12; C.focus = null; }
   C.ap = 0.002; C.hotAt = [P.x + 0.7, 1.9, P.z + 0.3];
   capt(t < 0.3 ? '' : t < 5 ? 'The little drum spirit\'s beat carries the boat north, to an island with a garden on its back.'
     : t < 9 ? 'HOTARU: A garden! Oh... but it\'s all grey. Every tree, every bush, even the moss.'
       : t < 12 ? 'Cherry trees that have not flowered for a hundred years, standing very still, as if they are trying to remember something.' : 'TORA-SEN: Someone\'s at the gate. Tall. Feathers. Holding a rake like she\'s forgotten what it\'s for.');
 };
 C16END.ch16intro = C => {
+  cineSea(C, false);
   if (C.boat && C.boat.parent) C.boat.parent.remove(C.boat); if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); if (P.model.userData.shadow) P.model.userData.shadow.visible = true;
   P.x = 0; P.z = -36.6; P.y = 0; P.yaw = 0; P.model.position.set(0, 0, -36.6); P.model.rotation.y = 0; P.safe = [0, -36.6];
   $('chCard').classList.remove('show'); S.flags.c16met = 1; save(); { const tn = ENT.npcs.find(n => n.id === 'tora16'); if (tn) tn.m.visible = true; } try { ptSet(d => { d.c16 = d.c16 || {}; d.c16.met = Math.round(T); }); } catch (e) {}
@@ -15816,14 +15884,14 @@ C16CAM.memin16 = (C, dt) => {
   if (t > 2 && !C.th) { C.th = true; try { SND('reveal', { rate: 0.8, v: 0.5 }); } catch (e) {} if (F) c16Petals(F.x, F.z, PHONE ? 20 : 40, 4, 4); }
   const k = ease(clamp(t / 6, 0, 1));
   camera.position.set(lerp(5.2, 4.4, k) + pt * 1.8, lerp(1.5, 2.1, k), lerp(-1.4, -1.0, k)); camera.lookAt(lerp(0.1, 0, k), lerp(1.1, 3.2, k), lerp(1.5, 2.2, k)); fovOvr = lerp(44, 40, k) + pt * 10; C.focus = null; C.ap = 0.002;
-  { const fd = $('fade'), w = clamp((t - 4) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.96); } }
+  { const fd = $('fade'), w = clamp((t - 4) / 2, 0, 1); if (fd) { fd.style.transition = 'none'; fd.style.background = '#f4c878'; fd.style.opacity = String(w * w * 0.9); } $('cap').classList.toggle('onGold', w > 0.15); } // Version 47.6h: words stay on top of the gold, on a soft dark band
   C.hotAt = [P.x + 0.6, 1.9, P.z - 0.4];
   capt(t < 0.3 ? '' : t < 2 ? 'Popo-Jijo presses his nose to the First Cherry\'s grey bark. It smells, very faintly, of spring.' : 'A single grey petal falls, turns gold as it drifts, and it is a hundred years ago...');
 };
 C16END.memin16 = C => {
   S.flags.c16memOn = 1; C16_MEMGO = true; MODE = 'play'; $('cine').classList.remove('on'); cinema(false);
   loadZone('ichiboku', [0, -4.6, 0], { quiet: true }); C16_MEMGO = false;
-  { const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
+  { $('cap').classList.remove('onGold'); const fd = $('fade'); if (fd) { fd.style.transition = 'opacity 1.2s ease-out'; fd.style.opacity = '0'; setTimeout(() => { fd.style.background = ''; fd.style.opacity = ''; fd.style.transition = ''; }, 1300); } }
   $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
   setTimeout(() => { if (MODE === 'play') toast('Two children are planting a sapling. Gold petals are drifting round the courtyard: gather all twelve.'); }, 800);
 };

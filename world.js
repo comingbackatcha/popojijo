@@ -2463,7 +2463,7 @@ function bellstair(F) {
     sky: { top: '#02040e', mid: '#0a1230', bot: '#1a2450', fog: '#101a3a', near: 30, far: 120 },
     light: { sky: '#aab8ff', ground: '#2a2230', hemi: 1.1, sun: '#dfe2ff', sunI: 0.85, dir: [0.2, 0.9, 0.3] },
     floors: [], solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
-    spawn: C13S.entry.slice(), arena: { x: 0, z: 0, r: 9.2 }, moon: true, stars: true
+    spawn: C13S.entry.slice(), arena: { x: 0, z: 0, r: 9.2 }, moon: true, stars: true, camR: 29.6 /* Version 47.6h: the camera stays inside the well */
   };
   const S = Z.solids, B = new Builder(), R = rng(1321), lights = [];
   // the landings: round stone platforms with a bronze rim. Landing 0 is where Popo comes in; 1 to 5 hold the memory bells.
@@ -2481,7 +2481,7 @@ function bellstair(F) {
     Z.exits.push({ x0: x + dx * 6.3 - 0.9, z0: z + dz * 6.3 - 0.9, x1: x + dx * 6.3 + 0.9, z1: z + dz * 6.3 + 0.9, to: 'archive', at: [0, 20.6, Math.PI] });
     // the doorway in the well wall, and the dark passage behind it back to the Archive
     const wx = dx * 30.5, wz = dz * 30.5; for (const s of [-1, 1]) B.cyl('#a8392e', wx + dz * s * 1.8, 2.6, wz - dx * s * 1.8, 0.24, 5.2, 8); B.box('#2a1a1a', wx, 5.3, wz, 4.6, 0.4, 0.6, a); B.box('#a8392e', wx, 4.9, wz, 3.9, 0.24, 0.4, a);
-    B.box('#06060c', dx * 34, 2.6, dz * 34, 3.4, 5.4, 6, a); for (const s of [-1, 1]) B.box('#2e2420', dx * 33 + dz * s * 2.2, 2.6, dz * 33 - dx * s * 2.2, 0.8, 5.6, 5, a);
+    B.box('#06060c', dx * 34, 2.6, dz * 34, 3.4, 5.4, 6, a); CAMOCC.push({ x: dx * 34, z: dz * 34, hw: 2.4, hd: 3.4, y0: -1, h: 6, a }); /* Version 47.6h: the camera never backs into the dark passage */ for (const s of [-1, 1]) B.box('#2e2420', dx * 33 + dz * s * 2.2, 2.6, dz * 33 - dx * s * 2.2, 0.8, 5.6, 5, a);
     Z.c13gapA = a; }
   // the path between landings: drawn and made solid by the game, one stretch at a time (Z.c13path holds the points)
   Z.c13path = []; for (let k = 0; k < 5; k++) Z.c13path.push(C13S.path(k));
