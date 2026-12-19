@@ -416,7 +416,7 @@ function musicTick() {
 const SONGK = { village: [84, 2, 1], forest: [70, 4, 0], hero: [126, 9, 0], peak: [92, 2, 0], frost: [72, 11, 0], cliffs: [112, 2, 1], starfall: [76, 2, 1], moonless: [66, 4, 0], falls: [144, 4, 0],
   inkvale: [68, 9, 0], festival: [100, 7, 1], echo: [120, 4, 0], finale: [80, 2, 1], winter: [76, 11, 0], steps: [80, 2, 1], sled: [146, 4, 0], sasanami: [88, 5, 1],
   // [tempo, root, major, the song's own scale for the glide flute, beats in a bar]
-  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]], ch13: [84, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch14: [76, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch15: [96, 2, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch16: [70, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch17: [66, 2, 0, [0, 3, 5, 7, 10, 12, 15, 17], 3], ch18: [66, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3] };
+  ch9: [96, 7, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch10: [132, 9, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch11: [66, 2, 0, [0, 1, 5, 7, 10, 12, 13, 17]], ch12: [112, 4, 0, [0, 2, 3, 7, 8, 12, 14, 15]], ch13: [84, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch14: [76, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch15: [96, 2, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch16: [70, 5, 1, [0, 2, 5, 7, 9, 12, 14, 17]], ch17: [66, 2, 0, [0, 3, 5, 7, 10, 12, 15, 17], 3], ch18: [66, 3, 1, [0, 2, 5, 7, 9, 12, 14, 17], 3], ch19: [72, 10, 1, [0, 2, 5, 7, 9, 12, 14, 17], 4], ch20: [92, 4, 1, [0, 2, 5, 7, 9, 12, 14, 17], 4] };
 const FIGHTK = { fight: 9, boss: 2, shogun: 4, oboro: 9, kage: 2, sora: 11, kaza: 7, jijo: 2, heron: 4 };
 const LIVE = { alert: 0, alertTo: 0, glide: 0, glideTo: 0, e: -1, D: null, src: null, ph: null, phAt: 0, last: 0 };
 function liveBus() {
@@ -762,13 +762,15 @@ const REC = {
   ch15: { T: recTrack('score/z_ch15.mp3', 'ch15'), loop: [0.25, 80.25], gain: 1.7, lazy: true },
   ch16: { T: recTrack('score/z_ch16.mp3', 'ch16'), loop: [0.25, 109.964286], gain: 1.7, lazy: true },
   ch17: { T: recTrack('score/z_ch17b.mp3', 'ch17'), loop: [0.25, 87.522727], gain: 1.7, lazy: true },
-  ch18: { T: recTrack('score/z_ch18b.mp3', 'ch18'), loop: [0.25, 87.522727], gain: 1.7, lazy: true } // Version 47.9d: new songs (Ch17 6/8 ghost ship in the rain, Ch18 3/4 piano mirror lake)
+  ch18: { T: recTrack('score/z_ch18b.mp3', 'ch18'), loop: [0.25, 87.522727], gain: 1.7, lazy: true },
+  ch19: { T: recTrack('score/z_ch19.mp3', 'ch19'), loop: [0.25, 106.916667], gain: 1.7, lazy: true }, // Version 48.0: the Last Isle, tubular bells and choir climbing to a temple bell
+  ch20: { T: recTrack('score/z_ch20.mp3', 'ch20'), loop: [0.25, 83.728261], gain: 1.7, lazy: true } // Version 48.0: homecoming, marimba, kalimba and celesta // Version 47.9d: new songs (Ch17 6/8 ghost ship in the rain, Ch18 3/4 piano mirror lake)
 };
 /* which recorded song each area plays, so the next one can be fetched and warmed up before the player arrives */
 function zoneSongOf(id) {
   const G = typeof window !== 'undefined' && window.__g, F = (G && G.S && G.S.flags) || {};
   return ({ village: F.ch6 && !F.ch7 ? 'winter' : F.ch5 && !F.fest0 ? 'festival' : F.ch3 && !F.ch3boss ? 'moonless' : 'village', inkvale: 'inkvale', echoes: 'inkvale', kseal: 'inkvale', mistwood: 'forest', rooftops: 'hero', peak: 'peak', pass: 'frost', cliffs: 'cliffs', summit: 'cliffs',
-    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', archive: 'ch13', bellstair: 'ch13', tomoshi: 'ch14', lamproom: 'ch14', narushima: 'ch15', raijinden: 'ch15', harusono: 'ch16', ichiboku: 'ch16', kitecliffs: 'ch10', galepeak: 'ch10', chochinmaru: 'ch17', tomo: 'ch17', kagamijima: 'ch18', kagaminoma: 'ch18' })[id] || null;
+    falls: 'falls', mirror: 'moonless', moon: 'moonless', fields: 'starfall', observatory: 'starfall', skybridge: 'starfall', snowpath: 'sled', frostcave: 'winter', aurora: 'winter', steps: 'steps', sasanami: 'sasanami', heronlake: 'sasanami', teahouse: 'ch9', cloudroof: 'ch9', shiose: 'ch11', seabed: 'ch11', bellhall: 'ch11', kamibi: 'ch12', foxtower: 'ch12', archive: 'ch13', bellstair: 'ch13', tomoshi: 'ch14', lamproom: 'ch14', narushima: 'ch15', raijinden: 'ch15', harusono: 'ch16', ichiboku: 'ch16', kitecliffs: 'ch10', galepeak: 'ch10', chochinmaru: 'ch17', tomo: 'ch17', kagamijima: 'ch18', kagaminoma: 'ch18', saihate: 'ch19', ishigane: 'ch19', tsukikage: 'ch20', tsukiniwa: 'ch20' })[id] || null;
 }
 function trackFetch(T) {
   if (T.state !== 'idle' || typeof fetch === 'undefined') return;

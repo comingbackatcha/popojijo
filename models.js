@@ -148,6 +148,7 @@ export function makeVillager(kind) {
   if (kind === 'kaji') return makeKaji();
   const P = {
     elder: { fur: '#a9a39a', fur2: '#8a847b', robe: '#5b4a7a', robe2: '#3f3358', ear: 'round', h: 1.0, beard: true, staff: true },
+    sen: { fur: '#dcd6cc', fur2: '#c2bbb0', robe: '#3e4a5e', robe2: '#2a3242', ear: 'point', h: 1.08, beard: true, staff: true, headband: '#c8a050' },
     gonta: { fur: '#c98d50', fur2: '#a86f3a', robe: '#e9e2d0', robe2: '#c9c0aa', ear: 'round', h: 1.25, wide: 1.3, headband: '#ffffff', apron: true },
     mochi: { fur: '#f1f1f1', fur2: '#e6c79a', robe: '#e97f96', robe2: '#c95f78', ear: 'cat', h: 0.8 },
     tetsu: { fur: '#7c6a58', fur2: '#5f5144', robe: '#3c5a7a', robe2: '#2b425a', ear: 'point', h: 1.2, spear: true, helm: true },

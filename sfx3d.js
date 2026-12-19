@@ -164,11 +164,21 @@ function sfxAt(name, x, z, p, o) {
   const g = gn(k), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
   lp.frequency.value = Math.max(1100, 17000 / (1 + d * 0.085)) * (front < -0.25 ? 0.6 : 1);
   g.connect(lp); let tail = lp, pn = null;
-  if (c.createStereoPanner) { pn = c.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, side)) * 0.82 * Math.min(1, d / 2.5); lp.connect(pn); tail = pn; }
+  // Version 48: true 3D placement with the ear's own filtering (HRTF): in headphones a sound can sit behind, above or beside
+  // Popo-Jijo, not only left or right. Loudness and dullness with distance stay as before, so the panner only places it.
+  let hr = false;
+  if (c.createPanner && !S3.noHrtf && (S3.hr || 0) < (S3.phone ? 6 : 12)) {
+    try { pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'linear'; pn.refDistance = 1; pn.maxDistance = 10000; pn.rolloffFactor = 0;
+      const sx = dx * S3.rx + dz * S3.rz, fw = dx * S3.fx + dz * S3.fz, sc = (d < 0.05 ? 0 : 2 / d) * Math.min(1, d / 2.5), near0 = 1 - Math.min(1, d / 2.5);
+      const px = sx * sc, py = dy * sc, pz = -fw * sc - near0 * 1.2;
+      if (pn.positionX) { pn.positionX.value = px; pn.positionY.value = py; pn.positionZ.value = pz; } else pn.setPosition(px, py, pz);
+      lp.connect(pn); tail = pn; hr = true; S3.hr = (S3.hr || 0) + 1; } catch (e) { pn = null; }
+  }
+  if (!pn && c.createStereoPanner) { pn = c.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, side)) * 0.82 * Math.min(1, d / 2.5); lp.connect(pn); tail = pn; }
   tail.connect(AU.SFX.out);
   const sg = gn(k * (1 + Math.min(1.6, d * 0.05))); sg.connect(AU.SFX.send);
   try { S(t, { out: g, send: sg }, p); } catch (e) {}
-  setTimeout(() => { try { g.disconnect(); lp.disconnect(); if (pn) pn.disconnect(); sg.disconnect(); } catch (e) {} }, (o.life || 4) * 1000);
+  setTimeout(() => { try { g.disconnect(); lp.disconnect(); if (pn) pn.disconnect(); sg.disconnect(); } catch (e) {} if (hr) S3.hr = Math.max(0, (S3.hr || 1) - 1); }, (o.life || 4) * 1000);
 }
 // the air of each place: [room reverb, cave tail, [echo level, echo delay in seconds, echo feedback]]
 const PLACE = {
@@ -179,7 +189,8 @@ const PLACE = {
   echoes: [1.2, 0.9, [1.15, 0.48, 0.45], 1.15], kseal: [1.2, 1, [0.3, 0.3, 0.3]], snowpath: [0.35, 0, [0.15, 0.5, 0.15]],
   frostcave: [1.3, 1.15, [0.5, 0.28, 0.36]], aurora: [0.6, 0.2, [0.7, 0.86, 0.3]], steps: [0.8, 0, [0.6, 0.5, 0.25]],
   sasanami: [0.7, 0, [0.4, 0.38, 0.18]], heronlake: [0.5, 0, [0.55, 0.7, 0.25]],
-  teahouse: [0.6, 0, [0.9, 0.8, 0.3]], cloudroof: [0.55, 0, [1.0, 0.85, 0.32]], kitecliffs: [0.45, 0, [1.0, 0.85, 0.3]], galepeak: [0.4, 0, [1.0, 0.9, 0.32]], shiose: [0.5, 0, [0.9, 0.85, 0.35]], seabed: [0.5, 0.12, [0.3, 0.55, 0.22]], bellhall: [0.6, 0.18, [0.32, 0.6, 0.25]], kamibi: [0.6, 0.1, [0.85, 0.6, 0.3]], foxtower: [0.75, 0, [0.9, 0.5, 0.22]]
+  teahouse: [0.6, 0, [0.9, 0.8, 0.3]], cloudroof: [0.55, 0, [1.0, 0.85, 0.32]], kitecliffs: [0.45, 0, [1.0, 0.85, 0.3]], galepeak: [0.4, 0, [1.0, 0.9, 0.32]], shiose: [0.5, 0, [0.9, 0.85, 0.35]], seabed: [0.5, 0.12, [0.3, 0.55, 0.22]], bellhall: [0.6, 0.18, [0.32, 0.6, 0.25]], kamibi: [0.6, 0.1, [0.85, 0.6, 0.3]], foxtower: [0.75, 0, [0.9, 0.5, 0.22]],
+  saihate: [0.55, 0, [0.95, 0.9, 0.34]], ishigane: [0.5, 0, [1.05, 1.0, 0.36]], tsukikage: [1, 0, [0.45, 0.34, 0.12]], tsukiniwa: [0.6, 0.15, [0.8, 0.7, 0.3], 0.5]
 };
 function caveImpulse(c, dur) {
   // a dark stone tail: early reflections off near walls, then a dense wash with the highs soaked away

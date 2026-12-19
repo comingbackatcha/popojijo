@@ -3080,4 +3080,204 @@ function kagaminoma(F) {
   Z.static = B; Z.glows = lights;
   return Z;
 }
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku, chochinmaru, tomo, kagamijima, kagaminoma };
+/* Chapter 19: the Last Isle. A dark island at the western edge of the world, where Old Master Sen's memories are sealed in a
+   stone bell. A stair climbs it in five landings, and each landing remembers one of the Forgotten Isles (the lighthouse, the
+   drums, the garden, the ghost ship and the mirror lake). The top is the Stone Bell, guarded by two stone lion-dogs. */
+export const C19L = [
+  { name: 'The Last Isle', jp: '最果ての島', sky: { top: '#1c1a38', mid: '#6a4a72', bot: '#e8907a', fog: '#8a6a80' }, ground: '#3a3640', stone: '#5e5a66', tint: '#ffb48a', petal: '#d8c0d0' },
+  { name: 'Landing of the Lamp', jp: '灯の段', sky: { top: '#101a38', mid: '#30507a', bot: '#c89a7a', fog: '#4a6080' }, ground: '#5a5e6a', stone: '#6e7280', tint: '#ffd08a', petal: '#e8e0d8' },
+  { name: 'Landing of Drums', jp: '太鼓の段', sky: { top: '#141824', mid: '#3a4458', bot: '#8a8aa0', fog: '#4e566a' }, ground: '#5c5852', stone: '#6a6660', tint: '#d8e0ff', petal: '#e0d8cc' },
+  { name: 'Landing of Blossoms', jp: '花の段', sky: { top: '#2a1a40', mid: '#a05a7a', bot: '#ffc0a8', fog: '#b07a90' }, ground: '#6a5a62', stone: '#7a6a72', tint: '#ffc8d8', petal: '#ffd0e0' },
+  { name: 'Landing of Lanterns', jp: '提灯の段', sky: { top: '#0a0818', mid: '#2a1a30', bot: '#6a3a3a', fog: '#2e2030' }, ground: '#4a3a34', stone: '#5a4a44', tint: '#ffb060', petal: '#ffcf9a', night: true },
+  { name: 'Landing of Mirrors', jp: '鏡の段', sky: { top: '#060c20', mid: '#1a2a50', bot: '#5a6a98', fog: '#1e2a48' }, ground: '#6a7088', stone: '#7a8098', tint: '#cfe0ff', petal: '#e8f0ff', night: true }
+];
+export const C19S = { rad: 8, stele: [0, 4.6], lamps: [[-4.6, -1.2], [4.6, -1.2], [0, -4.8]], drums: [[-3.8, 1.0], [3.8, 1.0], [0, -3.8]], tree: [-3.6, 1.8], pool: [0, -1.2],
+  tora: [2.6, -5.6], bell: [0, 6.6], strike: [0, 3.6], dogs: [[-4.2, 3.4], [4.2, 3.4]], arenaR: 8.6 };
+// Version 48: a sea of soft cloud far below a high place, lit from above (merged into the static scenery, so it costs one draw)
+function cloudSea(B, y, r0, r1, n, col, col2, R) {
+  for (let k = 0; k < n; k++) { const a = R() * 6.283, d = r0 + R() * (r1 - r0), s = 5 + R() * 7; B.sph(k % 3 ? col : col2, Math.cos(a) * d, y - R() * 4, Math.sin(a) * d, s * 1.6, s * 0.42, 10, { emissive: '#000000' }); }
+}
+// Version 48: the Last Isle itself, a black mountain out of the sea (fogged like near ground, not hazed like far peaks)
+function isleRock(B, x, y, z, r, h, seed, col) { const m = new THREE.Mesh(peakGeo(r, h, seed, 0, 0.995, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); m.position.set(x, y, z); B.obj(m); return m; }
+function c19Stair(B, L, lights, dir, n, y0, z0, w) {
+  for (let k = 0; k < n; k++) { const y = y0 + dir * k * 0.26, z = z0 + dir * k * 0.52; B.box(L.stone, 0, y - 0.6, z, w, 1.2, 0.56); B.box(k % 2 ? L.ground : '#8a8690', 0, y + 0.005, z - dir * 0.22, w - 0.1, 0.01, 0.1);
+    if (k % 2 === 0) for (const s of [-1, 1]) B.box('#4e4a56', s * (w / 2 + 0.14), y + 0.35, z, 0.22, 0.7, 0.56);
+    if (k % 10 === 5) for (const s of [-1, 1]) { stoneLantern(B, s * (w / 2 + 0.9), z, lights, 0.75); B.box(L.stone, s * (w / 2 + 0.9), y - 0.9, z, 0.9, 1.8, 0.9); } }
+}
+function saihate(F) {
+  const i = Math.max(0, Math.min(5, (F && F.c19at) | 0)), L = C19L[i], R = rng(1900 + i * 37), lights = [], RAD = C19S.rad, first = i === 0, last = i === 5;
+  const Z = {
+    id: 'saihate', c19i: i, name: L.name, jp: L.jp, song: 'ch19', amb: i === 2 ? 'storm' : 'wind', kill: first ? 'water' : 'void', night: !!L.night, stars: !!L.night, noLeap: true,
+    noLeapHint: 'Only mist and the sea down there. Take the stair.',
+    sky: Object.assign({ near: 26, far: 130 }, L.sky),
+    light: { sky: L.night ? '#9fb0e8' : '#ffe0d0', ground: L.night ? '#16182a' : '#4a4052', hemi: L.night ? 1.0 : 1.1, sun: L.tint, sunI: L.night ? 0.75 : 1.15, dir: [-0.4, 0.6, 0.5] },
+    floors: [{ t: 'c', x: 0, z: 0, r: RAD }, rect(-1.8, RAD - 0.6, 1.8, RAD + 3.2)].concat(first ? [rect(-1.2, -RAD - 7.4, 1.2, -RAD + 0.6)] : [rect(-1.8, -RAD - 3.2, 1.8, -RAD + 0.6)]),
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: first ? [0, -RAD - 5.6, 0] : [0, -RAD - 1.6, 0]
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  // the landing: a disc of old dark stone, worn smooth, with a ring of paving and moss in the cracks
+  B.cyl(L.stone, 0, -1.6, 0, RAD + 0.4, 3.2, 64, RK); B.cyl(L.ground, 0, 0.004, 0, RAD, 0.02, 64);
+  for (let k = 0; k < 3; k++) B.cyl(k % 2 ? L.ground : L.stone, 0, 0.008 + k * 0.001, 0, RAD * (0.82 - k * 0.27), 0.012, 48);
+  const gap = a => { const s = Math.sin(a); return Math.abs(s) < 2.4 / RAD; };
+  for (let k = 0; k < 56; k++) { const a = k / 56 * 6.283, x = Math.sin(a) * (RAD + 0.15), z = Math.cos(a) * (RAD + 0.15); if (gap(a)) continue;
+    B.box(L.stone, x, 0.32, z, 0.9, 0.64, 0.5, a); if (k % 4 === 0) B.box('#3e3a44', x, 0.78, z, 0.26, 0.3, 0.26, a); S.push(circ(x * 0.99, z * 0.99, 0.55, 1)); }
+  for (let k = 0; k < 30; k++) { const a = R() * 6.283, r = RAD - 0.6 - R() * 1.4; if (gap(a)) continue; B.sph(L.night ? '#2e3a3a' : '#4e6a4a', Math.sin(a) * r, 0.05, Math.cos(a) * r, 0.22 + R() * 0.25, 0.08, 6); }
+  for (let k = 0; k < 60; k++) { const a = R() * 6.283, r = Math.sqrt(R()) * (RAD - 0.4); B.box(L.petal, Math.sin(a) * r, 0.016, Math.cos(a) * r, 0.1, 0.01, 0.07, R() * 6); }
+  // the memory stone of this landing: a tall carved stele on a plinth (the game lights it when its memory wakes)
+  if (!first) { const [sx, sz] = C19S.stele; B.box(L.stone, sx, 0.25, sz, 1.8, 0.5, 1.4); B.box('#4a4652', sx, 1.6, sz, 1.0, 2.6, 0.36); B.box('#3a3640', sx, 3.0, sz, 1.3, 0.18, 0.5);
+    S.push(box(sx, sz, 0.9, 0.7, 3)); Z.stele = { x: sx, z: sz, y: 1.8 };
+    Z.signs.push({ x: 3.0, z: 5.0, yaw: Math.PI, tablet: true, text: L.name + '. ' + ['', 'The first island: a lighthouse that forgot its light, and a pup who carried fire up its stair.', 'The second island: drums that fell asleep, and a bark that woke them.', 'The third island: a garden that forgot spring, and the friend Sen lost there.', 'The fourth island: a ghost ship of dark lanterns, lit one by one by a striped pup.', 'The fifth island: a lake of mirrors, and a choice that was Tora\'s to make.'][i] }); }
+  // each landing dresses itself as the island it remembers
+  if (i === 1) { // the lighthouse: three dark stone lanterns on the landing, and far out to sea a lighthouse on a stack of rock
+    for (const [x, z] of C19S.lamps) { B.box('#6e727e', x, 0.18, z, 0.9, 0.36, 0.9); B.cyl('#7a7e8a', x, 0.8, z, 0.17, 0.9, 6); B.box('#6e727e', x, 1.3, z, 0.8, 0.12, 0.8); B.box('#3a3a44', x, 1.66, z, 0.56, 0.58, 0.56); B.cone('#555a66', x, 2.2, z, 0.78, 0.5, 4, Math.PI / 4); S.push(circ(x, z, 0.5, 2)); }
+    B.cone('#2a2e3a', -46, -12, 60, 12, 40, 7, 0.3); B.cyl('#e8e4dc', -46, 14, 60, 1.6, 12, 12); for (let k = 0; k < 4; k++) B.cyl(k % 2 ? '#b8322a' : '#e8e4dc', -46, 8.6 + k * 2.4, 60, 1.64, 1.2, 12); B.cyl('#2a2a34', -46, 20.6, 60, 1.9, 0.4, 12); B.cyl('#ffe0a0', -46, 21.6, 60, 1.2, 1.6, 12, { emissive: '#ffb050' }); B.cone('#2a2a34', -46, 23.2, 60, 1.6, 1.6, 12);
+    lights.push([-46, 21.6, 60, '#ffd080', 4, 0]); }
+  if (i === 2) { // the drums: a sacred rope strung between two posts, and three drum stands (the drums are built by the game)
+    for (const s of [-1, 1]) { B.cyl('#5a3a2a', s * 6.2, 1.9, 4.4, 0.18, 3.8, 8); B.sph('#d8c8a0', s * 6.2, 3.9, 4.4, 0.22, 0.22, 8); S.push(circ(s * 6.2, 4.4, 0.3, 4)); }
+    for (let k = 0; k <= 16; k++) { const t = k / 16, x = -6.2 + t * 12.4, y = 3.5 - Math.sin(t * Math.PI) * 0.7; B.sph('#e8dcc0', x, y, 4.4, 0.16, 0.16, 6); if (k % 4 === 2) B.box('#f4f0e6', x, y - 0.5, 4.4, 0.1, 0.6, 0.02); }
+    for (const [x, z] of C19S.drums) { B.box('#3a2a22', x, 0.4, z, 1.5, 0.8, 1.0); S.push(circ(x, z, 0.85, 2)); } }
+  if (i === 3) { // the garden: a ring of low stone, moss, and a bare old cherry tree that the game brings into bloom
+    const [tx, tz] = C19S.tree; B.cyl('#6a5a5a', tx, 0.15, tz, 2.0, 0.3, 24); B.cyl('#4e5a3e', tx, 0.31, tz, 1.8, 0.02, 24); S.push(circ(tx, tz, 0.6, 4));
+    for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + 0.4, r = 5.6; cherry(B, Math.sin(a) * r * 1.2, Math.cos(a) * r - 1, 0.55 + R() * 0.2, R); } }
+  if (i === 4) { // the ship: a stretch of old deck planks, a broken mast, and lantern cords strung overhead (the lanterns are built by the game)
+    B.box('#6a4a34', 0, 0.03, -1.4, 7.2, 0.04, 5.4); for (let k = 0; k < 12; k++) B.box('#4a3426', -3.6 + k * 0.62 + 0.3, 0.055, -1.4, 0.03, 0.01, 5.4);
+    B.cyl('#5a3e2a', 4.4, 2.6, 2.6, 0.32, 5.2, 10); B.box('#5a3e2a', 4.4, 4.2, 2.6, 3.4, 0.18, 0.18); S.push(circ(4.4, 2.6, 0.45, 5));
+    for (const s of [-1, 1]) { B.cyl('#4a3426', s * 6.8, 2.4, -1, 0.16, 4.8, 8); S.push(circ(s * 6.8, -1, 0.3, 5)); } }
+  if (i === 5) { // the mirrors: a still round pool like polished silver, and a ring of pale crystal stones
+    const [px, pz] = C19S.pool; B.cyl('#9aa8c4', px, 0.02, pz, 3.2, 0.03, 40, { metalness: 0.95, roughness: 0.06, emissive: '#101828' }); B.add(G.torus(0.06, 48), '#c8b070', px, 0.05, pz, 3.3, 3.3, 3.3, Math.PI / 2);
+    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 6.2 + R() * 0.6; B.cone('#dfe8f6', Math.sin(a) * r, 0.9, Math.cos(a) * r, 0.3 + R() * 0.2, 1.8 + R(), 6, R(), { metalness: 0.5, roughness: 0.2, emissive: '#1a2438' }); } }
+  // stone lanterns at the stair heads
+  for (const [x, z] of [[-2.9, RAD - 1.4], [2.9, RAD - 1.4]].concat(first ? [] : [[-2.9, -RAD + 1.4], [2.9, -RAD + 1.4]])) { stoneLantern(B, x, z, lights, 0.9); S.push(circ(x, z, 0.36, 2)); }
+  // the stair down (or, on the shore, the black sand beach and the little pier where the boat ties up)
+  if (first) {
+    B.box('#2a262e', 0, -0.25, -RAD - 3.4, 13, 0.5, 6, 0, RK); for (let k = 0; k < 70; k++) B.sph(k % 3 ? '#3a3640' : '#56525e', (R() - 0.5) * 12, 0.02, -RAD - 1 - R() * 5, 0.08 + R() * 0.12, 0.45, 6);
+    B.box('#6a5a50', 0, -0.02, -RAD - 5.4, 2.0, 0.12, 4.2); for (const sx of [-1, 1]) for (let z = -RAD - 7; z <= -RAD - 3.6; z += 1.2) B.cyl('#4a3a30', sx * 0.92, -0.4, z, 0.09, 1.2, 6);
+    Z.floors.push(rect(-6.5, -RAD - 6.4, 6.5, -RAD + 0.6));
+    Z.water = { x: 0, z: -30, w: 300, d: 300, y: -0.32, color: '#4a4a6a' };
+    // wrecks of old boats half sunk in the sand, and a broken torii leaning at the foot of the stair
+    for (const [x, z, ry] of [[-5.0, -RAD - 2.6, 0.6], [5.2, -RAD - 3.6, -0.4]]) { B.box('#4a3a30', x, 0.1, z, 1.2, 0.4, 3.2, ry); B.box('#3a2c24', x, 0.35, z, 1.0, 0.1, 2.8, ry); }
+    torii(B, 0, RAD + 1.2, 0, 1.0);
+    // the isle rising behind the shore, black against the dusk, with the stair's lanterns zigzagging up it into the clouds
+    isleRock(B, 0, -8, 64, 30, 84, 191, '#2a2630'); isleRock(B, -28, -8, 48, 15, 42, 192, '#26222c'); isleRock(B, 26, -8, 54, 17, 50, 193, '#2c2832');
+    for (let k = 0; k < 16; k++) { const y = 12 + k * 3.4, zz = 40 + k * 1.3, xx = Math.sin(k * 1.25) * 7 * (1 - k / 18); B.sph('#ffcf7a', xx, y, zz, 0.32, 0.4, 6, { emissive: '#ff9a3a' }); if (k % 3 === 0) lights.push([xx, y, zz, '#ffb060', 2.4, 1]); }
+  } else { c19Stair(B, L, lights, -1, 40, -0.26, -RAD - 0.3, 3.6); for (const s of [-1, 1]) { B.box(L.stone, s * 1.5, 0.7, -RAD - 0.6, 0.45, 1.4, 0.45); B.cone('#3e3a44', s * 1.5, 1.55, -RAD - 0.6, 0.4, 0.3, 4, Math.PI / 4); S.push(circ(s * 1.5, -RAD - 0.6, 0.3, 2)); } }
+  // the stair up, into the mist, toward the next landing (or the Stone Bell at the top)
+  c19Stair(B, L, lights, 1, 40, 0.0, RAD + 0.3, 3.6);
+  { const ty = 40 * 0.26, tz = RAD + 0.3 + 40 * 0.52 + 7.4, N = last ? { stone: '#5a5a66', ground: '#6a6a78' } : C19L[i + 1];
+    B.cyl(N.stone, 0, ty - 1.6, tz, 8.4, 3.2, 48); B.cyl(N.ground, 0, ty + 0.004, tz, 8, 0.02, 48); torii(B, 0, tz - 8.2, 0, 1.0);
+    for (const x of [-3.2, 3.2]) { stoneLantern(B, x, tz - 6.8, null, 0.9); lights.push([x, ty + 1.3, tz - 6.8, '#ffb870', 3.2, 1]); } }
+  for (const s of [-1, 1]) B.box(L.stone, s * 1.3, 0.5, RAD + 0.2, 0.4, 1, 0.4);
+  // far below, the sea of mist and the dark sea; around, the jagged rocks of the isle, a little higher each landing
+  if (!first) cloudSea(B, -12 - i * 3, 14, 70, 34, L.night ? '#3a4058' : '#d8c8d4', L.night ? '#2e3448' : '#c8b4c4', R);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + i * 0.3, d = 64 + R() * 40; farPeak(B, Math.cos(a) * d, -40 - R() * 16 - i * 4, Math.sin(a) * d, 12 + R() * 12, 40 + R() * 26, k + i * 5, L.night ? '#1e2236' : '#4a4458', L.night ? '#3a4058' : '#8a7a8a', L.sky.fog, 0.6); }
+  B.geo(mountainRing(110, 230, 22, 61 + i, 7), L.night ? '#1a1e36' : '#4a4060');
+  // ways on: back down (once the landing below is done) and on up (once this landing's memory has woken)
+  if (!first) Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'saihate', at: [0, RAD + 1.6, Math.PI], c19at: i - 1 });
+  if (!last) Z.exits.push({ x0: -1.8, z0: RAD + 2.6, x1: 1.8, z1: RAD + 3.4, to: 'saihate', at: [0, -RAD - 1.6, 0], c19at: i + 1, flag: 'c19d' + i });
+  else Z.exits.push({ x0: -1.8, z0: RAD + 2.6, x1: 1.8, z1: RAD + 3.4, to: 'ishigane', at: [0, -C19S.arenaR + 0.8, 0], flag: 'c19d5' });
+  Z.gates.push({ flag: 'c19d' + i, x: 0, z: RAD + 0.9, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  if (first) Z.npcs.push({ id: 'tora19', kind: 'tora', name: 'Tora-Sen', x: C19S.tora[0], z: C19S.tora[1] - 2.4, yaw: 0.3 });
+  else Z.npcs.push({ id: 'tora19', kind: 'tora', name: 'Tora-Sen', x: C19S.tora[0], z: C19S.tora[1], yaw: 0.3 });
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The Stone Bell: the summit of the Last Isle, a round terrace above the clouds. A huge stone bell hangs in a weathered frame,
+   and two stone lion-dogs, A and Un, guard it. Nanashi has turned them grey. Ringing the bell makes them stop and listen. */
+function ishigane(F) {
+  const won = !!F.c19win, R = rng(1977), lights = [], AR = C19S.arenaR;
+  const Z = {
+    id: 'ishigane', name: 'The Stone Bell', jp: '石鐘', song: 'ch19', amb: 'wind', kill: 'void', noLeap: true,
+    noLeapHint: 'Only clouds, far below.',
+    sky: won ? { top: '#22305a', mid: '#a87a8a', bot: '#ffd8a8', fog: '#9a8a9a', near: 30, far: 140 } : { top: '#0c0e1c', mid: '#2a2a44', bot: '#6a5a70', fog: '#30304a', near: 22, far: 110 },
+    light: { sky: won ? '#ffe8d0' : '#b8c0e8', ground: '#24222e', hemi: 1.0, sun: won ? '#ffd8a8' : '#c8d0ff', sunI: 1.05, dir: [0.3, 0.8, -0.35] },
+    floors: [{ t: 'c', x: 0, z: 0, r: AR + 0.4 }, rect(-1.8, -AR - 2.4, 1.8, -AR + 0.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -AR + 0.8, 0], arena: { x: 0, z: 0, r: AR }, camR: AR + 0.6, night: !won, stars: true
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  B.cyl('#4a4652', 0, -2, 0, AR + 0.8, 4, 64, RK); B.cyl('#5a5662', 0, 0.004, 0, AR + 0.4, 0.02, 64);
+  for (let k = 0; k < 4; k++) B.add(G.torus(0.02, 64), k % 2 ? '#7a7484' : '#a89a70', 0, 0.02, 0, 2 + k * 2, 2 + k * 2, 2 + k * 2, Math.PI / 2);
+  for (let k = 0; k < 64; k++) { const a = k / 64 * 6.283, x = Math.sin(a) * (AR + 0.6), z = Math.cos(a) * (AR + 0.6); if (z < -AR + 0.4 && Math.abs(x) < 2.2) continue; B.box('#5e5a66', x, 0.4, z, 0.9, 0.8, 0.5, a); if (k % 4 === 0) B.box('#3e3a44', x, 0.96, z, 0.3, 0.32, 0.3, a); S.push(circ(x * 0.99, z * 0.99, 0.55, 1)); }
+  // the bell frame: two great stone posts and a heavy beam, with a roof of old tiles
+  { const [bx, bz] = C19S.bell; for (const s of [-1, 1]) { B.box('#4e4a56', bx + s * 2.6, 3.4, bz, 0.7, 6.8, 0.7); B.box('#3e3a44', bx + s * 2.6, 0.2, bz, 1.2, 0.4, 1.2); S.push(box(bx + s * 2.6, bz, 0.45, 0.45, 7)); }
+    B.box('#3e3a44', bx, 6.9, bz, 6.4, 0.6, 0.9); B.cone('#2a2a34', bx, 8.0, bz, 4.6, 1.6, 4, Math.PI / 4); B.box('#a89060', bx, 8.85, bz, 2.4, 0.2, 0.3);
+    CAMOCC.push({ x: bx, z: bz, hw: 3.4, hd: 1.2, y0: 5.2, h: 5 }); S.push(circ(bx, bz, 1.6, 6)); }
+  // the striker: a log hung on ropes beside the bell, swung by whoever stands at the mark
+  { const [sx, sz] = C19S.strike; B.cyl('#8a7a60', sx, 0.01, sz, 0.7, 0.02, 24, { emissive: '#3a2a10' }); }
+  // the lion-dogs' plinths (the lion-dogs themselves are built by the game, so they can wake)
+  for (const [x, z] of C19S.dogs) { B.box('#4e4a56', x, 0.45, z, 1.6, 0.9, 1.6); B.box('#5e5a66', x, 0.95, z, 1.4, 0.1, 1.4); }
+  // the sea of clouds far below, and jagged dark peaks standing out of it
+  cloudSea(B, -9, 12, 80, 40, won ? '#f0d8d0' : '#3a3a58', won ? '#e0c0c0' : '#2e2e48', R);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = 70 + R() * 50; farPeak(B, Math.cos(a) * d, -52 - R() * 20, Math.sin(a) * d, 14 + R() * 12, 44 + R() * 30, k + 70, won ? '#5a4a60' : '#1e2236', won ? '#c8a8b0' : '#3a4058', won ? '#9a8a9a' : '#30304a', 0.6); }
+  B.geo(mountainRing(120, 240, 20, 77, 7), won ? '#6a5a78' : '#1a1e36');
+  Z.exits.push({ x0: -1.8, z0: -AR - 2.6, x1: 1.8, z1: -AR - 1.8, to: 'saihate', at: [0, C19S.rad + 1.6, Math.PI], c19at: 5, flag: 'c19boss' });
+  Z.gates.push({ flag: 'c19boss', x: 0, z: -AR - 0.2, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  if (won) { Z.npcs.push({ id: 'sen19', kind: 'sen', name: 'Old Master Sen', x: -1.4, z: 2.4, yaw: Math.PI }); Z.npcs.push({ id: 'tora19b', kind: 'tora', name: 'Tora-Sen', x: 1.6, z: 2.0, yaw: Math.PI }); }
+  for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + 0.5; lights.push([Math.sin(a) * (AR - 0.6), 1.6, Math.cos(a) * (AR - 0.6), won ? '#ffd8a0' : '#9ab0ff', 1.6, 0]); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+/* Chapter 20: the Quiet Comes Home. Tsukikage as Popo-Jijo knows it, but Nanashi got there first and the whole valley has gone
+   grey and forgotten him. Six grey memory lanterns stand round the village; each one, barked back to light, calls a guardian from
+   Act One to help. Then the road south-east leads up to the Moon Shrine courtyard, where Nukegara waits. */
+export const C20S = { lan: [[-16, 12], [-10, 4], [-4, -6], [10, -8], [16, 10], [6, 20]], gate: [16, 29.2], sen: [-24.4, 19.6], tora: [-24.4, 25.4], arenaR: 9.6 };
+export const C20G = [
+  { k: 'ember', n: 'Emberfang', col: '#ff7a3a' }, { k: 'storm', n: 'Kurogumo', col: '#8ab0ff' }, { k: 'moon', n: 'Oboro', col: '#b894ff' },
+  { k: 'star', n: 'Sora', col: '#ffd27a' }, { k: 'shadow', n: 'Kage', col: '#9a7aff' }, { k: 'snow', n: 'Kazahana', col: '#dff0ff' }
+];
+function tsukikage(F) {
+  const won = !!F.c20win, Z = village(F);
+  Z.id = 'tsukikage'; Z.name = 'Tsukikage Village'; Z.jp = '月影の里'; Z.song = 'ch20'; Z.amb = won ? 'village' : 'wind';
+  Z.sky = won ? { top: '#2a3a78', mid: '#e08a6a', bot: '#ffd2a0', fog: '#e8a88a', near: 30, far: 95 } : { top: '#3a3c4a', mid: '#8a8890', bot: '#c8c4c4', fog: '#a8a6aa', near: 24, far: 90 };
+  Z.light = won ? Z.light : { sky: '#e8e6ea', ground: '#5a5a62', hemi: 1.15, sun: '#e8e4e0', sunI: 1.0, dir: [-0.6, 0.55, 0.35] };
+  Z.exits = []; Z.starfall = false; Z.stormMount = null;
+  // every road out is closed by Nanashi's grey, except the old road to the Moon Shrine once the six lanterns are lit
+  for (const [x, z, hw, hd] of [[-30, 2, 0.4, 2.2], [30, 2, 0.4, 2.2], [4, -29.7, 1.6, 0.4], [0, 29.9, 2.4, 0.4], [-12, 29.9, 2.2, 0.4], [-29.9, 22, 0.4, 2.2]])
+    Z.gates.push({ flag: 'c20never', x, z, hw, hd, h: 2.6, style: 'seal' });
+  Z.gates.push({ flag: 'c20lan', x: 16, z: 29.9, hw: 2.2, hd: 0.4, h: 2.6, style: 'seal' });
+  Z.floors.push(rect(14, 29, 18, 32));
+  Z.exits.push({ x0: 14, z0: 30.6, x1: 18, z1: 32.2, to: 'tsukiniwa', at: [0, -C20S.arenaR + 0.6, 0], flag: 'c20lan' });
+  Z.npcs = Z.npcs.map(n => Object.assign({}, n, { id: n.id + '20', wander: won ? n.wander : 0 }));
+  Z.npcs.push({ id: 'sen20', kind: 'sen', name: 'Old Master Sen', x: C20S.sen[0], z: C20S.sen[1], yaw: Math.PI / 2 });
+  Z.npcs.push({ id: 'tora20', kind: 'tora', name: 'Tora-Sen', x: C20S.tora[0], z: C20S.tora[1], yaw: Math.PI / 2 });
+  Z.signs = Z.signs.filter(s => s.tablet || !/^(North|South|East|West)/.test(s.text || ''));
+  Z.spawn = [-27, 24, Math.PI / 2];
+  return Z;
+}
+/* the Moon Shrine courtyard: a round stone yard high above the valley at night, the shrine to the north, a moon too big for the sky */
+function tsukiniwa(F) {
+  const won = !!F.c20win, R = rng(2020), lights = [], AR = C20S.arenaR;
+  const Z = {
+    id: 'tsukiniwa', name: 'The Moon Shrine', jp: '月の社', song: 'ch20', amb: 'heights', kill: 'void', noLeap: true, noLeapHint: 'Only the dark valley, far below.',
+    sky: won ? { top: '#16205a', mid: '#4a4a8a', bot: '#c8a8b8', fog: '#5a5a88', near: 30, far: 150 } : { top: '#0e0e16', mid: '#2a2a34', bot: '#5a5a64', fog: '#2e2e38', near: 22, far: 120 },
+    light: { sky: won ? '#dfe6ff' : '#c8c8d4', ground: '#22222c', hemi: 1.0, sun: won ? '#fff0d8' : '#d8d8e4', sunI: 1.0, dir: [0.2, 0.7, 0.6] },
+    floors: [{ t: 'c', x: 0, z: 0, r: AR + 0.4 }, rect(-1.8, -AR - 2.6, 1.8, -AR + 0.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -AR + 0.6, 0], arena: { x: 0, z: 0, r: AR }, camR: AR + 0.6, night: true, stars: true
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  B.cyl('#55525e', 0, -2, 0, AR + 0.8, 4, 64, RK); B.cyl('#8a8694', 0, 0.004, 0, AR + 0.4, 0.02, 64);
+  for (let k = 0; k < 5; k++) B.add(G.torus(0.02, 64), k % 2 ? '#6e6a7a' : '#c8b070', 0, 0.02, 0, 1.6 + k * 1.8, 1.6 + k * 1.8, 1.6 + k * 1.8, Math.PI / 2);
+  B.cyl('#e9e2d0', 0, 0.012, 0, 2.4, 0.01, 40); B.cyl('#8a8694', 0, 0.014, 0, 2.0, 0.012, 40);
+  for (let k = 0; k < 64; k++) { const a = k / 64 * 6.283, x = Math.sin(a) * (AR + 0.6), z = Math.cos(a) * (AR + 0.6); if (z < -AR + 0.4 && Math.abs(x) < 2.2) continue; if (z > AR - 1 && Math.abs(x) < 5) continue; B.box('#6a6676', x, 0.4, z, 0.9, 0.8, 0.5, a); if (k % 4 === 0) B.box('#4a4656', x, 0.96, z, 0.3, 0.32, 0.3, a); S.push(circ(x * 0.99, z * 0.99, 0.55, 1)); }
+  // the Moon Shrine itself to the north, with the great round window the moon rises through
+  shrineHall(B, 0, 0, AR + 4.6, 1.25); S.push(box(0, AR + 4.6, 7.2, 3.4, 6)); Z.floors.push(rect(-5, AR - 1, 5, AR + 1.4));
+  for (const x of [-4.2, 4.2]) { stoneLantern(B, x, AR - 0.6, lights, 1.0); S.push(circ(x, AR - 0.6, 0.4, 2)); }
+  torii(B, 0, -AR - 1.2, 0, 1.0); S.push(circ(-1.6, -AR - 1.2, 0.25, 4), circ(1.6, -AR - 1.2, 0.25, 4));
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + 0.39; if (Math.cos(a) > 0.8) continue; const x = Math.sin(a) * (AR - 0.9), z = Math.cos(a) * (AR - 0.9); stoneLantern(B, x, z, lights, 0.8); S.push(circ(x, z, 0.36, 2)); }
+  // a heap of grey forgotten things in the middle of the yard: what Nukegara is made of, before it stands up
+  if (!F.c20boss) for (let k = 0; k < 26; k++) { const a = R() * 6.283, r = R() * 2.2; B.box(k % 3 ? '#7a7884' : '#8e8c96', Math.sin(a) * r, 0.1 + R() * 0.3, 3.4 + Math.cos(a) * r * 0.8, 0.3 + R() * 0.5, 0.2 + R() * 0.3, 0.3 + R() * 0.5, R() * 6); }
+  // far below, the valley at night under a thin mist; around, the mountains
+  cloudSea(B, -14, 16, 70, 28, won ? '#4a4a7a' : '#34343e', won ? '#3a3a68' : '#2a2a34', R);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = 70 + R() * 45; farPeak(B, Math.cos(a) * d, -50 - R() * 20, Math.sin(a) * d, 16 + R() * 12, 46 + R() * 30, k + 90, won ? '#2a2e52' : '#24242e', won ? '#c8d0f0' : '#8a8a96', won ? '#5a5a88' : '#2e2e38', 0.5); }
+  B.geo(mountainRing(120, 240, 22, 93, 7), won ? '#22265a' : '#1e1e28');
+  Z.exits.push({ x0: -1.8, z0: -AR - 2.8, x1: 1.8, z1: -AR - 2.0, to: 'tsukikage', at: [16, 27.6, Math.PI], flag: 'c20boss' });
+  Z.gates.push({ flag: 'c20boss', x: 0, z: -AR - 0.2, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  if (won) { Z.npcs.push({ id: 'sen20b', kind: 'sen', name: 'Old Master Sen', x: -2.2, z: 5.4, yaw: Math.PI }, { id: 'tora20b', kind: 'tora', name: 'Tora-Sen', x: 2.2, z: 5.0, yaw: Math.PI }, { id: 'elder20b', kind: 'elder', name: 'Elder Hoshimi', x: -4.6, z: 2.4, yaw: 2.2 }); }
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku, chochinmaru, tomo, kagamijima, kagaminoma, saihate, ishigane, tsukikage, tsukiniwa };
