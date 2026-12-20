@@ -740,9 +740,6 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
  .logo .jp{font-size:13px}.logo .sub{font-size:11px;letter-spacing:.14em}
  #title .menuBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(330px,38vw)}
  #title #tCont,#title #tNew{grid-column:1/-1}
-/* Home Screen version: a tip on iPhone and iPad Safari to add the game to the Home Screen, hidden once it runs from the icon */
-:root{color-scheme:only light}.lterr{margin-top:6px;font-size:10px;opacity:.55;letter-spacing:0;text-transform:none;max-width:80vw}.a2hs{display:none;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.92;line-height:1.4}.a2hs svg{width:18px;height:18px;flex:none;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}body.a2hsOn .a2hs{display:flex}
-@media (display-mode: standalone),(display-mode: fullscreen){body.a2hsOn .a2hs{display:none}}
  #title .big{padding:10px 14px;font-size:16px}
  #title #tStory,#title #tCtl,#title #tOpt{font-size:12px;padding:8px 3px;min-height:42px;letter-spacing:.02em;line-height:1.15}
  #title .hintline,#title .privline{text-align:left;max-width:min(330px,38vw);font-size:11px;margin-top:6px}
@@ -750,6 +747,9 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
 /* touch screens: a menu card taller than the screen scrolls instead of being cut off (small phones held upright too) */
 @media (pointer:coarse){.ov>.card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch}}
 .rotTip{display:none}
+/* Home Screen version: a tip on iPhone and iPad Safari to add the game to the Home Screen, hidden once it runs from the icon */
+:root{color-scheme:only light}.lterr{margin-top:6px;font-size:10px;opacity:.55;letter-spacing:0;text-transform:none;max-width:80vw}.a2hs{display:none;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.92;line-height:1.4}.a2hs svg{width:18px;height:18px;flex:none;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}body.a2hsOn .a2hs{display:flex}
+@media (display-mode: standalone),(display-mode: fullscreen){body.a2hsOn .a2hs{display:none}}
 @media (pointer:coarse) and (orientation:portrait){.rotTip{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:#ffe2a8;opacity:.9}.rotTip svg{width:18px;height:18px;fill:none;stroke:#ffe2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}
 /* Version 47.3 (players' feedback): on a phone the training card sits small at the top-left, under the hearts, instead of across the middle,
    so it never covers the gold Talk label, the people you walk up to or the buttons. Drags pass through it; only Skip takes a tap. */
