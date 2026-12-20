@@ -1529,8 +1529,8 @@ function startSwing(k) {
   const sl = P.slash; sl.material.opacity = 0.9; sl.scale.setScalar(k === 3 ? 1.8 : 1); sl.position.set(P.x + Math.sin(P.yaw) * 0.6, (P.y || 0) + 0.75, P.z + Math.cos(P.yaw) * 0.6); sl.rotation.set(-Math.PI / 2, 0, P.yaw - Math.PI / 2 + 0.4);
   if (k === 3) { P.knock = [Math.sin(P.yaw) * 5, Math.cos(P.yaw) * 5]; for (let i = 0; i < (PHONE ? 10 : 18); i++) { const a = i / 18 * 6.283; FX.emit(P.x + Math.sin(a) * 1.6, 0.7, P.z + Math.cos(a) * 1.6, Math.sin(a) * 2, 0.2, Math.cos(a) * 2, 0.3, 0.4, '#cfe8ff', 0.8); } }
 }
-function artGain(n) { if (!S.flags.katana) return; const was = S.art; S.art = Math.min(100, S.art + n); if (was < 100 && S.art >= 100) { if (!S.flags.tut_art && !TUT.on) tutStart(['art'], 0); else hint('artReady', 'Ninja Art ready! Press ' + KY('X') + ' for Moonfang.'); try { SND('chime'); } catch (e) {} } artUI(); }
-function artUI() { const a = $('artbar'); if (!a) return; a.style.display = S.flags.katana ? '' : 'none'; $('artfill').style.width = S.art + '%'; a.classList.toggle('ready', S.art >= 100); const b = $('bX'); if (b) { b.style.display = S.flags.katana ? '' : 'none'; b.classList.toggle('ready', S.art >= 100); } }
+function artGain(n) { if (!S.flags.katana) return; const was = S.art; S.art = Math.min(100, S.art + n); if (was < 100 && S.art >= 100) { if (!S.flags.tut_art && !TUT.on) tutStart(['art'], 0); else hint('artReady', 'Ninja Art ready! Press ' + KY('X') + (gArtOn() ? ' and Emberfang answers.' : ' for Moonfang.')); try { SND('chime'); } catch (e) {} } artUI(); }
+function artUI() { const a = $('artbar'); if (!a) return; a.style.display = S.flags.katana ? '' : 'none'; $('artfill').style.width = S.art + '%'; a.classList.toggle('ready', S.art >= 100); const call = !!S.flags.gArtCall && S.art >= 100; a.classList.toggle('ember', call); { const sp = a.querySelector('span'); if (sp) sp.textContent = call ? (PHONE ? 'CALL EMBERFANG' : 'X: CALL EMBERFANG') : 'NINJA ART'; } const b = $('bX'); if (b) { b.style.display = S.flags.katana ? '' : 'none'; b.classList.toggle('ready', S.art >= 100); b.classList.toggle('ember', call); } }
 function startDodge() {
   if (P.dodgeCd > 0 || P.dodge > 0 || P.falling > 0 || P.lunge > 0 || FIN || P.air) return;
   const [mx, mz, m] = moveInput(); let dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw);
@@ -1858,10 +1858,163 @@ function startArt() {
   if (S.art < 100) return hint('artNot', 'Ninja Art charges as you land hits and perfect dodges.');
   const tg = ENT.enemies.filter(e => !e.dead && !e.passive && Math.hypot(e.x - P.x, e.z - P.z) < 14).slice(0, 5).map(e => ({ e, x: e.x, z: e.z, y: 0 }));
   if (BOSS && BOSS.alive && BOSS.m.visible && ['walk', 'breath', 'stomp', 'stunned', 'hover', 'swoop', 'land', 'crash', 'wave', 'sweep', 'raise', 'charge', 'ring', 'open', 'weave', 'puppets', 'reweave', 'down', 'dizzy', 'dazed', 'stuck', 'stalk', 'cast', 'tired', 'rest', 'rise'].includes(BOSS.state) && !BOSS.hidden && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < 18) tg.push({ boss: true, x: BOSS.x, z: BOSS.z, y: BOSS.y });
-  if (!tg.length) return hint('artNone', 'No foes close enough for Moonfang.');
+  if (!tg.length) return hint('artNone', gArtOn() ? 'No foes close enough for Emberfang to reach.' : 'No foes close enough for Moonfang.');
   S.art = 0; artUI(); FOCUS.t = 0; ripple(P.x, 1, P.z, 1.4); MODE = 'cine'; cinema(true);
+  if (gArtOn()) { if (S.flags.gArtCall) { delete S.flags.gArtCall; artUI(); save(); } CINE = { t: 0, kind: 'art', ember: true, len: 3.6, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1, done: new Set() }; ptBump('gArtEmber'); try { SND('barkBig', { v: 0.9 }); } catch (e) {} punch(4, 0.008, 0.3); return; }
   CINE = { t: 0, kind: 'art', len: 2.3, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1 };
   HIT('lunge', 1, 0.7, 'lunge'); punch(6, 0.01, 0.4); try { SND('smoke'); } catch (e) {}
+}
+/* Version 48.1 test (sample): Guardian Art, Emberfang. Once Emberfang's lantern is lit in Chapter 20, Ninja Art calls Emberfang:
+   Popo barks at the sky, the dragon sweeps in low over every foe nearby and breathes a line of fire across them, then climbs away. */
+function gArtOn() { return !!(S.flags.gArtEmber && S.flags.katana && !S.flags.gArtOff); }
+/* Version 48.1 test: Emberfang's gift. Sean (Dec 20): the gift comes some time after Popo beats Emberfang, right before the next boss.
+   On the Kumogami summit, as Popo walks up to the Storm Shogun's ring, Emberfang drops out of the clouds and lands on the path, bows his head and breathes
+   one ember to Popo; it settles into his paw medallion (a remembered guardian answering the one who remembered him). The Storm Shogun fight then starts
+   with the Ninja Art bar full, so the first time anyone calls Emberfang is against a real boss. Saves already past Chapter 2 see it once, at a calm moment. */
+const GIFT = { calm: 0 };
+function gift1Start(catchUp) {
+  c10QuietTips(); MODE = 'cine'; CINE = { t: 0, kind: 'gift1', len: catchUp ? 10.6 : 8.3, catchUp: !!catchUp, land: !catchUp }; cinema(true); $('hud').classList.remove('show'); $('pad').classList.remove('show');
+}
+function giftTick(dt) { // the catch-up for saves already past Chapter 2
+  const f = S.flags;
+ if (f.gArtEmber || !f.ch2boss || !f.katana || MODE !== 'play' || !BOSS || !BOSS.alive || !(BOSS.state === 'sleep' || BOSS.state === 'wait') || BOSS.hp < BOSS.max || f.fighting || P.dead || P.air || TUT.on || (typeof CHAL !== 'undefined' && CHAL && CHAL.on)) { GIFT.calm = 0; return; } // Version 48.1: in the next boss's arena, before the fight
+  if (['frostcave', 'echoes', 'kseal', 'teahouse', 'inkvale'].includes(S.zone)) { GIFT.calm = 0; return; }
+  GIFT.calm += dt; if (GIFT.calm > 1.0) { GIFT.calm = 0; gift1Start(true); }
+}
+function gift1Cam(C, dt) {
+  if (C.land) return gift1Land(C, dt);
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, u = P.model.userData;
+  if (!C.setup) { C.setup = true; if (S.zone === 'peak') try { skyDawn(1); } catch (e) {}
+    const L = Math.hypot(SUNDIR.x, SUNDIR.z) || 1; C.sx = SUNDIR.x / L; C.sz = SUNDIR.z / L; // toward the sunrise
+    P.yaw = Math.atan2(C.sx, C.sz); P.model.rotation.y = P.yaw; P.model.position.set(P.x, P.y || 0, P.z);
+    C.m = MD.makeDragon(); C.m.scale.setScalar(0.9); ZG.add(C.m); C.cx = P.x + C.sx * 34; C.cz = P.z + C.sz * 34; C.e = new THREE.Vector3(P.x, 4, P.z); C.med = new THREE.Vector3();
+    try { SND('dragonRoar', { v: 0.45 }); SND('wing', { v: 0.5 }); } catch (e) {} }
+  // Emberfang circles once, far out over the sunrise, then climbs away into it
+  const a = t * 0.55 + 1.2, cr = 12; C.m.position.set(C.cx + Math.sin(a) * cr, 16 + Math.sin(t * 0.8) * 1.2 + Math.max(0, t - 6) * 2.2, C.cz + Math.cos(a) * cr); C.m.rotation.y = a + Math.PI / 2; C.m.rotation.z = -0.25;
+  if (C.m.userData.wings) C.m.userData.wings.forEach(w => { w.arm.rotation.z = w.s * (Math.sin(t * 4) * 0.6 + 0.25); w.arm.rotation.y = -w.s * 0.3; });
+  // the ember: falls from him, drifts down to Popo, hovers at his nose, then settles into the medallion
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); (u.torso || P.model).getWorldPosition(C.med); C.med.x += fx * 0.28; C.med.z += fz * 0.28; C.med.y += 0.08;
+  const nose = [P.x + fx * 0.62 + fz * 0.22, (P.y || 0) + 1.18, P.z + fz * 0.62 - fx * 0.22]; // just off his nose, so his face stays in view
+  if (t > 1.0 && !C.drop) { C.drop = true; C.e0 = C.m.position.clone(); try { SND('flameOn', { v: 0.35 }); } catch (e) {} }
+  if (C.drop) {
+    if (t < 5.0) { const k = ease((t - 1.0) / 4.0); C.e.set(lerp(C.e0.x, nose[0], k) + Math.sin(t * 2.3) * 0.8 * (1 - k), lerp(C.e0.y, nose[1], k), lerp(C.e0.z, nose[2], k) + Math.cos(t * 1.9) * 0.8 * (1 - k)); }
+    else if (t < 7.6) C.e.set(nose[0] + Math.sin(t * 2) * 0.06, nose[1] + Math.sin(t * 3) * 0.05, nose[2] + Math.cos(t * 2) * 0.06);
+    else if (t < 8.3) { const k = ease((t - 7.6) / 0.7); C.e.set(lerp(nose[0], C.med.x, k), lerp(nose[1], C.med.y, k), lerp(nose[2], C.med.z, k)); }
+    if (t < 8.3) { const near = t > 4.2; if (Math.random() < (PHONE ? 0.6 : 0.9)) flame(C.e.x, C.e.y, C.e.z, (Math.random() - 0.5) * 0.12, 0.25, (Math.random() - 0.5) * 0.12, 0.28, near ? 0.16 : 0.3, '#ff9a40', near ? 0.6 : 0.8); if (Math.random() < 0.3) FX.emit(C.e.x, C.e.y, C.e.z, (Math.random() - 0.5) * 0.3, 0.3, (Math.random() - 0.5) * 0.3, 0.5, 0.035, '#ff9a40', 0.8); if (!near) fxLight(C.e.x, C.e.y, C.e.z, '#ff9a40', 8, 0.12); /* no light on Popo's face (Sean: no glow on Popo) */ }
+    if (t > 5.0 && !C.sniff) { C.sniff = true; try { SND('sniff', { v: 0.6 }); } catch (e) {} excite(0.6, 1.2); }
+    if (t >= 8.3 && !C.took) { C.took = true; sparks(C.med.x + fx * 0.15, C.med.y, C.med.z + fz * 0.15, PHONE ? 6 : 10, '#ffb060', 2); try { SND('chime', { rate: 0.8 }); SND('bnote', { f: 392, v: 0.4 }); } catch (e) {} banner('Guardian Art', 'EMBERFANG\'S FIRE'); rumble('perfect'); }
+  }
+  // camera: Popo small against the sunrise watching the sky; close as the ember reaches his nose; then out again
+  const sx = -C.sz, sz = C.sx; let k;
+  if (t < 4.0) { k = ease(t / 4.0); camera.position.set(P.x - C.sx * (3.4 + pt) + sx * 1.2, 0.6 + pt * 0.3, P.z - C.sz * (3.4 + pt) + sz * 1.2); camera.lookAt(lerp(P.x + C.sx * 6, C.e.x, k * 0.8), lerp(5, C.e.y + 0.3, k * 0.8), lerp(P.z + C.sz * 6, C.e.z, k * 0.8)); fovOvr = 52 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 8.6) { k = ease((t - 4.0) / 4.6); camera.position.set(P.x + C.sx * (1.9 + pt * 0.6) + sx * 0.7, 0.85 + pt * 0.2, P.z + C.sz * (1.9 + pt * 0.6) + sz * 0.7); camera.lookAt(P.x + C.sx * 0.3, 0.95 - k * 0.15, P.z + C.sz * 0.3); fovOvr = 40 + pt * 10; C.focus = P.model.position; C.ap = 0.005; }
+  else { k = ease((t - 8.6) / 2.0); camera.position.set(P.x - C.sx * lerp(2.6, 5, k) + sx * 1.4, lerp(1.0, 2.4, k), P.z - C.sz * lerp(2.6, 5, k) + sz * 1.4); camera.lookAt(P.x + C.sx * 10, lerp(1.2, 4, k), P.z + C.sz * 10); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 0.4 ? '' : t < 3.2 ? (S.zone === 'peak' ? 'Far above the mountain, Emberfang circles once in the new sun. A single ember falls.' : 'High above, Emberfang circles once in the morning sky. A single ember falls.')
+    : t < 6.0 ? 'EMBERFANG: A hundred nights, and no one remembered my name. You did, little one.'
+      : t < 8.6 ? 'EMBERFANG: Keep a spark of my fire. When your Ninja Art is full, call me, and I will come.' : '');
+}
+function gift1Land(C, dt) {
+  const t = Math.min(C.t * 1.38, 11.4), pt = camera.aspect < 0.9 ? 1 : 0; // Version 48.1: the same scene, played faster (about 8 s)
+  if (!C.setup) { C.setup = true;
+    P.yaw = 0; P.model.rotation.y = 0; P.vx = P.vz = 0; P.model.position.set(P.x, 0, P.z); // facing up the path to the Storm Shogun's ring
+    C.lx = P.x; C.lz = P.z + 5.4; C.m = MD.makeDragon(); C.m.scale.setScalar(0.62); ZG.add(C.m); C.e = new THREE.Vector3(P.x, 3, P.z); C.med = new THREE.Vector3(); C.hd = new THREE.Vector3();
+    try { SND('wing', { v: 0.8 }); } catch (e) {} }
+  const m = C.m, u = m.userData, face = Math.atan2(P.x - C.lx, P.z - C.lz);
+  // 0-2.6 he drops out of the clouds and lands on the path ahead; 2.6-8.4 he bows and breathes the ember; 8.6+ he lifts off over the ring and is gone into the storm
+  if (t < 2.6) { const k = ease(t / 2.6); m.position.set(lerp(C.lx - 9, C.lx, k), lerp(14, 0, k), lerp(C.lz + 6, C.lz, k)); m.rotation.y = lerp(face - 1.2, face, k); }
+  else if (t < 8.6) { m.position.set(C.lx, 0, C.lz); m.rotation.y = face; }
+  else { const k = ease((t - 8.6) / 2.6); m.position.set(C.lx + k * 3, k * k * 16, C.lz + k * 22); m.rotation.y = lerp(face, face + Math.PI, Math.min(1, k * 2)); }
+  if (t > 2.6 && !C.landed) { C.landed = true; try { SND('heavyThud', { v: 0.8 }); SND('dragonRoar', { v: 0.35 }); } catch (e) {} shake(0.4, 0.5); rumble('boss'); for (let i = 0; i < (PHONE ? 16 : 28); i++) { const a = Math.random() * 6.283; DUST.emit(C.lx + Math.sin(a) * 1.4, 0.2, C.lz + Math.cos(a) * 1.4, Math.sin(a) * 2.4, 0.6, Math.cos(a) * 2.4, 1.2, 0.5, '#eef2f8', 0.6); } }
+  if (t > 8.6 && !C.up) { C.up = true; try { SND('wing', { v: 0.8 }); SND('dragonRoar', { v: 0.5 }); } catch (e) {} }
+  const flap = t < 2.6 || t > 8.6; if (u.wings) u.wings.forEach(w => { w.arm.rotation.z = w.s * (flap ? Math.sin(t * 7) * 0.7 + 0.2 : 0.78); w.arm.rotation.y = -w.s * (flap ? 0.3 : 0.62); w.arm.rotation.x = flap ? 0 : -0.45; });
+  const bow = t > 2.9 && t < 8.6 ? ease(Math.min(1, (t - 2.9) / 1.0)) * (t > 7.9 ? 1 - ease((t - 7.9) / 0.7) : 1) : 0; if (u.neck) u.neck.rotation.x = bow * 0.55; if (u.jaw) u.jaw.rotation.x = t > 3.5 && t < 4.3 ? 0.35 : 0.04;
+  // the ember: out of his jaws, across to Popo's nose, then into the medallion
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); (P.model.userData.torso || P.model).getWorldPosition(C.med); C.med.x += fx * 0.28; C.med.z += fz * 0.28; C.med.y += 0.08;
+  const nose = [P.x + 0.5, 1.12, P.z + 0.5]; // hovering just beside his muzzle, clear of his face
+  if (t > 3.6 && !C.drop) { C.drop = true; (u.head || m).getWorldPosition(C.hd); C.e0 = C.hd.clone(); try { SND('flameOn', { v: 0.35 }); } catch (e) {} }
+  if (C.drop) {
+    if (t < 5.4) { const k = ease((t - 3.6) / 1.8); C.e.set(lerp(C.e0.x, nose[0], k), lerp(C.e0.y, nose[1], k) + Math.sin(k * Math.PI) * 0.4, lerp(C.e0.z, nose[2], k)); }
+    else if (t < 7.6) C.e.set(nose[0] + Math.sin(t * 2) * 0.06, nose[1] + Math.sin(t * 3) * 0.05, nose[2] + Math.cos(t * 2) * 0.06);
+    else if (t < 8.3) { const k = ease((t - 7.6) / 0.7); C.e.set(lerp(nose[0], C.med.x, k), lerp(nose[1], C.med.y, k), lerp(nose[2], C.med.z, k)); }
+    if (t < 8.3) { const near = t > 4.6; if (Math.random() < (PHONE ? 0.6 : 0.9)) flame(C.e.x, C.e.y, C.e.z, (Math.random() - 0.5) * 0.12, 0.25, (Math.random() - 0.5) * 0.12, 0.28, near ? 0.16 : 0.26, '#ff9a40', near ? 0.6 : 0.8); if (Math.random() < 0.3) FX.emit(C.e.x, C.e.y, C.e.z, (Math.random() - 0.5) * 0.3, 0.3, (Math.random() - 0.5) * 0.3, 0.5, 0.035, '#ff9a40', 0.8); }
+    if (t > 5.4 && !C.sniff) { C.sniff = true; try { SND('sniff', { v: 0.6 }); } catch (e) {} excite(0.6, 1.2); }
+    if (t >= 8.3 && !C.took) { C.took = true; sparks(C.med.x + fx * 0.15, C.med.y, C.med.z + fz * 0.15, PHONE ? 6 : 10, '#ffb060', 2); try { SND('chime', { rate: 0.8 }); SND('bnote', { f: 392, v: 0.4 }); } catch (e) {} banner('Guardian Art', 'EMBERFANG\'S FIRE'); rumble('perfect'); }
+  }
+  // camera: low behind Popo for the landing; from the side, close, for the ember; wide behind him as Emberfang flies off over the ring
+  let k;
+  if (t < 3.4) { k = ease(t / 3.4); camera.position.set(P.x - 1.6 - pt * 0.4, 0.7 + pt * 0.3, P.z - 3.2 - pt * 1.2); camera.lookAt(lerp(m.position.x, C.lx, 0.5), lerp(m.position.y + 1, 1.8, k), lerp(m.position.z, C.lz, 0.5)); fovOvr = 54 + pt * 12; C.focus = null; C.ap = 0.002; }
+  else if (t < 5.4) { k = ease((t - 3.4) / 2.0); camera.position.set(P.x - 1.1 - pt * 0.3, 1.25 + pt * 0.3, P.z - 2.1 - pt * 1.0); camera.lookAt(P.x + 0.25, lerp(1.9, 1.3, k), P.z + lerp(3.0, 1.6, k)); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; } // over his shoulder: the bowed head and the ember coming down to him
+  else if (t < 8.6) { k = ease((t - 5.4) / 3.2); camera.position.set(P.x + 0.95 + pt * 0.2, 0.95 + pt * 0.15, P.z + 1.9 + pt * 0.8 - k * 0.2); camera.lookAt(P.x + 0.12, 1.0, P.z + 0.15); fovOvr = 42 + pt * 10; C.focus = P.model.position; C.ap = 0.004; } // close on his face with the ember at his nose
+  else { k = ease((t - 8.6) / 2.8); camera.position.set(P.x - 1.2, 0.9 + k * 1.2, P.z - 3.4 - k * 1.2); camera.lookAt(lerp(C.lx, m.position.x, 0.6), lerp(2, m.position.y, 0.5), lerp(C.lz, m.position.z, 0.6)); fovOvr = 54 + pt * 12; C.focus = null; C.ap = 0.002; }
+  C.hotAt = [P.x + 0.6, 1.9, P.z + 0.4];
+  capt(t < 2.4 || t > 11.0 ? '' : 'EMBERFANG: You remembered me, little one. Keep a spark of my fire.');
+}
+function gift1End(C) {
+  if (C.m && C.m.parent) C.m.parent.remove(C.m);
+  S.flags.gArtEmber = 1; save(); try { ptBump('gift1'); } catch (e) {}
+  if (!C.catchUp) { S.flags.gArtFirst = 1; if (BOSS && BOSS.kind === 'shogun' && BOSS.state === 'sleep') { P.z = Math.max(P.z, -13.4); P.model.position.set(P.x, 0, P.z); P.yaw = 0; P.model.rotation.y = 0; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); shogunIntro(); return; } MODE = 'play'; cinema(false); $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); return; }
+  MODE = 'play'; cinema(false); $('cine').classList.remove('on'); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
+  delete S.flags.gArtTest; S.art = 100; S.flags.gArtCall = 1; artUI(); save(); // Version 48.1: older saves get it right before their next boss, with a full bar to try it
+  setTimeout(() => { if (MODE === 'play') toast('Your Ninja Art is full. Press ' + actText('x') + ' in the fight ahead, and Emberfang answers!'); }, 700);
+}
+function ptBump(k) { try { ptSet(d => { d.gArt = d.gArt || {}; d.gArt[k] = (d.gArt[k] || 0) + 1; }); } catch (e) {} }
+function gArtEmberCam(C, dt) {
+  const t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, n = C.tg.length;
+  if (!C.setup) { C.setup = true;
+    const cx = C.tg.reduce((a, q) => a + q.x, 0) / n, cz = C.tg.reduce((a, q) => a + q.z, 0) / n; let dx = cx - C.ox, dz = cz - C.oz, d = Math.hypot(dx, dz);
+    if (d < 1) { dx = Math.sin(C.oy); dz = Math.cos(C.oy); d = 1; } dx /= d; dz /= d; C.dx = dx; C.dz = dz; C.cx = cx; C.cz = cz;
+    // the pass: in from high behind Popo, low over the foes, out and up beyond them
+    C.p0 = [C.ox - dx * 16, 10, C.oz - dz * 16]; C.p1 = [(C.ox + cx) / 2, 2.2, (C.oz + cz) / 2]; C.p2 = [cx + dx * 18, 13, cz + dz * 18];
+    for (const q of C.tg) q.s = (q.x - C.ox) * dx + (q.z - C.oz) * dz; // how far along the pass each foe stands
+    P.yaw = Math.atan2(dx, dz); P.model.rotation.y = P.yaw; C.oy = P.yaw; C.burn = [];
+    { const mx = (C.ox + cx) / 2, mz = (C.oz + cz) / 2, ph = camera.aspect < 0.9 ? 3 : 0, free = (x, z, rr) => c20Free(x, z, rr), meshes = [];
+      // Version 48.1: trees and roofs block the view too, not only the walls in the solids list, so the shots are checked with rays against the scene
+      try { (ZG || scene).traverse(o => { if (!(o.isMesh || o.isInstancedMesh) || !o.visible) return; for (let q2 = o.parent; q2; q2 = q2.parent) if (!q2.visible || q2 === P.model) return; const mm = Array.isArray(o.material) ? o.material[0] : o.material; if (!mm || (mm.transparent && mm.opacity < 0.5) || o === P.model) return; meshes.push(o); }); } catch (e) {}
+      const see = (ax, ay, az, bx, by, bz) => { if (!meshes.length) return true; _swO.set(ax, ay, az); _swD.set(bx - ax, by - ay, bz - az); const L = _swD.length(); if (L < 0.3) return true; _swD.multiplyScalar(1 / L); _swR.set(_swO, _swD); _swR.near = 0.4; _swR.far = L; return !_swR.intersectObjects(meshes, false).length; };
+      // the side for the wide shot: clear of trees and houses where the camera starts and where it ends
+      let best = null; for (const rr of [9 + n * 0.5 + ph, 12 + n * 0.5 + ph, 7 + ph]) { for (const rot of [0, 0.45, -0.45]) { for (const sd of [1, -1]) { const ux = -dz * Math.cos(rot) - dx * Math.sin(rot), uz = dx * Math.cos(rot) - dz * Math.sin(rot), ax = mx + ux * rr * sd - dx * 2.5, az = mz + uz * rr * sd - dz * 2.5, bx = mx + ux * rr * sd + dx * 1.5, bz = mz + uz * rr * sd + dz * 1.5, ay = 2.6 + ph * 0.3, by = 3.4 + ph * 0.3;
+        if (free(ax, az, 1.6) && free(bx, bz, 1.6) && see(mx, 1.2, mz, ax, ay, az) && see(mx, 1.2, mz, bx, by, bz) && see(cx, 1.2, cz, ax, ay, az) && see(cx, 1.2, cz, bx, by, bz) && see(C.p1[0], 3, C.p1[2], ax, ay, az) && see(C.p1[0], 3, C.p1[2], bx, by, bz)) { best = [sd, rr, ux * sd, uz * sd]; break; } } if (best) break; } if (best) break; }
+      C.side = best ? best[0] : 1; C.r = best ? best[1] : 9 + n * 0.5 + ph; C.ux = best ? best[2] : -dz; C.uz = best ? best[3] : dx;
+      // no clear side in a crowded spot: a high crane shot from behind Popo, over the roofs and trees, looking down the line of fire
+      C.crane = !best; if (C.crane) { C.ch = 7.5; for (const hh of [7.5, 9.5, 12]) if (see(C.ox, 1.2, C.oz, C.ox - dx * 6, hh, C.oz - dz * 6) && see(mx, 1, mz, C.ox - dx * 6, hh, C.oz - dz * 6)) { C.ch = hh; break; } }
+      // the bark shot: the first clear spot round Popo, from the front first
+      C.ba = 0; for (const a of [0.5, -0.5, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4]) { const ya = Math.atan2(dx, dz) + a; const qx = C.ox + Math.sin(ya) * 3.6, qz = C.oz + Math.cos(ya) * 3.6; if (free(qx, qz, 0.9) && see(C.ox, 0.9, C.oz, qx, 0.6, qz) && see(qx, 0.6, qz, C.ox, 3.2, C.oz) && see(qx, 0.6, qz, C.ox - dx * 5, 6, C.oz - dz * 5)) { C.ba = a; break; } } }
+    C.m = MD.makeDragon(); C.m.scale.setScalar(0.68); ZG.add(C.m); C.m.position.set(C.p0[0], C.p0[1], C.p0[2]);
+    C.grey0 = (typeof C20 !== 'undefined' && C20) ? C20.grey : null; }
+  const u = C.m.userData, k = clamp((t - 0.7) / 2.1, 0, 1), q = 1 - k;
+  const bz = (i) => q * q * C.p0[i] + 2 * q * k * C.p1[i] + k * k * C.p2[i], dz2 = (i) => 2 * q * (C.p1[i] - C.p0[i]) + 2 * k * (C.p2[i] - C.p1[i]);
+  C.m.position.set(bz(0), bz(1), bz(2)); C.m.rotation.y = Math.atan2(dz2(0), dz2(2)); C.m.rotation.x = -Math.atan2(dz2(1), Math.hypot(dz2(0), dz2(2))) * 0.6;
+  if (u.wings) u.wings.forEach(w => { w.arm.rotation.z = w.s * (Math.sin(t * (k > 0.25 && k < 0.7 ? 5 : 9)) * 0.7 + 0.2); w.arm.rotation.y = -w.s * 0.3; });
+  const breathing = k > 0.22 && k < 0.72;
+  if (u.jaw) u.jaw.rotation.x = breathing ? 0.55 : 0.05;
+  if (t > 0.6 && !C.roar) { C.roar = true; try { SND('dragonRoar', { v: 0.8 }); SND('wing', { v: 0.7 }); } catch (e) {} }
+  if (breathing) {
+    if (!C.br) { C.br = true; try { SND('breath', { v: 0.9 }); SND('flameOn', { v: 0.7 }); } catch (e) {} }
+    const hp = new THREE.Vector3(); (u.head || C.m).getWorldPosition(hp); const fx = Math.sin(C.m.rotation.y), fz = Math.cos(C.m.rotation.y);
+    for (let i = 0; i < (PHONE ? 5 : 9); i++) { const a = (Math.random() - 0.5) * 0.5, s = 7 + Math.random() * 4; flame(hp.x + fx * 0.6, hp.y - 0.1, hp.z + fz * 0.6, (fx * Math.cos(a) - fz * Math.sin(a)) * s * 0.55, -6 - Math.random() * 3, (fz * Math.cos(a) + fx * Math.sin(a)) * s * 0.55, 0.55, 0.9 + Math.random() * 0.6, '#ffc870', 0.75); }
+    const gx = hp.x + fx * 1.4, gz = hp.z + fz * 1.4; if (Math.random() < 0.7) C.burn.push({ x: gx, z: gz, t: 1.4 }); fxLight(gx, 1.2, gz, '#ff7a2a', 70, 0.25);
+    // a foe catches fire as the breath runs over it
+    const along = (gx - C.ox) * C.dx + (gz - C.oz) * C.dz;
+    for (const q2 of C.tg) if (!C.done.has(q2) && along >= q2.s - 1.2) { C.done.add(q2); explode(q2.x, 0.8, q2.z, 0.5); shake(0.3, 0.25); rumble('art'); HIT('heavy', 0.8, 0.9, 'slam');
+      if (q2.boss) C.bossDmg = 5; else if (!q2.e.dead) hurtEnemy(q2.e, 6, C.ox, C.oz, 'art'); } }
+  if (k >= 0.72) for (const q2 of C.tg) if (!C.done.has(q2)) { C.done.add(q2); explode(q2.x, 0.8, q2.z, 0.5); if (q2.boss) C.bossDmg = 5; else if (!q2.e.dead) hurtEnemy(q2.e, 6, C.ox, C.oz, 'art'); }
+  for (let i = C.burn.length - 1; i >= 0; i--) { const b = C.burn[i]; b.t -= dt; if (b.t <= 0) { C.burn.splice(i, 1); continue; } if (Math.random() < (PHONE ? 0.35 : 0.6)) flame(b.x + (Math.random() - 0.5) * 0.6, 0.15, b.z + (Math.random() - 0.5) * 0.6, 0, 2.2, 0, 0.5, 0.6, '#ffc870', 0.6 * b.t); }
+  // in the grey village, colour floods back for a moment wherever Emberfang's fire runs
+  if (C.grey0 != null && C20) { const w = t < 1.2 ? 0 : t < 2.8 ? ease((t - 1.2) / 0.6) : 1 - ease((t - 2.8) / 0.8); C20.grey = lerp(C.grey0, Math.min(C.grey0, 0.12), w); }
+  // Popo: looks up and barks at the start, then watches the pass
+  P.model.position.set(C.ox, 0, C.oz); P.model.rotation.y = C.oy;
+  // camera: low behind Popo looking up; wide from the side for the pass; back behind Popo as the dragon climbs away
+  const sx = C.ux, sz = C.uz, mx = (C.ox + C.cx) / 2, mz = (C.oz + C.cz) / 2, dp = C.m.position;
+  if (t < 1.0) { // a low shot round Popo: he barks at the sky and the dragon comes down out of it
+    const e = ease(t / 1.0), ya = C.oy + C.ba, rr = 3.0 + pt * 1.0; camera.position.set(C.ox + Math.sin(ya) * rr, 0.5 + pt * 0.2, C.oz + Math.cos(ya) * rr);
+    camera.lookAt(lerp(C.ox, dp.x, 0.02), 1.3 + e * 0.8, lerp(C.oz, dp.z, 0.02)); fovOvr = 62 + pt * 10; C.focus = null; C.ap = 0.0015; }
+  else if (C.crane) { const e = ease((t - 1.0) / (C.len - 1.0)); camera.position.set(C.ox - C.dx * lerp(6, 4, e) + sx * 1.5, C.ch + pt * 1.5, C.oz - C.dz * lerp(6, 4, e) + sz * 1.5);
+    camera.lookAt(lerp(mx, dp.x, 0.3), lerp(0.8, dp.y, 0.25), lerp(mz, dp.z, 0.3)); fovOvr = 60 + pt * 12; C.focus = null; C.ap = 0.001; }
+  else { // wide from the side: the pass, the fire line, and the climb away
+    const e = ease((t - 1.0) / (C.len - 1.0)), r = C.r; camera.position.set(mx + sx * r - C.dx * lerp(2.5, 0, e), 2.6 + pt + e * 0.8, mz + sz * r - C.dz * lerp(2.5, 0, e));
+    { const fw = t < 2.3 ? 0.45 : lerp(0.45, 0.12, ease((t - 2.3) / 0.8)); camera.lookAt(lerp(mx, dp.x, fw), lerp(1.0, dp.y, fw * 0.9), lerp(mz, dp.z, fw)); } fovOvr = 58 + pt * 12; C.focus = null; C.ap = 0.001; }
+  if (t >= C.len - 0.05 && C.m.parent) C.m.parent.remove(C.m);
 }
 function clawHits() {
   const fin = P.swingK === 3, dash = P.dashS > 0 && P.swingK === 2, reach = fin ? 2.5 : dash ? 2.3 : 1.75, cone = fin ? Math.PI : dash ? 1.0 : 1.25;
@@ -3799,7 +3952,7 @@ function updateShogun(dt) {
   const dx = P.x - B.x, dz = P.z - B.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), fast = B.phase === 3 ? 1.3 : B.phase === 2 ? 1.12 : 1;
   const face = k => { B.yaw += angDiff(B.yaw, want) * Math.min(1, dt * k * fast); };
   let aR = [-0.35, 0, 0.1], aL = [-0.25, 0, -0.15], sw = 0.3, lean = 0, low = 0, armK = 6, charge = 0;
-  if (B.state === 'sleep') { if (P.z > -12.6 && MODE === 'play') shogunIntro(); return; }
+  if (B.state === 'sleep') { if (MODE === 'play' && !S.flags.gArtEmber && S.flags.katana && P.z > -19 && !P.air && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on)) { gift1Start(false); return; } if (P.z > -12.6 && MODE === 'play') shogunIntro(); return; }
   if (B.state === 'intro') {
     // he falls out of the storm in a bolt, kneels, rises and calls the lightning into his blade
     if (B.t < 2.3) { B.m.visible = false; if (!B.pre && B.t > 1.1) { B.pre = true; zap(B.x + 14, 46, B.z + 30, B.x + 4, 16, B.z + 18, 0.3, 0.3); skyFlash(0.5); SND('zap'); } }
@@ -4241,6 +4394,8 @@ function cineCamera(dt) {
   } else if (C.kind === 'win5') { win5Cam(C, dt);
   } else if (C.kind === 'ch5intro') { ch5IntroCam(C, dt); if (C.t > 22.6 && C.card) $('chCard').classList.remove('show');
   } else if (C.kind === 'home') { homeCam(C, dt);
+  } else if (C.kind === 'gift1') { gift1Cam(C, dt);
+  } else if (C.kind === 'art' && C.ember) { gArtEmberCam(C, dt);
   } else if (C.kind === 'art') {
     // crouch and draw, blink through every target, then the cuts land together
     const n = C.tg.length, b0 = 0.45, per = 1.05 / n;
@@ -4451,9 +4606,13 @@ function endCine(force) {
   if (C6END[k]) return C6END[k](C);
   if (C7END[k]) return C7END[k](C);
   if (k === 'zone') { MODE = 'play'; snapCam = false; camPos.copy(camera.position); camLook.set(P.x, 1.85, P.z); hud(); return; }
-  if (k === 'art') { MODE = 'play'; FOCUS.k = 0; P.model.position.set(P.x, P.y, P.z); hud(); if (C.bossDmg && BOSS && BOSS.alive) { BOSS.flash = 0; hitBoss(C.bossDmg, 'art'); } return; }
+  if (k === 'gift1') return gift1End(C);
+  if (k === 'art') { if (C.m && C.m.parent) C.m.parent.remove(C.m); MODE = 'play'; FOCUS.k = 0; P.model.position.set(P.x, P.y, P.z); hud(); if (C.bossDmg && BOSS && BOSS.alive) { BOSS.flash = 0; hitBoss(C.bossDmg, 'art'); }
+    // Version 48.1: Emberfang's fire knocks the Storm Shogun out of his storm: down on one knee, open to Popo's claws
+    if (C.ember && C.bossDmg && BOSS && BOSS.alive && BOSS.kind === 'shogun' && MODE === 'play' && BOSS.state !== 'roar') { const B = BOSS; B.state = 'stunned'; B.stun = 4.5; B.t = 0; B.y = 0; B.flash = 0.3; explode(B.x, 2.4, B.z, 1.2); shake(0.6, 0.6); try { SND('heavyThud', { v: 0.9 }); } catch (e) {} banner('KUROGUMO FALLS', 'Stunned: strike now!'); }
+    return; }
   if (k === 'boss') { $('bossCard').classList.remove('show'); BOSS.y = 0; BOSS.landed = true; BOSS.state = 'walk'; BOSS.t = 0; BOSS.cd = 1.5; MODE = 'play'; hud(); setTimeout(() => toast('A wall of fire seals the arena behind you. It lifts once Emberfang falls.'), 900); }
-  else if (k === 'boss2') { $('bossCard').classList.remove('show'); BOSS.y = 0; BOSS.landed = true; BOSS.m.visible = true; BOSS.state = 'walk'; BOSS.t = 0; BOSS.cd = 1.6; BOSS.raised = BOSS.roared = true; MODE = 'play'; hud(); setTimeout(() => toast('Dodge the blade and the lightning. When the crystal in his helmet glows, throw a shuriken!'), 900); }
+  else if (k === 'boss2') { if (S.flags.gArtFirst) { delete S.flags.gArtFirst; S.flags.gArtCall = 1; S.art = 100; artUI(); setTimeout(() => { if (MODE === 'play') toast('Your Ninja Art is full. Press ' + actText('x') + ' and Emberfang answers!'); }, 2600); } $('bossCard').classList.remove('show'); BOSS.y = 0; BOSS.landed = true; BOSS.m.visible = true; BOSS.state = 'walk'; BOSS.t = 0; BOSS.cd = 1.6; BOSS.raised = BOSS.roared = true; MODE = 'play'; hud(); setTimeout(() => toast('Dodge the blade and the lightning. When the crystal in his helmet glows, throw a shuriken!'), 900); }
   else if (k === 'win2') { if (C.jijo) ZG.remove(C.jijo); homeScene(2); }
   else if (k === 'boss3') { $('bossCard').classList.remove('show'); BOSS.y = 1; BOSS.state = 'weave'; BOSS.t = 0; BOSS.cd = 2.4; if (!OB.threads.length) oboroWeave(); MODE = 'play'; hud(); setTimeout(() => toast('Four black threads feed her loom. Cut them all with a full Moon Cleave!'), 900); }
   else if (k === 'win3') { homeScene(3); }
@@ -5418,7 +5577,7 @@ $('e4Stay').onclick = () => { wake(); $('end4').classList.remove('show'); loadZo
 $('e3Stay').onclick = () => { wake(); $('end3').classList.remove('show'); loadZone('village', [0, 22, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
 $('mAssist').onclick = () => { S.flags.assist = S.flags.assist ? 0 : 1; save(); $('mAssist').textContent = 'Assist: ' + (S.flags.assist ? 'On' : 'Off'); };
 $('e2Stay').onclick = () => { wake(); $('end2').classList.remove('show'); loadZone('summit', [0, -6, Math.PI]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
-$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
+$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
 
 
 /* ================= Chapter 3: The Moonless Night =================
@@ -8698,7 +8857,7 @@ function step(dt) {
   if (MODE === 'dialog') { const ch = $('dlgChoices').querySelectorAll('button'); if (ch.length) { if (PRESS.has('a')) (document.activeElement && [...ch].includes(document.activeElement) ? document.activeElement : ch[0]).click(); else if (PRESS.has('e') || PRESS.has('b')) ch[ch.length - 1].click(); } else if (PRESS.has('a')) nextDlg(); }
   else if (MODE === 'pause') { if (MAP.open) mapKeys(); else if (PRESS.has('menu')) closeMenu(); }
   else if (MODE === 'photo') { if (PRESS.has('menu')) photoExit(); else if (PRESS.has('a')) photoShot(); }
-  else if (MODE === 'cine') { if (CINE && CINE.prevWait) { if (PRESS.has('a') && performance.now() - CINE.prevWaitAt > 600) { PRESS.delete('a'); prevDone(CINE); } PRESS.delete('a'); } if (PRESS.has('a') && CINE && CINE.hold && capRelease()) PRESS.delete('a'); if (PRESS.has('a') && CINE && CINE.kind === 'intro') CINE.skipped = true; if (PRESS.has('a') && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } }
+  else if (MODE === 'cine') { if (CINE && CINE.prevWait) { if (PRESS.has('a') && performance.now() - CINE.prevWaitAt > 600) { PRESS.delete('a'); prevDone(CINE); } PRESS.delete('a'); } if (PRESS.has('a') && CINE && CINE.hold && capRelease()) PRESS.delete('a'); if (PRESS.has('a') && CINE && CINE.kind === 'intro') CINE.skipped = true; if (PRESS.has('a') && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } }
   else if (MODE === 'play') {
     for (const a of PRESS) tutNote(a);
     if (PRESS.has('menu')) openMenu();
@@ -8723,6 +8882,7 @@ function step(dt) {
     if (PRESS.has('s') && !P.air) { if (!digStart() && typeof snfStart === 'function') snfStart(); }
     if (PRESS.has('e')) { if (P.dodge > 0 || P.dodgeCd > 0 || P.lunge > 0) IBUF.e = 0.15; startDodge(); } else if (IBUF.e > 0) { IBUF.e -= dt; if (P.dodge <= 0 && P.dodgeCd <= 0 && P.lunge <= 0) { IBUF.e = 0; startDodge(); } }
     if (PRESS.has('x')) startArt();
+    giftTick(dt);
     }
   }
   nudgeIdle(dt);
@@ -18595,6 +18755,7 @@ C20CAM.guard20 = (C, dt) => {
 };
 C20END.guard20 = C => {
   if (C.m && C.m.parent) C.m.parent.remove(C.m);
+  if (C.i === 0 && S.flags.gArtEmber) setTimeout(() => { if (MODE === 'play') toast('The spark in your medallion burns warm again. Emberfang still answers your Ninja Art.'); }, 1600);
   const i = C.i, L = C20.lans[i]; L.want = 1; S.flags['c20L' + i] = 1; save(); try { ptSet(d => { d.c20 = d.c20 || {}; d.c20['L' + i] = Math.round(T); }); } catch (e) {}
   MODE = 'play'; $('cine').classList.remove('on'); cinema(false); $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud();
   const n = c20Lit(); if (n >= 6) { C20.pend = 'road'; C20.pendT = 0.6; return; }
@@ -18941,6 +19102,8 @@ Object.assign(LOOKS, {
 });
 MOODS[20] = { w: [1.03, 1.0, 0.98], c: [0.97, 0.99, 1.04], s: 1.0 };
 function ch20Tick(dt) {
+  if (S.flags.gArtTest && C20 && C20.id === 'tsukikage' && MODE === 'play') { delete S.flags.gArtTest; const L = C20.lans[1]; if (L) { const [x, z] = c20Spot(L.x, L.z + 5.5); P.x = x; P.z = z; P.model.position.set(x, 0, z); P.safe = [x, z]; }
+    S.art = 100; artUI(); setTimeout(() => { if (MODE === 'play') toast('Test: Ninja Art is full. When the grey shapes come, press ' + actText('x') + ' and Emberfang answers.'); }, 600); }
   if (!C20) return; C20.t += dt;
   c20RingTick(dt);
   c3dAmb(C20, dt, () => { const lit = C20.lans.filter(L => L.lit > 0.5), [x, z] = c3dAround(8, 15);
@@ -18948,7 +19111,7 @@ function ch20Tick(dt) {
     return ['gust', x, z, null, { v: S.flags.c20win ? 0.25 : 0.45, y: 2 }]; }, [2.6, 4]);
   if (C20.id === 'tsukikage') { for (const L of C20.lans) { L.flash = Math.max(0, L.flash - dt * 1.2); L.lit += (L.want - L.lit) * Math.min(1, dt * 2); L.l.userData.setLit(L.lit); L.h.material.opacity = L.lit * (0.4 + 0.06 * Math.sin(T * 4 + L.i)) + L.flash * 0.4; L.sigM.emissiveIntensity = 0.08 + L.lit * 1.2;
       if (!L.lit && L.i === c20Next() && MODE === 'play' && Math.random() < dt * 2) c20Motes(L.x + 0.5, 1.8, L.z, 1, 0.4, C20G[L.i].col); }
-    if (!S.flags.c20win && !(CINE && (CINE.kind === 'guard20' || CINE.kind === 'road20'))) C20.grey += (c20GreyAt(c20Lit()) - C20.grey) * Math.min(1, dt * 0.5); }
+    if (!S.flags.c20win && !(CINE && (CINE.kind === 'guard20' || CINE.kind === 'road20' || CINE.ember))) C20.grey += (c20GreyAt(c20Lit()) - C20.grey) * Math.min(1, dt * 0.5); }
   else { const want = S.flags.c20win ? 0 : BOSS && BOSS.kind === 'nukegara' && BOSS.alive ? 0.32 : 0.28; if (!(CINE && CINE.kind === 'win20')) C20.grey += (want - C20.grey) * Math.min(1, dt); }
   if (MODE !== 'play' || P.dead || fading) return;
   const f = S.flags;
@@ -19117,7 +19280,7 @@ window.__g.popoLook = popoLook; window.__g.popoGuard = popoGuard; window.__g.PGD
 /* test copy only: jump straight to the start of Chapter 15 or 16 (remove before going live) */
 (function () {
   if (!document.getElementById('tT15')) return;
-const F11 = { elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, strawDone: 1, cleave: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1, ch2boss: 1, ch3: 1, ch3boss: 1, fangDone: 1, ch4: 1, ch4boss: 1, ch5: 1, ch5boss: 1, fest0: 1, ch6: 1, ch6boss: 1, kazane: 1, hotaru: 1, ch7: 1, ch7met: 1, c7boss: 1, westRoad: 1, ch8: 1, c8met: 1, c8in: 1, c8pA: 1, c8pB: 1, c8pC: 1, c8rip: 1, c8hush: 1, c8boss: 1, ch9: 1, c9met: 1, c9up: 1, c9pA: 1, c9pB: 1, c9pC: 1, c9steam: 1, c9hush: 1, c9boss: 1, c9land: 1, ch10: 1, c10met: 1, c10up: 1, c10kite: 1, c10pA: 1, c10pB: 1, c10pC: 1, c10race: 1, c10boss: 1, c10end: 1, ch11: 1, c11met: 1, c11bub: 1, c11down: 1, c11pA: 1, c11pB: 1, c11pC: 1, c11tora: 1, c11seal: 1, c11boss: 1, c11rise: 1, c11end: 1, band: 'lantern' };
+const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, strawDone: 1, cleave: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1, ch2boss: 1, ch3: 1, ch3boss: 1, fangDone: 1, ch4: 1, ch4boss: 1, ch5: 1, ch5boss: 1, fest0: 1, ch6: 1, ch6boss: 1, kazane: 1, hotaru: 1, ch7: 1, ch7met: 1, c7boss: 1, westRoad: 1, ch8: 1, c8met: 1, c8in: 1, c8pA: 1, c8pB: 1, c8pC: 1, c8rip: 1, c8hush: 1, c8boss: 1, ch9: 1, c9met: 1, c9up: 1, c9pA: 1, c9pB: 1, c9pC: 1, c9steam: 1, c9hush: 1, c9boss: 1, c9land: 1, ch10: 1, c10met: 1, c10up: 1, c10kite: 1, c10pA: 1, c10pB: 1, c10pC: 1, c10race: 1, c10boss: 1, c10end: 1, ch11: 1, c11met: 1, c11bub: 1, c11down: 1, c11pA: 1, c11pB: 1, c11pC: 1, c11tora: 1, c11seal: 1, c11boss: 1, c11rise: 1, c11end: 1, band: 'lantern' };
   const F12 = Object.assign({}, F11, { ch12: 1, c12met: 1, c12mask: 1, c12kiku: 1, c12up: 1, c12tail: 1, c12ck: 1, c12seen: 1, c12boss: 1, c12win: 1, c12end: 1 });
   const F13 = Object.assign({}, F12, { ch13: 1, c13met: 1, c13mallet: 1, c13d1: 1, c13d2: 1, c13d3: 1, c13wake: 1, c13m1: 1, c13m2: 1, c13m3: 1, c13m4: 1, c13m5: 1, c13boss: 1, c13win: 1, c13end: 1 });
   const F14 = Object.assign({}, F13, { ch14: 1, c14met: 1, c14lantern: 1, c14fire: 1, c14b1: 1, c14b2: 1, c14b3: 1, c14up: 1, c14mem: 1, c14boss: 1, c14win: 1, c14end: 1 });
@@ -19131,4 +19294,6 @@ const F11 = { elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, k
   if ($('tT19')) $('tT19').onclick = () => go(F18, $('tT19'));
   const F19 = Object.assign({}, F18, { ch19: 1, c19met: 1, c19tora: 1, c19at: 0, c19max: 5, c19d0: 1, c19w1: 1, c19d1: 1, c19w2: 1, c19d2: 1, c19c3: 1, c19w3: 1, c19d3: 1, c19c4: 1, c19w4: 1, c19d4: 1, c19w5: 1, c19d5: 1, c19bell: 1, c19boss: 1, c19win: 1, c19end: 1, finBell: 1 });
   if ($('tT20')) $('tT20').onclick = () => go(F19, $('tT20'));
+  if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'summit', flags: F2, hp: 10, maxhp: 10, coins: 0, ramen: 1 })); } catch (e) {} startSoon(true, $('tTga')); };
 })();
