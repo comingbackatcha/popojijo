@@ -1409,6 +1409,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /* ---- Chapter 7: the Hundred Steps. One stone stair climbs from the village to the Moon Shrine, and each of its six landings
    remembers one road Popo-Jijo has walked. Every landing is built on its own (F.c7at says which): the stair rises ahead to
    the next landing and falls away behind to the last, so climbing them feels like one long walk up into the sky. ---- */
+/* Version 48.2: every stair Popo can walk on records its steps here while its zone is built (the game reads them as Z.ramps),
+   so Popo stands on each step instead of sinking into the stair or floating over it */
+export const RAMPQ = [];
+export function rampAdd(x0, x1, z0, dir, y0, n, rise, run) { RAMPQ.push({ x0, x1, z0, dir, y0, n, rise: rise || 0.26, run: run || 0.52 }); }
 export const STEPS = [
   { name: 'Landing of Ash', jp: '灰の段', sky: { top: '#3a2f5a', mid: '#e07a5a', bot: '#ffc890', fog: '#d89078' }, ground: '#b8a88a', stone: '#9a8f86', tint: '#ffb070', petal: '#ffd0dc' },
   { name: 'Landing of Storms', jp: '嵐の段', sky: { top: '#26314c', mid: '#71829f', bot: '#c2cbd8', fog: '#93a0b4' }, ground: '#a6ab9e', stone: '#8a8f99', tint: '#b8c8ff', petal: '#f2e4ee' },
@@ -1442,7 +1446,7 @@ function steps(F) {
   for (const [x, z, s] of [[-RAD + 1.6, 2.6, 0.95], [RAD - 1.6, 3.6, 0.85], [-RAD + 2.1, -3.8, 0.8]]) { if (L.snow) { pine(B, x, z, s * 1.1, false); B.cone('#f4f7fb', x, 3.2 * s, z, 0.9 * s, 0.7 * s, 8); } else cherry(B, x, z, s, R); S.push(circ(x, z, 0.4 * s + 0.1, 5)); }
   for (const [x, z] of [[-2.9, -RAD + 1.4], [2.9, -RAD + 1.4]].concat(top ? [] : [[-2.9, RAD - 1.4], [2.9, RAD - 1.4]])) { (L.snow ? snowLantern : stoneLantern)(B, x, z, lights, 0.9); S.push(circ(x, z, 0.36, 2)); }
   // the stair down, back the way Popo came, into the mist
-  const stair = (dir, n, y0, z0, w) => { for (let k = 0; k < n; k++) { const y = y0 + dir * k * 0.26, z = z0 + dir * k * 0.52; B.box(L.stone, 0, y - 0.6, z, w, 1.2, 0.56); B.box(k % 2 ? L.ground : '#b0a698', 0, y + 0.005, z - dir * 0.22, w - 0.1, 0.01, 0.1);
+  const stair = (dir, n, y0, z0, w) => { rampAdd(-w / 2, w / 2, z0, dir, y0, n); for (let k = 0; k < n; k++) { const y = y0 + dir * k * 0.26, z = z0 + dir * k * 0.52; B.box(L.stone, 0, y - 0.6, z, w, 1.2, 0.56); B.box(k % 2 ? L.ground : '#b0a698', 0, y + 0.005, z - dir * 0.22, w - 0.1, 0.01, 0.1);
       if (k % 2 === 0) for (const s of [-1, 1]) B.box('#7a6e66', s * (w / 2 + 0.14), y + 0.35, z, 0.22, 0.7, 0.56); if (k % 10 === 5) for (const s of [-1, 1]) { stoneLantern(B, s * (w / 2 + 0.9), z, lights, 0.75); B.box(L.stone, s * (w / 2 + 0.9), y - 0.9, z, 1.1, 1.8, 1.1); } } };
   stair(-1, 40, -0.26, -RAD - 0.3, 3.6);
   torii(B, 0, -RAD - 1.0, 0, 0.95); S.push(circ(-1.52, -RAD - 1.0, 0.25, 4), circ(1.52, -RAD - 1.0, 0.25, 4));
@@ -3100,6 +3104,7 @@ function cloudSea(B, y, r0, r1, n, col, col2, R) {
 // Version 48: the Last Isle itself, a black mountain out of the sea (fogged like near ground, not hazed like far peaks)
 function isleRock(B, x, y, z, r, h, seed, col) { const m = new THREE.Mesh(peakGeo(r, h, seed, 0, 0.995, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 1 })); m.position.set(x, y, z); B.obj(m); return m; }
 function c19Stair(B, L, lights, dir, n, y0, z0, w) {
+  rampAdd(-w / 2, w / 2, z0, dir, y0, n);
   for (let k = 0; k < n; k++) { const y = y0 + dir * k * 0.26, z = z0 + dir * k * 0.52; B.box(L.stone, 0, y - 0.6, z, w, 1.2, 0.56); B.box(k % 2 ? L.ground : '#8a8690', 0, y + 0.005, z - dir * 0.22, w - 0.1, 0.01, 0.1);
     if (k % 2 === 0) for (const s of [-1, 1]) B.box('#4e4a56', s * (w / 2 + 0.14), y + 0.35, z, 0.22, 0.7, 0.56);
     if (k % 10 === 5) for (const s of [-1, 1]) { stoneLantern(B, s * (w / 2 + 0.9), z, lights, 0.75); B.box(L.stone, s * (w / 2 + 0.9), y - 0.9, z, 0.9, 1.8, 0.9); } }
@@ -3280,4 +3285,185 @@ function tsukiniwa(F) {
   return Z;
 }
 
-export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku, chochinmaru, tomo, kagamijima, kagaminoma, saihate, ishigane, tsukikage, tsukiniwa };
+/* Chapter 21: the First Dojo. High on the mountain above Tsukikage, above the clouds, the little training yard where Old
+   Master Sen taught a young Jijo his first scroll a hundred years ago. Master Jijo has wandered up here without knowing why.
+   Nanashi's grey mist clings to the yard until Jijo remembers. Straw dummies, a footprint kata, an old practice bell. */
+export const C21S = { marks: [[-5.6, -5.4], [-2.4, -2.2], [2.6, -4.2], [5.8, -0.6], [1.4, 2.6]], dummies: [[-5.4, 4.2], [0, 6.2], [5.4, 4.2]],
+  jijo: [0, 0.6], sen: [-8.8, -6.6], tora: [-8.6, -4.4], bell: [8.4, 7.4], arenaR: 9.2, gate: [0, -12.6] };
+function dojoHall(B, x, z, s, lights) {
+  // a low raised floor of old wood, red posts, white paper walls, and a dark tiled roof with deep eaves
+  B.box('#6a5442', x, 0.35 * s, z, 12 * s, 0.7 * s, 6.4 * s); B.box('#8a6a4c', x, 0.72 * s, z, 11.6 * s, 0.06 * s, 6.0 * s);
+  for (let k = 0; k < 4; k++) B.box('#5a4434', x, 0.12 * s + k * 0.18 * s, z - 3.2 * s - 0.25 * s - k * 0.3 * s + 0.9 * s, 3 * s, 0.18 * s, 0.6 * s);
+  for (const px of [-5.4, -2.7, 0, 2.7, 5.4]) for (const pz of [-2.8, 2.8]) B.cyl('#9a3a2a', x + px * s, 2.4 * s, z + pz * s, 0.2 * s, 3.4 * s, 8);
+  for (const px of [-4.05, 4.05]) B.box('#f0e8d6', x + px * s, 2.3 * s, z - 2.82 * s, 2.5 * s, 2.6 * s, 0.08 * s);
+  B.box('#f0e8d6', x, 2.3 * s, z + 2.82 * s, 10.8 * s, 2.6 * s, 0.08 * s);
+  for (let k = -5; k <= 5; k++) B.box('#4a3a2e', x + k * 0.9 * s, 2.3 * s, z - 2.86 * s, 0.04 * s, 2.6 * s, 0.04 * s);
+  B.box('#2a2a32', x, 4.25 * s, z, 13.6 * s, 0.4 * s, 8.0 * s); B.cone('#33333e', x, 5.6 * s, z, 8.6 * s, 2.4 * s, 4, Math.PI / 4);
+  B.box('#c8a050', x, 6.85 * s, z, 5 * s, 0.2 * s, 0.34 * s);
+  // the scroll board over the door: Jijo's first scroll, hung where every pupil bows to it
+  B.box('#3a2a22', x, 3.85 * s, z - 3.0 * s, 2.4 * s, 0.6 * s, 0.08 * s); B.box('#f4ecd8', x, 3.85 * s, z - 3.05 * s, 2.1 * s, 0.42 * s, 0.02 * s);
+  for (const px of [-1.6, 1.6]) { B.cyl('#2a2226', x + px * s, 3.6 * s, z - 3.4 * s, 0.03 * s, 0.4 * s, 6); B.cyl('#ffd890', x + px * s, 3.1 * s, z - 3.4 * s, 0.26 * s, 0.6 * s, 10, { emissive: '#ff9a3a' }); if (lights) lights.push([x + px * s, 3.1 * s, z - 3.4 * s, '#ffb060', 2.6, 1]); }
+}
+function hajimari(F) {
+  const won = !!F.c21win, R = rng(2121), lights = [], AR = C21S.arenaR;
+  const Z = {
+    id: 'hajimari', name: 'The First Dojo', jp: '始まりの道場', song: 'ch21', amb: 'heights', kill: 'void', noLeap: true, noLeapHint: 'Only the sea of clouds down there.',
+    sky: won ? { top: '#3a5a9a', mid: '#e8a0a0', bot: '#ffe0b0', fog: '#e8c0b8', near: 30, far: 150 } : { top: '#4a5068', mid: '#9a96a4', bot: '#d8ccc8', fog: '#a8a4b0', near: 24, far: 130 },
+    light: { sky: won ? '#ffe8d8' : '#d8d4dc', ground: '#4a4250', hemi: 1.1, sun: won ? '#ffd0a0' : '#e8e0dc', sunI: won ? 1.3 : 1.0, dir: [-0.5, 0.55, -0.6] },
+    floors: [rect(-11.6, -10.4, 11.6, 11.2), rect(-1.9, -15.6, 1.9, -10), rect(-6.4, 11, 6.4, 13.2)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -13.8, 0], arena: { x: 0, z: 0, r: AR }, camR: 13
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  // the yard: a shelf of mountain rock above the clouds, paved with old flagstones, moss in the cracks
+  B.box('#5a5460', 0, -2.2, 0.4, 24, 4.4, 22.8, 0, RK); B.box('#8a8076', 0, 0.004, 0.4, 23.2, 0.02, 21.6);
+  for (let ix = -5; ix <= 5; ix++) for (let iz = -5; iz <= 5; iz++) { if (R() < 0.25) continue; B.box(R() < 0.5 ? '#968a80' : '#7e746c', ix * 2.1 + (R() - 0.5) * 0.3, 0.012, iz * 1.95 + 0.4 + (R() - 0.5) * 0.3, 1.8 + R() * 0.3, 0.012, 1.6 + R() * 0.3, R() * 0.2); }
+  for (let k = 0; k < 50; k++) B.sph(won ? '#5e8a4e' : '#6a7466', (R() - 0.5) * 22, 0.03, (R() - 0.5) * 20 + 0.4, 0.14 + R() * 0.2, 0.06, 6);
+  // a low wall of stones round the edge, open at the south stair and the dojo steps
+  for (let x = -11.4; x <= 11.41; x += 0.95) for (const z of [-10.6, 11.6]) { if (z < 0 && Math.abs(x) < 2.3) continue; if (z > 0 && Math.abs(x) < 6.6) continue; B.box('#6a6470', x, 0.3, z, 0.9, 0.6, 0.5); S.push(box(x, z, 0.5, 0.3, 1)); }
+  for (let z = -10.1; z <= 11.2; z += 0.95) for (const x of [-11.9, 11.9]) { B.box('#6a6470', x, 0.3, z, 0.5, 0.6, 0.9); S.push(box(x, z, 0.3, 0.5, 1)); }
+  // the dojo hall to the north, raised on its stone platform
+  dojoHall(B, 0, 17.6, 1.0, lights); S.push(box(0, 17.6, 6.2, 3.4, 5)); Z.floors.push(rect(-1.5, 12.8, 1.5, 14.4));
+  // Jijo's footprint kata: five worn round stones set into the paving (the game lights them during the lesson)
+  for (const [x, z] of C21S.marks) { B.cyl('#b0a69a', x, 0.02, z, 0.62, 0.03, 20); B.cyl('#8a8076', x, 0.03, z, 0.5, 0.01, 20); }
+  // the practice posts the straw dummies stand on (the dummies themselves are built by the game)
+  for (const [x, z] of C21S.dummies) { B.cyl('#7a6a5a', x, 0.06, z, 0.7, 0.12, 14); }
+  // the old practice bell on its frame, east of the yard
+  { const [bx, bz] = C21S.bell; for (const s of [-1, 1]) { B.box('#5a3a2a', bx + s * 1.1, 1.7, bz, 0.22, 3.4, 0.22); S.push(box(bx + s * 1.1, bz, 0.16, 0.16, 4)); }
+    B.box('#3a2a22', bx, 3.45, bz, 2.8, 0.24, 0.32); B.cyl('#8a6a3a', bx, 2.6, bz, 0.42, 0.9, 16, { metalness: 0.6, roughness: 0.4 }); B.cone('#7a5a2e', bx, 3.15, bz, 0.42, 0.24, 16); }
+  // racks of bamboo practice staffs and a water trough along the west side
+  for (const z of [1.6, 4.6]) { B.box('#5a4434', -10.4, 0.9, z, 0.3, 1.8, 2.2); for (let k = 0; k < 6; k++) B.cyl('#c8b070', -10.2, 1.0, z - 0.9 + k * 0.36, 0.035, 1.9, 6); S.push(box(-10.4, z, 0.35, 1.2, 2)); }
+  B.box('#5a4a3e', -9.8, 0.35, -1.6, 1.0, 0.7, 2.4); B.box('#6a8aa8', -9.8, 0.66, -1.6, 0.8, 0.02, 2.2, 0, { metalness: 0.6, roughness: 0.15 }); S.push(box(-9.8, -1.6, 0.55, 1.25, 1));
+  // an old cherry at the north-east corner and pines bent by the wind
+  cherry(B, 9.6, 9.6, 0.9, R); S.push(circ(9.6, 9.6, 0.4, 4));
+  for (const [x, z, s] of [[-9.8, 9.6, 0.8], [-10.4, -8.6, 0.7], [10.2, -8.4, 0.75]]) { pine(B, x, z, s); S.push(circ(x, z, 0.35, 4)); }
+  for (const [x, z] of [[-3.6, 10.6], [3.6, 10.6], [-3.0, -9.8], [3.0, -9.8]]) { stoneLantern(B, x, z, lights, 0.9); S.push(circ(x, z, 0.36, 2)); }
+  // the stair up from the mountain path, a torii at its head
+  rampAdd(-1.8, 1.8, -10.4, -1, 0, 12, 0.24, 0.5); for (let k = 0; k < 12; k++) { const z = -10.4 - k * 0.5, y = -k * 0.24; B.box('#6e6874', 0, y - 0.5, z, 3.6, 1.0, 0.52); }
+  torii(B, 0, -11.6, 0, 0.95);
+  // far below, the sea of cloud at dawn; around, the high peaks of the valley
+  cloudSea(B, -14, 16, 80, 40, won ? '#ffe4d0' : '#c8c4cc', won ? '#f8c8b8' : '#b4b0ba', R);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = 70 + R() * 45; farPeak(B, Math.cos(a) * d, -40 - R() * 20, Math.sin(a) * d, 14 + R() * 12, 50 + R() * 30, k + 210, won ? '#5a5a7a' : '#5a5866', won ? '#fff4ec' : '#d8d6dc', won ? '#e8b8b0' : '#a8a4b0', 0.5); }
+  B.geo(mountainRing(120, 240, 22, 121, 7), won ? '#6a6a8a' : '#64626e');
+  Z.signs.push({ x: 2.4, z: 11.0, yaw: Math.PI, tablet: true, text: 'The First Dojo. Over the door hangs a scroll in an old, careful hand: Walk where your teacher walks. Strike true. Never be where the blow falls. Rise over the low road. Bow, and remember.' });
+  Z.exits.push({ x0: -1.8, z0: -15.8, x1: 1.8, z1: -15.0, to: 'tsukiniwa', at: [0, -6.4, 0], flag: 'c21win' });
+  Z.gates.push({ flag: 'c21win', x: 0, z: -14.6, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  Z.npcs.push({ id: 'sen21', kind: 'sen', name: 'Old Master Sen', x: C21S.sen[0], z: C21S.sen[1], yaw: 0.9 }, { id: 'tora21', kind: 'tora', name: 'Tora-Sen', x: C21S.tora[0], z: C21S.tora[1], yaw: 1.2 });
+  if (won) Z.npcs.push({ id: 'jijo21', kind: 'jijo', name: 'Master Jijo', x: 0, z: 9.6, yaw: Math.PI });
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* Chapter 22: the Stair of Every Road. From the First Dojo a stair of moonlight climbs into the night sky toward the moon behind
+   the moon, where Nanashi waits. It climbs in landings, and each one remembers a part of the road Popo-Jijo has walked: the
+   valley and its six guardians, the Lantern Road, the Forgotten Isles, and home. At the top stands Wasuremon, the Gate of
+   Forgetting. */
+export const C22L = [
+  { name: 'The Stair of Every Road', jp: 'すべての道の階段', sky: { top: '#060818', mid: '#1a1e44', bot: '#4a4a7a', fog: '#1e2246' }, ground: '#8a8aa8', stone: '#5a5a78', tint: '#dfe6ff', glow: '#c8d4ff' },
+  { name: 'Landing of the Valley', jp: '谷の段', sky: { top: '#140a1a', mid: '#4a2238', bot: '#c8704a', fog: '#4a2a3a' }, ground: '#8a7a6a', stone: '#5e5050', tint: '#ffc890', glow: '#ff9a5a' },
+  { name: 'Landing of the Lantern Road', jp: '灯籠道の段', sky: { top: '#0a0a1e', mid: '#2a2244', bot: '#8a5a4a', fog: '#2a2240' }, ground: '#7a6a5a', stone: '#4e4440', tint: '#ffd8a0', glow: '#ffb060' },
+  { name: 'Landing of the Isles', jp: '島々の段', sky: { top: '#040c1c', mid: '#102a48', bot: '#3a6a8a', fog: '#12283e' }, ground: '#6a7a88', stone: '#4a5666', tint: '#bfe0ff', glow: '#8ad0ff' },
+  { name: 'Landing of Home', jp: '故郷の段', sky: { top: '#0c0c24', mid: '#3a2a5a', bot: '#e8a890', fog: '#3a3050' }, ground: '#9a8a7a', stone: '#6a5e64', tint: '#ffe0c0', glow: '#ffe6a8' }
+];
+export const C22S = { rad: 8.4, sigils: [[0, 5.6], [4.8, 2.8], [4.8, -2.8], [0, -5.6], [-4.8, -2.8], [-4.8, 2.8]],
+  road: [[-5.4, -4.6], [-3.2, -5.8], [-0.6, -4.4], [1.4, -6.0], [4.2, -5.0], [5.8, -2.4], [4.4, 0.2], [1.8, -0.8], [-0.8, 1.0], [-3.6, 0.6], [-5.6, 2.8], [-3.4, 4.6], [-0.4, 3.6], [2.4, 5.2], [5.0, 4.2]],
+  stele: [0, 6.2], arenaR: 10, gate: [0, 7.4], tora: [-2.6, -6.0] };
+function moonStair(B, L, lights, dir, n, y0, z0, w) {
+  rampAdd(-w / 2, w / 2, z0, dir, y0, n);
+  for (let k = 0; k < n; k++) { const y = y0 + dir * k * 0.26, z = z0 + dir * k * 0.52; B.box(L.stone, 0, y - 0.3, z, w, 0.6, 0.56, 0, { emissive: '#0a0a18' });
+    B.box('#e8ecff', 0, y + 0.005, z - dir * 0.24, w - 0.1, 0.012, 0.06, 0, { emissive: '#8a9ad8' });
+    if (k % 8 === 4) for (const s of [-1, 1]) { B.cyl('#c8d0f0', s * (w / 2 + 0.25), y + 0.6, z, 0.06, 1.2, 6); B.sph(L.glow, s * (w / 2 + 0.25), y + 1.3, z, 0.18, 0.2, 8, { emissive: L.glow }); if (lights) lights.push([s * (w / 2 + 0.25), y + 1.3, z, L.glow, 2.2, 1]); } }
+}
+function michi(F) {
+  const i = Math.max(0, Math.min(4, (F && F.c22at) | 0)), L = C22L[i], R = rng(2200 + i * 41), lights = [], RAD = C22S.rad, first = i === 0, last = i === 4;
+  const Z = {
+    id: 'michi', c22i: i, name: L.name, jp: L.jp, song: 'ch22', amb: 'heights', kill: 'void', night: true, stars: true, noLeap: true,
+    noLeapHint: 'Only stars and clouds, a long way down. Take the stair.',
+    sky: Object.assign({ near: 26, far: 140 }, L.sky),
+    light: { sky: '#aab4f0', ground: '#16182a', hemi: 1.0, sun: L.tint, sunI: 0.85, dir: [-0.3, 0.7, 0.5] },
+    floors: [{ t: 'c', x: 0, z: 0, r: RAD }, rect(-1.8, RAD - 0.6, 1.8, RAD + 3.2), rect(-1.8, -RAD - 3.2, 1.8, -RAD + 0.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -RAD - 1.6, 0]
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  // the landing: a round terrace of pale moonstone floating in the night, rings of inlaid gold, the edge open to the stars
+  B.cyl(L.stone, 0, -1.2, 0, RAD + 0.4, 2.4, 64, RK); B.cone(L.stone, 0, -5.4, 0, RAD + 0.2, 6, 32, 0, RK); B.cyl(L.ground, 0, 0.004, 0, RAD, 0.02, 64);
+  for (let k = 0; k < 4; k++) B.add(G.torus(0.02, 64), k % 2 ? '#c8b070' : '#e8ecff', 0, 0.02, 0, 1.8 + k * 1.9, 1.8 + k * 1.9, 1.8 + k * 1.9, Math.PI / 2);
+  const gap = a => Math.abs(Math.sin(a)) < 2.4 / RAD;
+  for (let k = 0; k < 60; k++) { const a = k / 60 * 6.283, x = Math.sin(a) * (RAD + 0.15), z = Math.cos(a) * (RAD + 0.15); if (gap(a)) continue;
+    B.box(L.stone, x, 0.26, z, 0.85, 0.52, 0.4, a); if (k % 5 === 0) { B.cyl('#c8d0f0', x, 0.9, z, 0.05, 0.8, 6); B.sph(L.glow, x, 1.36, z, 0.12, 0.14, 6, { emissive: L.glow }); } S.push(circ(x * 0.99, z * 0.99, 0.5, 1)); }
+  for (let k = 0; k < 70; k++) { const a = R() * 6.283, r = Math.sqrt(R()) * (RAD - 0.4); B.box(i === 2 ? '#ffcf9a' : i === 3 ? '#bfe0ff' : '#e8e0f0', Math.sin(a) * r, 0.016, Math.cos(a) * r, 0.08, 0.01, 0.06, R() * 6, { emissive: '#3a3a58' }); }
+  // each landing dresses itself as the part of the road it remembers
+  if (i === 0) { // the foot: the dojo far below, a moonlit cloud shore, and the stair going up and up into the sky
+    // Version 48.2: six crystals, none on the way in from the stair below or out to the stair above (one stood right at the top step)
+    for (const a of [0.785, 1.571, 2.356, 3.927, 4.712, 5.498]) { B.cone('#e8ecff', Math.sin(a) * 6.2, 0.8, Math.cos(a) * 6.2 - 0.6, 0.24, 1.6, 6, 0, { emissive: '#4a5a9a' }); S.push(circ(Math.sin(a) * 6.2, Math.cos(a) * 6.2 - 0.6, 0.3, 2)); } }
+  if (i === 1) { // the valley: six stone sigil posts in a ring, one for each guardian of Act One (lit by the game)
+    for (const [x, z] of C22S.sigils) { B.box('#5a4e4e', x, 0.2, z, 0.9, 0.4, 0.9); B.box('#6a5e5a', x, 1.1, z, 0.5, 1.6, 0.5); B.cone('#4a3e3e', x, 2.1, z, 0.5, 0.4, 4, Math.PI / 4); S.push(circ(x, z, 0.5, 2)); }
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283 + 0.6; cherry(B, Math.sin(a) * (RAD + 4.6), Math.cos(a) * (RAD + 4.6), 0.7, R); } }
+  if (i === 2) { // the Lantern Road: an old paved road winding across the landing, posts and cords for floating lanterns
+    for (let k = 0; k < C22S.road.length - 1; k++) { const [x0, z0] = C22S.road[k], [x1, z1] = C22S.road[k + 1], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, l = Math.hypot(x1 - x0, z1 - z0); B.box('#9a8a76', mx, 0.014, mz, 1.0, 0.012, l + 0.6, Math.atan2(x1 - x0, z1 - z0)); }
+    for (const [x, z] of [[-6.6, -1.2], [6.8, 1.6], [-1.4, 6.6], [2.0, -6.8]]) { B.cyl('#4a3426', x, 1.6, z, 0.12, 3.2, 8); B.box('#3a2a20', x, 3.2, z, 1.0, 0.1, 0.1); S.push(circ(x, z, 0.25, 4)); } }
+  if (i === 3) { // the Isles: still dark water round little islands of stone, a far lighthouse, a ghost ship's mast
+    B.cyl('#14283e', 0, 0.01, 0, RAD - 0.6, 0.01, 48, { metalness: 0.9, roughness: 0.1, emissive: '#06101c' });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 2.6 + (k % 3) * 1.7; B.cyl('#5a6676', Math.sin(a) * r, 0.04, Math.cos(a) * r, 0.9 + R() * 0.4, 0.08, 14); }
+    B.cone('#1a2434', -50, -14, 66, 10, 36, 7, 0.3); B.cyl('#e8e4dc', -50, 10, 66, 1.4, 10, 12); B.cyl('#ffe0a0', -50, 15.8, 66, 1.0, 1.4, 12, { emissive: '#ffb050' }); lights.push([-50, 15.8, 66, '#ffd080', 4, 0]);
+    B.cyl('#3a2e26', 44, 6, 58, 0.5, 26, 8); B.box('#3a2e26', 44, 14, 58, 8, 0.3, 0.3); }
+  if (i === 4) { // home: a little Tsukikage street-corner remembered in moonlight, lanterns for every memory (built by the game)
+    for (const [x, z, ry] of [[-6.0, 2.6, 0.5], [6.2, 2.0, -0.5]]) { house(B, x, z, 3.4, 2.8, ry, { roof: '#3a3a52', wall: '#e8dcc8' }); S.push(box(x, z, 2.0, 1.8, 3)); }
+    cherry(B, -4.2, -4.6, 0.75, R); S.push(circ(-4.2, -4.6, 0.35, 4)); cherry(B, 4.6, -4.2, 0.7, R); S.push(circ(4.6, -4.2, 0.35, 4)); }
+  // stone lanterns of moonlight at the stair heads
+  for (const [x, z] of [[-2.9, RAD - 1.4], [2.9, RAD - 1.4], [-2.9, -RAD + 1.4], [2.9, -RAD + 1.4]]) { stoneLantern(B, x, z, lights, 0.9); S.push(circ(x, z, 0.36, 2)); }
+  // the stair down (on the first landing, the stair back down to the First Dojo) and the stair up into the stars
+  moonStair(B, L, lights, -1, 30, -0.26, -RAD - 0.3, 3.6); moonStair(B, L, lights, 1, 40, 0.0, RAD + 0.3, 3.6);
+  { const ty = 40 * 0.26, tz = RAD + 0.3 + 40 * 0.52 + 7.4, N = last ? { stone: '#5a5a7a', ground: '#9a9ab8' } : C22L[i + 1];
+    B.cyl(N.stone, 0, ty - 1.2, tz, 8.4, 2.4, 48, RK); B.cyl(N.ground, 0, ty + 0.004, tz, 8, 0.02, 48); torii(B, 0, tz - 8.2, 0, 1.0);
+    for (const x of [-3.2, 3.2]) { stoneLantern(B, x, tz - 6.8, null, 0.9); lights.push([x, ty + 1.3, tz - 6.8, '#c8d4ff', 3.2, 1]); } }
+  for (const s of [-1, 1]) B.box(L.stone, s * 1.3, 0.5, RAD + 0.2, 0.4, 1, 0.4);
+  // far below, the night clouds; far away, the moon behind the moon, bigger each landing
+  cloudSea(B, -18 - i * 4, 12, 80, 40, '#2a3058', '#22284a', R);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283 + i * 0.4, d = 70 + R() * 40; farPeak(B, Math.cos(a) * d, -60 - R() * 16 - i * 6, Math.sin(a) * d, 12 + R() * 12, 40 + R() * 26, k + i * 7 + 300, '#141834', '#4a5080', L.sky.fog, 0.6); }
+  B.cyl('#e8ecf8', 0, 46 + i * 6, 150, 18 + i * 4, 0.5, 48, { emissive: '#8a90b8' }); lights.push([0, 46 + i * 6, 140, '#c8d4ff', 6, 0]);
+  if (!first) Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'michi', at: [0, RAD + 1.6, Math.PI], c22at: i - 1 });
+  else Z.exits.push({ x0: -1.8, z0: -RAD - 3.4, x1: 1.8, z1: -RAD - 2.6, to: 'hajimari', at: [0, 9.6, Math.PI], flag: 'c22never' });
+  if (!last) Z.exits.push({ x0: -1.8, z0: RAD + 2.6, x1: 1.8, z1: RAD + 3.4, to: 'michi', at: [0, -RAD - 1.6, 0], c22at: i + 1, flag: 'c22d' + i });
+  else Z.exits.push({ x0: -1.8, z0: RAD + 2.6, x1: 1.8, z1: RAD + 3.4, to: 'tsukiura', at: [0, -C22S.arenaR + 0.8, 0], flag: 'c22d4' });
+  Z.gates.push({ flag: 'c22d' + i, x: 0, z: RAD + 0.9, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  if (first) Z.gates.push({ flag: 'c22never', x: 0, z: -RAD - 0.9, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  Z.npcs.push({ id: 'tora22', kind: 'tora', name: 'Tora-Sen', x: C22S.tora[0], z: C22S.tora[1], yaw: 0.3 });
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+/* The top of the stair: a round terrace on the rim of the moon behind the moon. Across it stands Wasuremon, the Gate of
+   Forgetting, a great grey gate with a blank stone face and two stone hands. Beyond it, Nanashi. */
+function tsukiura(F) {
+  const won = !!F.c22win, R = rng(2222), lights = [], AR = C22S.arenaR;
+  const Z = {
+    id: 'tsukiura', name: 'The Moon Behind the Moon', jp: '月の裏', song: 'ch22', amb: 'heights', kill: 'void', noLeap: true, noLeapHint: 'Only the night, all the way down.',
+    sky: won ? { top: '#0a1030', mid: '#3a3a7a', bot: '#c8b8d8', fog: '#4a4a80', near: 30, far: 150 } : { top: '#06060e', mid: '#1a1a2a', bot: '#4a4a5e', fog: '#20202e', near: 24, far: 130 },
+    light: { sky: won ? '#dfe6ff' : '#b8bccc', ground: '#1a1a24', hemi: 1.0, sun: won ? '#fff0d8' : '#d0d4e4', sunI: 1.0, dir: [0.2, 0.7, 0.6] },
+    floors: [{ t: 'c', x: 0, z: 0, r: AR + 0.4 }, rect(-1.8, -AR - 2.6, 1.8, -AR + 0.6)],
+    solids: [], exits: [], npcs: [], enemies: [], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    spawn: [0, -AR + 0.6, 0], arena: { x: 0, z: 0, r: AR }, camR: AR + 0.6, night: true, stars: true
+  };
+  const S = Z.solids, B = new Builder(), RK = { emissive: '#04050a' };
+  // the rim of the other moon: pale grey dust and stone, craters, the edge falling away into stars
+  B.cyl('#5a5a66', 0, -1.6, 0, AR + 0.8, 3.2, 64, RK); B.cone('#4a4a56', 0, -7, 0, AR + 0.6, 8, 32, 0, RK); B.cyl('#a8a8b4', 0, 0.004, 0, AR + 0.4, 0.02, 64);
+  for (let k = 0; k < 9; k++) { const a = R() * 6.283, r = 2 + R() * (AR - 3); B.cyl('#8e8e9a', Math.sin(a) * r, 0.01, Math.cos(a) * r, 0.6 + R() * 1.1, 0.01, 18); B.add(G.torus(0.05, 24), '#b8b8c4', Math.sin(a) * r, 0.03, Math.cos(a) * r, 0.7 + R(), 0.7 + R(), 0.4, Math.PI / 2); }
+  for (let k = 0; k < 64; k++) { const a = k / 64 * 6.283, x = Math.sin(a) * (AR + 0.6), z = Math.cos(a) * (AR + 0.6); if (z < -AR + 0.4 && Math.abs(x) < 2.2) continue; if (z > AR - 2 && Math.abs(x) < 6) continue; B.box('#6a6a78', x, 0.35, z, 0.9, 0.7, 0.5, a); S.push(circ(x * 0.99, z * 0.99, 0.55, 1)); }
+  // past the gate: a grey garden, quiet, everything the colour of ash (seen through the gate when it opens)
+  for (let k = 0; k < 12; k++) { const a = R() * 6.283, r = 4 + R() * 10; B.sph(won ? '#8a8aa8' : '#6a6a72', Math.sin(a) * r, 0.3, AR + 12 + Math.cos(a) * r * 0.6, 0.6 + R() * 0.8, 0.5, 8); }
+  for (let k = 0; k < 4; k++) cherry(B, -10 + k * 6.6 + R(), AR + 14 + R() * 4, 0.8, R);
+  Z.floors.push(rect(-4, AR - 1, 4, AR + 3)); // where Wasuremon stands, and the way through once it opens
+  for (const x of [-6.2, 6.2]) { stoneLantern(B, x, AR - 1.4, lights, 1.0); S.push(circ(x, AR - 1.4, 0.4, 2)); }
+  torii(B, 0, -AR - 1.2, 0, 1.0); S.push(circ(-1.6, -AR - 1.2, 0.25, 4), circ(1.6, -AR - 1.2, 0.25, 4));
+  cloudSea(B, -20, 14, 80, 30, '#22243a', '#1a1c30', R);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, d = 70 + R() * 45; farPeak(B, Math.cos(a) * d, -70 - R() * 20, Math.sin(a) * d, 14 + R() * 12, 46 + R() * 30, k + 330, '#14142a', '#4a4a6a', '#1e1e30', 0.5); }
+  // the old moon, the real one, hanging huge and close behind
+  B.cyl('#f0f0f8', -30, 40, -120, 34, 0.5, 64, { emissive: '#9a9ab8' }); lights.push([-30, 40, -110, '#dfe6ff', 8, 0]);
+  Z.exits.push({ x0: -1.8, z0: -AR - 2.8, x1: 1.8, z1: -AR - 2.0, to: 'michi', at: [0, C22S.rad + 1.6, Math.PI], c22at: 4, flag: 'c22boss' });
+  Z.gates.push({ flag: 'c22boss', x: 0, z: -AR - 0.2, hw: 1.9, hd: 0.4, h: 2.6, style: 'seal' });
+  if (won) Z.npcs.push({ id: 'tora22b', kind: 'tora', name: 'Tora-Sen', x: -2.4, z: 4.6, yaw: Math.PI }, { id: 'jijo22', kind: 'jijo', name: 'Master Jijo', x: 2.4, z: 4.8, yaw: Math.PI }, { id: 'sen22', kind: 'sen', name: 'Old Master Sen', x: 4.4, z: 3.4, yaw: Math.PI });
+  Z.static = B; Z.glows = lights;
+  return Z;
+}
+
+export const ZONES = { village, mistwood, rooftops, peak, pass, cliffs, summit, falls, mirror, moon, fields, observatory, skybridge, inkvale, echoes, kseal, snowpath, frostcave, aurora, steps, sasanami, heronlake, teahouse, cloudroof, kitecliffs, galepeak, shiose, seabed, bellhall, kamibi, foxtower, archive, bellstair, tomoshi, lamproom, narushima, raijinden, harusono, ichiboku, chochinmaru, tomo, kagamijima, kagaminoma, saihate, ishigane, tsukikage, tsukiniwa, hajimari, michi, tsukiura };

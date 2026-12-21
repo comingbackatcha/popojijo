@@ -170,11 +170,32 @@ function wrapTex() {
 
 /* Version 48: Tora-Sen as a playable hero (Chapter 17). The same rig as Popo-Jijo, so every move and pose works, but with
    orange striped fur, a pale tiger mask with eye holes, upright pointed ears, a slate-blue gi and Sen's half of the medallion. */
-const TORA_O = new THREE.Color('#e2a060'), TORA_P = new THREE.Color('#f6ead6'), TORA_S = new THREE.Color('#2a2024');
+const TORA_O = new THREE.Color('#e8862e'), TORA_P = new THREE.Color('#f6ead6'), TORA_S = new THREE.Color('#2a2024');
 function toraTint(f) { return (c, x, y, z, u, v) => { f(c, x, y, z, u, v); const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
-  const pale = THREE.MathUtils.smoothstep(l, 0.86, 0.95); const o = TORA_O.clone().multiplyScalar(0.9 + 0.2 * l); o.lerp(TORA_P, pale);
+  const pale = THREE.MathUtils.smoothstep(l, 0.9, 0.975) * 0.85; const o = TORA_O.clone().multiplyScalar(0.82 + 0.26 * l); o.lerp(TORA_P, pale);
   const st = Math.sin(y * 34 + Math.sin(x * 11 + z * 7) * 1.6 + Math.abs(x) * 6); const k = THREE.MathUtils.smoothstep(st, 0.62, 0.8) * (1 - pale) * 0.85;
   c.copy(o).lerp(TORA_S, k); }; }
+/* Version 48.2: Master Jijo, built to Sean's own character sheet (sources/refs/master-jijo-sheet-from-sean.png). Same rig as Popo,
+   so every move and pose still works, but an elder: paler, silvered honey-and-cream fur, long feathered ears, bushy white brows and
+   a long white beard, kind brown eyes, a dark brown headband, a patched oatmeal haori over a charcoal gi and baggy charcoal trousers,
+   a maroon sash knotted at the front, a bronze paw medallion on a bead cord, a big curled cream tail, a slight stoop, and a bamboo
+   staff with a bronze paw head and a red tassel. Young Jijo (the pup in the memories) has the same fur and ears, a too-big headband,
+   no beard and no stoop. */
+const JIJO_W = new THREE.Color('#f3f1ec'), JIJO_SILVER = new THREE.Color('#f2ebe0');
+function jijoTint(f) { return (c, x, y, z, u, v) => { f(c, x, y, z, u, v); c.lerp(JIJO_SILVER, 0.0); }; }
+const JIJO_TAN = new THREE.Color('#b97f49'), JIJO_TAN2 = new THREE.Color('#d9a86e');
+/* Jijo's head is honey-tan on the crown, the sides and behind, with a cream face and a white muzzle, like the sheet */
+function jijoHead(c, x, y, z) { const top = THREE.MathUtils.smoothstep(y - z * 0.9, -0.2, 0.05), side = THREE.MathUtils.smoothstep(Math.abs(x) - z * 0.55, 0.08, 0.24); c.lerp(JIJO_TAN, Math.min(0.85, top * 0.9 + side * 0.65)); if (z > 0.1) { const ring = 1 - THREE.MathUtils.smoothstep(Math.hypot(Math.abs(x) - 0.15, (y - 0.04) * 1.2), 0.05, 0.15); c.lerp(JIJO_TAN2, ring * 0.6); } } // the same honey and cream as Popo, silvered with age
+function patchTex() { // oatmeal cloth, with darker and lighter patches sewn on in big stitches
+  const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d');
+  x.fillStyle = '#d8c9ab'; x.fillRect(0, 0, W, W); x.globalAlpha = 0.16; x.strokeStyle = '#8a7a5e';
+  for (let i = 0; i < W; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, W); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+  x.globalAlpha = 1;
+  for (const [px, py, pw, ph, col] of [[8, 14, 38, 30, '#c8b794'], [70, 60, 44, 34, '#e3d6bc'], [24, 84, 30, 28, '#bfae8c'], [88, 8, 26, 24, '#cdbd9c']]) {
+    x.fillStyle = col; x.fillRect(px, py, pw, ph); x.strokeStyle = '#5a4a36'; x.lineWidth = 1.6; x.setLineDash([4, 3]); x.strokeRect(px + 2, py + 2, pw - 4, ph - 4); x.setLineDash([]); }
+  x.strokeStyle = '#6a5a44'; x.lineWidth = 1.4; for (let i = 0; i < 6; i++) { const yy = 50 + i * 2; x.beginPath(); x.moveTo(52 + i * 3, yy); x.lineTo(58 + i * 3, yy + 5); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function toraMaskTex() {
   const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fbf5ea'); g.addColorStop(1, '#ece0cc'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -186,9 +207,9 @@ function toraMaskTex() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { t, c, x };
 }
 export function makeHero(opt) {
-  const tora = !!(opt && opt.tora);
+  const tora = !!(opt && opt.tora), jijo = !!(opt && opt.jijo), young = jijo && !!(opt && opt.young), old = jijo && !young;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const giTex = tora ? clothTex('#2f4058', '#7a96b8', 4) : clothTex('#23252f', '#5a5e70', 4);
+  const giTex = tora ? clothTex('#2f4058', '#7a96b8', 4) : jijo ? (young ? clothTex('#d8c9ab', '#8a7a5e', 3) : patchTex()) : clothTex('#23252f', '#5a5e70', 4);
   const M = {
     gi: cloth('#ffffff', giTex, '#6a7088'), gi2: cloth('#34363f', null, '#8a90a8'), pants: cloth('#9a9ca6', giTex, '#5a6074'), lining: std('#0b0b0e', { roughness: 0.95, side: THREE.DoubleSide }),
     sash: cloth('#b8231f', null, '#ff8a70'), sash2: cloth('#8e1714', null, '#e0604a'),
@@ -198,16 +219,19 @@ export function makeHero(opt) {
     scab: std('#141418', { roughness: 0.3, metalness: 0.3 }), grip: std('#ffffff', { map: wrapTex(), roughness: 0.8 }), gold: std('#c9a24a', { roughness: 0.3, metalness: 1 }),
     glint: new THREE.MeshBasicMaterial({ color: '#ffffff' })
   };
+  if (jijo) { M.gi.sheenColor.set('#fff2d8'); M.gi2.color.set('#2c2a28'); M.gi2.sheenColor.set('#6a665e'); M.pants = cloth('#ffffff', clothTex('#33312e', '#5c5850', 4), '#6a665e'); M.sash.color.set('#6a1a20'); M.sash.sheenColor.set('#8a3a3a'); M.sash2.color.set('#521318'); M.sash2.sheenColor.set('#7a3030'); M.iris.color.set('#4a2a14'); M.band.color.set('#3b2b20'); M.band.roughness = 0.75;
+    M.medal = std('#d49a58', { map: medallionTex(), roughness: 0.35, metalness: 0.85 }); M.bead = std('#6a3a22', { roughness: 0.5 }); M.gold.color.set('#b47a3e'); }
   if (tora) { M.iris.color.set('#b0701c'); M.lid.color.set('#3a2a1c'); M.gi2.color.set('#1c2230'); M.pants.color.set('#c8ccd4'); M.band.color.set('#b8322a'); }
   const fur = [];
-  const furPart = (geo, cf, o) => { const f = furry(geo, tora ? toraTint(cf) : cf, o); fur.push(...f.userData.furMats); return f; };
+  const furPart = (geo, cf, o) => { const f = furry(geo, tora ? toraTint(cf) : jijo ? jijoTint(cf) : cf, o); fur.push(...f.userData.furMats); return f; };
+  const whitePart = (geo, o) => { const f = furry(geo, (c, x, y, z) => c.copy(JIJO_W).multiplyScalar(0.93 + 0.07 * hn(x, y, z)), o); fur.push(...f.userData.furMats); return f; };
   const creamFn = (c, x, y, z) => { c.copy(CREAM).lerp(CREAM2, THREE.MathUtils.clamp(0.5 + z * 1.4 - y * 0.6, 0, 1)); };
-  const bodyFn = (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(APRICOT, 0.45 + 0.2 * hn(x, y, z)); };
+  const bodyFn = (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(APRICOT, 0.45 + 0.2 * hn(x, y, z)); if (jijo) c.lerp(JIJO_TAN2, 0.55); };
 
   // ---------- legs: dark gi trousers ending in fluffy cream paws ----------
   const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-0.11, 0.24, 0); legR.position.set(0.11, 0.24, 0);
   for (const l of [legL, legR]) {
-    l.add(mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.2, 14), M.pants, 0, -0.06, 0));
+    l.add(mesh(new THREE.CylinderGeometry(jijo ? 0.115 : 0.1, 0.085, 0.2, 14), M.pants, 0, -0.06, 0));
     const paw = furPart(new THREE.SphereGeometry(0.085, 16, 12), bodyFn, { len: 0.035, dens: [10, 8], droop: 0.004, shells: 8 }); paw.position.set(0, -0.18, 0.035); paw.scale.set(1, 0.72, 1.3); l.add(paw);
     body.add(l);
   }
@@ -218,30 +242,36 @@ export function makeHero(opt) {
   torso.add(mesh(garment([[0.001, 0.24], [0.1, 0.235], [0.2, 0.17], [0.25, 0.07], [0.255, -0.02], [0.24, -0.08], [0.245, -0.12]], 40,
     (a, y) => 0.018 * Math.sin(a * 5 + y * 9) * S0(-y, -0.1, 0.12) + 0.012 * Math.sin(a * 11)), M.gi, 0, 0, 0, 1.04, 1, 0.9));
   // the hakama: wide pleated trousers that flare out to the hem
-  const hak = mesh(garment([[0.235, -0.09], [0.258, -0.16], [0.285, -0.26], [0.3, -0.33], [0.0, -0.33]], 48,
+  const hak = old ? mesh(garment([[0.24, -0.09], [0.27, -0.2], [0.3, -0.34], [0.31, -0.46], [0.3, -0.52], [0.0, -0.52]], 48, /* baggy charcoal trousers, gathered at the ankle */
+    (a, y) => 0.05 * Math.pow(Math.abs(Math.sin(a * 5)), 0.6) * S0(-y, 0.12, 0.5)), M.pants, 0, 0, 0, 1.04, 1, 0.9)
+    : mesh(garment([[0.235, -0.09], [0.258, -0.16], [0.285, -0.26], [0.3, -0.33], [0.0, -0.33]], 48,
     (a, y) => 0.07 * Math.pow(Math.abs(Math.sin(a * 6)), 0.6) * S0(-y, 0.12, 0.33) - 0.03), M.pants, 0, 0, 0, 1.04, 1, 0.9);
   torso.add(hak);
-  const chest = furPart(new THREE.SphereGeometry(0.1, 16, 12), bodyFn, { len: 0.03, dens: [9, 9], droop: 0.006, shells: 8 }); chest.position.set(0, 0.11, 0.17); chest.scale.set(1, 1.15, 0.7); torso.add(chest);
+  if (jijo) { // the patched haori hangs open over the trousers to the knee, wider than the gi
+    const hb = old ? -0.42 : -0.22; torso.add(mesh(garment(old ? [[0.262, -0.07], [0.29, -0.15], [0.345, -0.3], [0.372, hb]] : [[0.262, -0.07], [0.285, -0.14], [0.322, hb]], 48, (a, y) => 0.025 * Math.sin(a * 6 + y * 5)), M.gi, 0, 0, 0, 1.06, 1, 0.94));
+    if (old) torso.add(mesh(new THREE.BoxGeometry(0.13, 0.37, 0.02), M.gi2, 0, -0.245, 0.345, 1, 1, 1, -0.17)); /* the robe hangs open at the front over the dark gi */
+    M.gi.side = THREE.DoubleSide; }
+  const chest = furPart(new THREE.SphereGeometry(0.1, 16, 12), bodyFn, { len: 0.03, dens: [9, 9], droop: 0.006, shells: 8 }); chest.position.set(0, 0.11, 0.17); chest.scale.set(1, 1.15, 0.7); if (!jijo) torso.add(chest); else torso.add(mesh(new THREE.SphereGeometry(0.1, 16, 12), M.gi2, 0, 0.11, 0.17, 1, 1.15, 0.7)); /* Jijo: the dark inner gi shows in the V */
   // crossed lapels
   for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.11, 0.2, 0.1), new THREE.Vector3(s * 0.07, 0.14, 0.2), new THREE.Vector3(-s * 0.02, 0.02, 0.235), new THREE.Vector3(-s * 0.1, -0.06, 0.215)]);
     const lp = new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.022, 6, false), M.gi2); lp.scale.set(1.04, 1, 0.9); lp.castShadow = true; torso.add(lp); }
   // red sash with a side knot and two hanging tails
-  torso.add(mesh(garment([[0.252, -0.035], [0.262, -0.06], [0.262, -0.09], [0.252, -0.115]], 40, (a, y) => 0.01 * Math.sin(a * 9)), M.sash, 0, 0, 0, 1.04, 1, 0.9));
-  const knot = new THREE.Group(); knot.position.set(0.18, -0.08, 0.165); torso.add(knot);
+  torso.add(mesh(garment(jijo ? [[0.258, -0.015], [0.272, -0.05], [0.272, -0.11], [0.258, -0.145]] : [[0.252, -0.035], [0.262, -0.06], [0.262, -0.09], [0.252, -0.115]], 40, (a, y) => 0.01 * Math.sin(a * 9)), M.sash, 0, 0, 0, 1.04, 1, 0.9)); /* Jijo's sash is wider */
+  const knot = new THREE.Group(); knot.position.set(0.18, -0.08, 0.165); if (jijo) knot.position.set(0.05, -0.08, 0.245); torso.add(knot); /* Jijo ties his sash at the front */
   knot.add(mesh(new THREE.SphereGeometry(0.045, 12, 8), M.sash2, 0, 0, 0, 1.2, 1, 0.8));
   const sashT1 = mesh(new THREE.BoxGeometry(0.06, 0.22, 0.018), M.sash, -0.015, -0.11, 0.01, 1, 1, 1, 0.1, 0, 0.12);
   const sashT2 = mesh(new THREE.BoxGeometry(0.055, 0.18, 0.018), M.sash2, 0.035, -0.09, 0.0, 1, 1, 1, 0.15, 0, -0.3);
-  knot.add(sashT1, sashT2);
+  knot.add(sashT1, sashT2); if (old) { knot.scale.set(1.3, 1.6, 1.2); knot.position.z = 0.27; } /* long hanging ends, like the sheet */
   // ---------- arms: gi sleeves and cream paws ----------
   const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-0.26, 0.08, 0); armR.position.set(0.26, 0.08, 0);
   for (const [a, s] of [[armL, -1], [armR, 1]]) {
     const sl = garment([[0.03, 0.06], [0.075, 0.035], [0.095, -0.02], [0.105, -0.1], [0.11, -0.19]], 24, (a, y) => 0.05 * Math.sin(a * 4 + 1) * S0(-y, 0, 0.19));
-    a.add(mesh(sl, M.gi, s * 0.03, 0, 0, 1, 1, 0.92, 0, 0, s * 0.3)); a.add(mesh(new THREE.TorusGeometry(0.108, 0.012, 6, 24), M.gi2, s * 0.03 + s * 0.057, -0.183, 0, 1, 1, 0.92, Math.PI / 2, 0, s * 0.3)); a.add(mesh(new THREE.CircleGeometry(0.1, 16), M.lining, s * 0.03 + s * 0.055, -0.175, 0, 1, 1, 0.9, Math.PI / 2, 0, s * 0.3));
+    const W = old ? 1.3 : 1; /* the elder's haori has wide sleeves */ a.add(mesh(sl, M.gi, s * 0.03, 0, 0, W, 1, 0.92 * W, 0, 0, s * 0.3)); a.add(mesh(new THREE.TorusGeometry(0.108, 0.012, 6, 24), M.gi2, s * 0.03 + s * 0.057, -0.183, 0, W, W, 0.92, Math.PI / 2, 0, s * 0.3)); a.add(mesh(new THREE.CircleGeometry(0.1, 16), M.lining, s * 0.03 + s * 0.055, -0.175, 0, W, W, 0.9, Math.PI / 2, 0, s * 0.3));
     const hand = furPart(new THREE.SphereGeometry(0.068, 14, 10), bodyFn, { len: 0.03, dens: [9, 8], droop: 0.004, shells: 8 }); hand.position.set(s * 0.065, -0.2, 0.02); a.add(hand);
     torso.add(a);
   }
   // ---------- katana on the back: black scabbard, gold guard, diamond-wrapped handle over the shoulder ----------
-  const kat = new THREE.Group(); kat.position.set(0, 0.05, -0.22); kat.rotation.z = -0.8; torso.add(kat);
+  const kat = new THREE.Group(); kat.position.set(0, 0.05, -0.22); kat.rotation.z = -0.8; if (!jijo) torso.add(kat);
   kat.add(mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.62, 10), M.scab, 0, -0.08, 0));
   kat.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.018, 16), M.gold, 0, 0.24, 0));
   kat.add(mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.2, 10), M.grip, 0, 0.35, 0));
@@ -252,10 +282,10 @@ export function makeHero(opt) {
   const tg = new THREE.TubeGeometry(curve, tora ? 28 : 16, tora ? 0.05 : 0.09, 12, false);
   const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { /* taper the tip */ const v = tg.attributes.uv.getX(i); const k = 1 - Math.pow(v, 2) * 0.55; tp.setX(i, tp.getX(i) * k); }
   const tailFur = tora ? furry(tg, (c, x, y, z, u) => { c.copy(TORA_O); if (Math.sin(u * 44) > 0.45 || u > 0.9) c.lerp(TORA_S, 0.85); }, { len: 0.03, dens: [40, 8], droop: 0.01 }) : furPart(tg, (c, x, y, z, u) => c.copy(CREAM).lerp(APRICOT, 0.4 + u * 0.35), { len: 0.1, dens: [34, 8], droop: 0.035 });
-  if (tora) fur.push(...tailFur.userData.furMats); tail.add(tailFur);
+  if (tora) fur.push(...tailFur.userData.furMats); tail.add(tailFur); if (jijo) tail.scale.setScalar(1.3); /* a big curled tail */
   // ---------- head: big, round, very fluffy ----------
   const head = new THREE.Group(); head.position.y = 0.99; body.add(head);
-  const skull = furPart(new THREE.SphereGeometry(0.36, 40, 30), (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(HONEY, THREE.MathUtils.smoothstep(y - z * 0.5, -0.05, 0.25) * 0.38);
+  const skull = furPart(new THREE.SphereGeometry(0.36, 40, 30), (c, x, y, z) => { creamFn(c, x, y, z); if (jijo) jijoHead(c, x, y, z); c.lerp(HONEY, THREE.MathUtils.smoothstep(y - z * 0.5, -0.05, 0.25) * 0.38);
     c.lerp(WHITE, 0.12 + THREE.MathUtils.smoothstep(z - y * 0.8, 0.18, 0.36) * 0.5);
     if (z > 0.12) { const em = 1 - THREE.MathUtils.smoothstep(Math.hypot(Math.abs(x) - 0.13, (y - 0.035) * 1.2), 0.035, 0.13); c.lerp(TANL, em * 0.62);
       const tl = 1 - THREE.MathUtils.smoothstep(Math.hypot((Math.abs(x) - 0.085 + (y + 0.02) * 0.35) * 2.2, (y + 0.03) * 0.9), 0.02, 0.07); c.lerp(TANL, tl * 0.5); }
@@ -263,7 +293,7 @@ export function makeHero(opt) {
     lenFn: (x, y, z) => { const f = THREE.MathUtils.smoothstep(z, 0.12, 0.3) * (1 - THREE.MathUtils.smoothstep(Math.abs(y + 0.03), 0.12, 0.24)) * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 0.2, 0.3)); const bd = 1 - THREE.MathUtils.smoothstep(Math.abs(y - 0.1 + z * 0.12), 0.05, 0.1); return (1 - 0.8 * f) * (1 - 0.45 * THREE.MathUtils.smoothstep(-y, 0.18, 0.34)) * (1 - 0.9 * bd) * (1 + 0.35 * THREE.MathUtils.smoothstep(y, 0.2, 0.34)) * (0.65 + 0.7 * hn(x, y, z)); } });
   skull.scale.set(1.06, 0.96, 0.86); head.add(skull);
   // cheek ruffs make the face wide and round like the art
-  for (const s of [-1, 1]) { const ch = furPart(new THREE.SphereGeometry(0.135, 20, 14), (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(HONEY, THREE.MathUtils.smoothstep(Math.abs(x) - z * 0.4, 0.0, 0.16) * 0.3); c.lerp(WHITE, 0.12 + THREE.MathUtils.smoothstep(z, 0.02, 0.14) * 0.4); }, { len: 0.085, dens: [22, 16], droop: 0.04, lenFn: (x, y, z) => 0.6 + 0.8 * hn(x, y, z), shells: Math.max(8, SHELLS - 4) }); ch.position.set(s * 0.18, -0.12, 0.13); head.add(ch); }
+  for (const s of [-1, 1]) { const ch = furPart(new THREE.SphereGeometry(0.135, 20, 14), (c, x, y, z) => { creamFn(c, x, y, z); c.lerp(HONEY, THREE.MathUtils.smoothstep(Math.abs(x) - z * 0.4, 0.0, 0.16) * 0.3); c.lerp(WHITE, 0.12 + THREE.MathUtils.smoothstep(z, 0.02, 0.14) * 0.4); if (jijo) c.lerp(JIJO_TAN2, (1 - THREE.MathUtils.smoothstep(z, -0.02, 0.1)) * 0.6); }, { len: 0.085, dens: [22, 16], droop: 0.04, lenFn: (x, y, z) => 0.6 + 0.8 * hn(x, y, z), shells: Math.max(8, SHELLS - 4) }); ch.position.set(s * 0.18, -0.12, 0.13); head.add(ch); }
   // a full ruff under the chin that spills over the collar
   const ruff = furPart(new THREE.SphereGeometry(0.2, 26, 16), (c, x, y, z) => { c.copy(CREAM2).lerp(HONEY, THREE.MathUtils.smoothstep(Math.abs(x) - z * 0.3, 0.05, 0.2) * 0.3); }, { len: 0.085, dens: [26, 14], droop: 0.04, lenFn: (x, y, z) => 0.6 + 0.8 * hn(x, y, z), shells: Math.max(8, SHELLS - 4) });
   ruff.position.set(0, -0.23, 0.05); ruff.scale.set(1.3, 0.48, 0.85); head.add(ruff);
@@ -271,6 +301,10 @@ export function makeHero(opt) {
   const muz = furPart(new THREE.SphereGeometry(0.11, 24, 18), (c, x, y, z) => { c.copy(WHITE).lerp(CREAM, THREE.MathUtils.smoothstep(y, 0.0, 0.1) * 0.3); c.lerp(TANL, THREE.MathUtils.smoothstep(y, 0.02, 0.09) * THREE.MathUtils.smoothstep(Math.abs(x), 0.03, 0.08) * 0.45); c.lerp(BEARD, THREE.MathUtils.smoothstep(-y, 0.05, 0.1) * THREE.MathUtils.smoothstep(z, 0.0, 0.08) * 0.45); }, { len: 0.04, dens: [26, 20], droop: 0.018, shells: 8, lenFn: (x, y, z) => (0.7 + 0.6 * hn(x, y, z)) * (1 + 0.6 * THREE.MathUtils.smoothstep(-y, 0.0, 0.1)) });
   muz.position.set(0, -0.095, 0.295); muz.scale.set(1.3, 0.8, 0.72); head.add(muz);
   const chin = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(WHITE).lerp(BEARD, 0.15 + THREE.MathUtils.smoothstep(z, 0.0, 0.05) * 0.2), { len: 0.05, dens: [12, 9], droop: 0.035, shells: 6, lenFn: (x, y, z) => 0.6 + 0.8 * hn(x, y, z) }); chin.position.set(0, -0.175, 0.28); chin.scale.set(1.2, 0.7, 0.9); head.add(chin);
+  if (old) { // a long white beard that falls from the chin over the robe
+    const bg = new THREE.SphereGeometry(0.1, 22, 18), bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) { const y = bp.getY(i), t = THREE.MathUtils.clamp(-y / 0.1, 0, 1), w = 1 - 0.6 * t * t; bp.setXYZ(i, bp.getX(i) * w, y < 0 ? y * 2.5 : y, bp.getZ(i) * w); } bg.computeVertexNormals();
+    const beard = whitePart(bg, { len: 0.06, dens: [22, 22], droop: 0.03, shells: Math.max(8, SHELLS - 4), lenFn: (x, y, z) => 0.7 + 0.6 * hn(x, y, z) }); beard.position.set(0, -0.2, 0.25); beard.scale.set(1.25, 1.0, 0.7); beard.rotation.x = 0.18; head.add(beard);
+    for (const s of [-1, 1]) { const mus = whitePart(new THREE.SphereGeometry(0.045, 14, 10), { len: 0.04, dens: [12, 9], droop: 0.02, shells: 6 }); mus.position.set(s * 0.05, -0.115, 0.335); mus.scale.set(1.3, 0.5, 0.7); mus.rotation.z = s * 0.35; head.add(mus); } } /* a moustache that turns up at the ends, like a smile */
   head.add(mesh(new THREE.SphereGeometry(0.036, 16, 12), M.nose, 0, -0.058, 0.378, 1.15, 0.78, 0.7));
   head.add(mesh(new THREE.SphereGeometry(0.006, 8, 6), M.glint, -0.012, -0.044, 0.403));
   head.add(mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 16, Math.PI), M.nose, 0, -0.118, 0.362, 1, 0.7, 1, 0, 0, Math.PI));
@@ -288,18 +322,20 @@ export function makeHero(opt) {
     e.add(mesh(new THREE.SphereGeometry(0.008, 10, 8), M.glint, -s * 0.008 + 0.012, 0.02, 0.044));
   }
   // wispy brows: longer strands that hang over the top of each eye, like his
-  if (!tora) for (const s of [-1, 1]) { const br = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(CREAM2).lerp(TANL, 0.18 + 0.2 * hn(x, y, z)), { len: 0.06, dens: [12, 9], droop: 0.025, shells: Math.max(8, SHELLS - 6), lenFn: (x, y, z) => (0.55 + 0.9 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.04, 0.02) });
+  if (old) for (const s of [-1, 1]) { const br = whitePart(new THREE.SphereGeometry(0.06, 14, 10), { len: 0.085, dens: [14, 10], droop: 0.03, shells: Math.max(8, SHELLS - 4), lenFn: (x, y, z) => (0.6 + 0.8 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.05, 0.03) });
+    br.position.set(s * 0.14, 0.125, 0.32); br.scale.set(1.7, 0.7, 0.8); br.rotation.z = -s * 0.16; head.add(br); } /* kind old brows: soft, high, drooping gently outward */
+  else if (!tora) for (const s of [-1, 1]) { const br = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(CREAM2).lerp(TANL, 0.18 + 0.2 * hn(x, y, z)), { len: 0.06, dens: [12, 9], droop: 0.025, shells: Math.max(8, SHELLS - 6), lenFn: (x, y, z) => (0.55 + 0.9 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.04, 0.02) });
     br.position.set(s * 0.13, 0.1, 0.265); br.scale.set(1.35, 0.45, 0.7); br.rotation.z = -s * 0.2; head.add(br); }
   // a messy topknot that sticks up out of the headband
   const top = furPart(new THREE.SphereGeometry(0.15, 22, 14), (c, x, y, z) => c.copy(CREAM2).lerp(HONEY, 0.12 + 0.25 * hn(x, y, z)), { len: 0.13, dens: [22, 14], droop: 0.012, lenFn: (x, y, z) => (0.45 + 1.0 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.08, 0.06) });
-  top.position.set(0, 0.27, 0.03); top.scale.set(1.25, 0.75, 1.15); if (!tora) head.add(top);
+  top.position.set(0, 0.27, 0.03); top.scale.set(1.25, 0.75, 1.15); if (!tora && !jijo) head.add(top);
   // floppy ears, cream at the root and tan at the tips; they sit out to the side and hang down past the cheeks
   const earL = new THREE.Group(), earR = new THREE.Group(); earL.position.set(-0.25, 0.29, 0.0); earR.position.set(0.25, 0.29, 0.0);
   if (tora) for (const [e, s] of [[earL, -1], [earR, 1]]) {
     // upright pointed tiger ears; an inner pivot cancels the swing the game gives ears that have no floppy rest pose
-    e.position.y = 0.3; const inner = new THREE.Group(); inner.rotation.z = s * 0.7; e.add(inner);
-    const eg = new THREE.ConeGeometry(0.1, 0.2, 16, 6); eg.translate(0, 0.1, 0); const ep = eg.attributes.position; for (let i = 0; i < ep.count; i++) ep.setZ(i, ep.getZ(i) * 0.45); eg.computeVertexNormals();
-    const ear = furry(eg, (c, x, y, z) => { c.copy(TORA_O); if (z > 0.01) c.lerp(TORA_P, THREE.MathUtils.smoothstep(y, 0.0, 0.08) * 0.85); if (z < -0.01) c.lerp(TORA_S, THREE.MathUtils.smoothstep(y, 0.05, 0.16) * 0.8); if (y > 0.16) c.lerp(TORA_S, 0.6); }, { len: 0.03, dens: [14, 12], droop: 0.004, shells: 8 });
+    e.position.y = 0.33; e.position.x = s * 0.22; const inner = new THREE.Group(); inner.rotation.z = s * 0.42; e.add(inner);
+    const eg = new THREE.ConeGeometry(0.115, 0.27, 16, 6); eg.translate(0, 0.135, 0); const ep = eg.attributes.position; for (let i = 0; i < ep.count; i++) ep.setZ(i, ep.getZ(i) * 0.45); eg.computeVertexNormals();
+    const ear = furry(eg, (c, x, y, z) => { c.copy(TORA_O); if (z > 0.01) c.lerp(TORA_P, THREE.MathUtils.smoothstep(y, 0.0, 0.08) * 0.85); if (z < -0.01) c.lerp(TORA_S, THREE.MathUtils.smoothstep(y, 0.05, 0.16) * 0.8); if (y > 0.21) c.lerp(TORA_S, 0.6); }, { len: 0.03, dens: [14, 12], droop: 0.004, shells: 8 });
     fur.push(...ear.userData.furMats); inner.add(ear); head.add(e);
   }
   else for (const [e, s] of [[earL, -1], [earR, 1]]) {
@@ -309,13 +345,15 @@ export function makeHero(opt) {
     for (let i = 0; i < ep.count; i++) { let x = ep.getX(i), y = ep.getY(i), z = ep.getZ(i); const t = THREE.MathUtils.clamp((y + 0.1) / 0.2, 0, 1), w = 1 - 0.62 * Math.pow(t, 2.2) + 0.12 * Math.sin(t * Math.PI) ;
       x *= w * 1.42; z *= w * 0.92; y = y * 1.62 + 0.152; const f = THREE.MathUtils.smoothstep(t, 0.45, 1); z += 0.06 * f * f; y -= 0.02 * f * f; ep.setXYZ(i, x, y, z); }
     eg.computeVertexNormals();
-    const ear = furPart(eg, (c, x, y, z) => c.copy(CREAM).lerp(CARAMEL, THREE.MathUtils.smoothstep(y, 0.02, 0.11)).lerp(RUST, Math.min(1, THREE.MathUtils.smoothstep(y, 0.17, 0.3) * 0.65 + THREE.MathUtils.smoothstep(Math.abs(x), 0.09, 0.15) * 0.45 * THREE.MathUtils.smoothstep(y, 0.06, 0.14))).multiplyScalar(0.94 + 0.12 * hn(x, y, z)), { len: 0.095, dens: [24, 18], droop: 0.1, lenFn: (x, y, z) => (0.75 + 0.5 * hn(x, y, z)) * (1 + 0.5 * THREE.MathUtils.smoothstep(y, 0.18, 0.31)), bend: e.userData.bend = { value: new THREE.Vector3(0, 0, 0.1) } });
-    ear.scale.set(1.18, 1.08, 0.62); ear.rotation.y = s * EAR_YAW; e.rotation.set(0.15, 0, -s * EAR_REST); e.userData.rest = [0.15, 0, -s * EAR_REST]; e.userData.side = s; e.add(ear); head.add(e);
+    const ear = furPart(eg, (c, x, y, z) => c.copy(CREAM).lerp(CARAMEL, THREE.MathUtils.smoothstep(y, 0.02, 0.11)).lerp(RUST, Math.min(1, THREE.MathUtils.smoothstep(y, 0.17, 0.3) * 0.65 + THREE.MathUtils.smoothstep(Math.abs(x), 0.09, 0.15) * 0.45 * THREE.MathUtils.smoothstep(y, 0.06, 0.14))).multiplyScalar(0.94 + 0.12 * hn(x, y, z)), jijo ? { len: 0.068, dens: [26, 44], droop: 0.04, lenFn: (x, y, z) => (0.8 + 0.35 * hn(x, y, z)) * (1 + 0.4 * THREE.MathUtils.smoothstep(y, 0.2, 0.31)), bend: e.userData.bend = { value: new THREE.Vector3(0, 0, 0.1) } } /* Jijo's long ears: short, dense fur so the edges stay smooth */ : { len: 0.095, dens: [24, 18], droop: 0.1, lenFn: (x, y, z) => (0.75 + 0.5 * hn(x, y, z)) * (1 + 0.5 * THREE.MathUtils.smoothstep(y, 0.18, 0.31)), bend: e.userData.bend = { value: new THREE.Vector3(0, 0, 0.1) } });
+    ear.scale.set(1.18, 1.08, 0.62); ear.rotation.y = s * EAR_YAW; e.rotation.set(0.15, 0, -s * EAR_REST); e.userData.rest = [0.15, 0, -s * EAR_REST]; e.userData.side = s;
+    if (jijo) { /* Jijo's long ears hang lower, framing the face like the sheet */ ear.scale.set(0.98, 1.5, 0.72); e.rotation.z = -s * 2.52; e.userData.rest = [0.15, 0, -s * 2.52]; e.position.set(s * 0.29, 0.31, 0.02); }
+    e.add(ear); head.add(e);
   }
   // ---------- headband: wide, satin black, tied at the side with two long tails ----------
   const bandG = garment([[0.392, 0.045], [0.405, 0.0], [0.392, -0.045]], 56, (a, y) => 0.008 * Math.sin(a * 13));
-  const bandM = mesh(bandG, M.band, 0, 0.1, 0.0, 1.0, 1, 0.84, -0.12); bandM.material.side = THREE.DoubleSide; head.add(bandM);
-  const band = new THREE.Group(); band.position.set(0.3, 0.11, -0.26); head.add(band);
+  const bandM = mesh(bandG, M.band, 0, 0.1, 0.0, 1.0, 1, 0.84, -0.12); bandM.material.side = THREE.DoubleSide; head.add(bandM); if (jijo) bandM.position.y = 0.19; if (young) { bandM.scale.set(1.08, 1.5, 0.92); bandM.position.y = 0.15; } /* young Jijo's too-big headband */
+  const band = new THREE.Group(); band.position.set(0.3, jijo ? 0.2 : 0.11, -0.26); head.add(band);
   band.add(mesh(new THREE.SphereGeometry(0.055, 12, 8), M.band, 0, 0, 0, 1.2, 0.9, 0.9));
   const tailG = new THREE.PlaneGeometry(0.075, 0.42, 1, 8); tailG.translate(0, -0.21, 0);
   const bandTM = M.band.clone(); bandTM.side = THREE.DoubleSide;
@@ -324,7 +362,11 @@ export function makeHero(opt) {
   // ---------- collar: black leather with silver star spikes and the paw medallion ----------
   const collar = new THREE.Group(); collar.position.set(0, 0.63, 0.02); body.add(collar);
   let toraMed = null;
-  if (!tora) {
+  if (jijo) {
+    // a cord of wooden beads with Master Jijo's bronze paw medallion
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; collar.add(mesh(new THREE.SphereGeometry(0.017, 8, 6), M.bead, Math.sin(a) * 0.222, -0.01 - Math.max(0, Math.cos(a)) * 0.05, Math.cos(a) * 0.212)); }
+    const med = mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.022, 32), [M.gold, M.medal, M.gold], 0, young ? -0.1 : -0.2, young ? 0.24 : 0.26, 1, 1, 1, Math.PI / 2 - 0.15); med.material = [M.gold, M.medal, M.gold]; collar.add(med); toraMed = null;
+  } else if (!tora) {
   { const cb = new THREE.CylinderGeometry(0.212, 0.218, 0.05, 40, 1, true); const lm = M.leather.clone(); lm.side = THREE.DoubleSide; collar.add(mesh(cb, lm, 0, 0, 0, 1.06, 1, 0.95, -0.18)); }
   for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.48; const sp = mesh(new THREE.ConeGeometry(0.014, 0.05, 8), M.silver, Math.sin(a) * 0.238, -0.005 + Math.abs(i - 2.5) * 0.004, Math.cos(a) * 0.222); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a), 0.15, Math.cos(a)).normalize()); collar.add(sp); }
   const sg = starGeo();
@@ -355,7 +397,8 @@ export function makeHero(opt) {
   shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.025; root.add(shadowDisc);
   root.traverse(o => { if (o.isMesh && o !== shadowDisc) o.castShadow = true; });
   const solid = Object.values(M).concat([bandTM]);
-  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: tora ? [] : [M.band, bandTM], tora, toraMed };
+  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: tora ? [] : [M.band, bandTM], tora, toraMed, jijo, young };
+  if (old) { /* taller, not wider: a longer body under the same head, and the old master's slight stoop */ const up = 0.2; torso.position.y += up; collar.position.y += up; tail.position.y += up; torso.rotation.x = 0.1; head.position.set(0, 0.95 + up, 0.075); }
   return root;
 }
 // fur sways a little: call every frame

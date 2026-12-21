@@ -580,10 +580,21 @@ body.cinema #air11{opacity:0}
 #chCard.ch19 .k{color:#fff0e6}
 #chCard.ch20 .a{background:linear-gradient(180deg,#ffffff,#fff0c8 40%,#e8b860 66%,#5a3a20);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 24px rgba(255,210,130,.6))}
 #chCard.ch20 .k{color:#fff6e0}
+#chCard.ch21 .a{background:linear-gradient(180deg,#ffffff,#fff2d8 40%,#f0c080 66%,#6a4628);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 24px rgba(255,200,140,.6))}
+#chCard.ch21 .k{color:#fff4e4}
+#chCard.ch22 .a{background:linear-gradient(180deg,#ffffff,#e8ecff 40%,#a8b4f0 66%,#2a2e5a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 24px rgba(180,196,255,.65))}
+#chCard.ch22 .k{color:#eef0ff}
 #bossCard.aun .a{background:linear-gradient(180deg,#ffffff,#e4dccc 50%,#8a8478);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 22px rgba(255,210,150,.5))}
 #bossCard.aun .b{color:#fff0dc}
 #bossCard.nukegara .a{background:linear-gradient(180deg,#ffffff,#d8d6de 50%,#6e6c78);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 22px rgba(255,220,160,.5))}
 #bossCard.nukegara .b{color:#f4f0f8}
+#bossCard.warazuka .a{background:linear-gradient(180deg,#ffffff,#f0dca0 50%,#8a6a3a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 22px rgba(255,210,140,.5))}
+#bossCard.warazuka .b{color:#fff4e0}
+#bossCard.wasuremon .a{background:linear-gradient(180deg,#ffffff,#d8d8e8 50%,#5a5a70);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 22px rgba(220,226,255,.5))}
+#bossCard.wasuremon .b{color:#f0f2ff}
+#bossbar.warazuka .nm,#bossbar.wasuremon .nm{color:#f8f4ec}
+#bossbar.warazuka #bossfill{background:linear-gradient(90deg,#8a6a3a,#ffe0a0)}
+#bossbar.wasuremon #bossfill{background:linear-gradient(90deg,#5a5a70,#e8ecff)}
 #bossbar.aun .nm,#bossbar.nukegara .nm{color:#f8f4ec}
 #bossbar.aun .tr{border-color:rgba(255,210,150,.6)}
 #bossbar.nukegara .tr{border-color:rgba(255,225,170,.6)}
@@ -855,7 +866,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   <div class="hintline">New here? A short training starts with a New Adventure, and Controls shows every move for touch, keyboard and controller.</div>
   <div class="rotTip"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M20 8.5a9 9 0 0 1 0 7M18.6 15.2l1.4.3.3-1.4"/></svg>Tip: turn your phone sideways for a wider view.</div>
   <div class="a2hs" id="a2hs"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><rect x="4.5" y="10" width="15" height="11" rx="2"/></svg><span>Play it like an app: tap Share, then <b>Add to Home Screen</b>.</span></div>
-  <div class="privline">This version doesn't record your play. <span class="verTag">Version 48.1</span></div>
+  <div class="privline">This version doesn't record your play. <span class="verTag">Version 48.2</span></div>
 </div>
 
 <div id="stam" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="18" class="sb"/><circle cx="22" cy="22" r="18" class="sf"/></svg></div>
@@ -869,7 +880,7 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   <div class="row"><label>Sounds</label><input id="mSfx" type="range" min="0" max="1" step="0.05"></div>
   <div class="menuBtns" style="margin-top:14px"><button class="big" id="mResume">Resume</button><button class="big ghost" id="mSound">Sound: On</button><button class="big ghost" id="mStory">Story so far</button><button class="big ghost" id="mCtl">Controls</button><button class="big ghost" id="mOpt">Options</button><button class="big ghost" id="mPhoto">Photo mode</button><button class="big ghost" id="mRamen">Eat ramen</button><button class="big ghost" id="mGfx">Graphics: High</button><button class="big ghost" id="mAssist">Assist: Off</button><button class="big ghost" id="mChal" style="display:none">Leave challenge</button><button class="big ghost" id="mTitle">Title screen</button></div>
   
-  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 48.1</div>
+  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 48.2</div>
 </div></div>
 
 <div class="ov" id="story"><div class="card">
@@ -1040,8 +1051,22 @@ body.photoClean .phTop,body.photoClean .phSide,body.photoClean .phBar{display:no
   <h2>The Valley Remembers</h2>
   <p>Old Master Sen, Tora-Sen and Popo-Jijo sailed home to find Tsukikage gone grey. Nanashi had reached the valley first, and everyone had forgotten Popo-Jijo. "Who are you, little pup?" asked Elder Hoshimi. Popo barked six grey memory lanterns back to light, and one by one the guardians came back to help, in the order Popo first met them: Emberfang, Kurogumo, Oboro, Sora, Kage and Kazahana.</p>
   <p>At the Moon Shrine, Nanashi's empty shell, Nukegara, rose out of everything the valley had forgotten. Each time its hollow heart opened, Popo barked and a guardian struck. When it fell apart, every lost memory flew home and the valley said Popo-Jijo's name again. Only Master Jijo looked down at Popo and frowned, as if trying to remember a name. The guardians taught Popo the Guardian's Call.</p>
+  <div class="menuBtns"><button class="big" id="eCh21">Play Chapter 21</button><button class="big ghost" id="e20Stay">Keep exploring</button><button class="big ghost" id="e20Title">Back to the title</button></div>
+</div></div>
+<div class="ov" id="end21"><div class="card">
+  <div class="kick">Chapter 21 complete · The Little Stranger</div>
+  <h2>The First Lesson</h2>
+  <p>Master Jijo had forgotten Popo-Jijo and called him "little stranger". He wandered up the mountain to the First Dojo above the clouds, where Old Master Sen had taught him a hundred years ago. Popo did Jijo's very first scroll's lessons with him: walking where the teacher walks, striking true, never being where the blow falls, and rising over the low road. Each lesson woke a memory of young Jijo and his teacher.</p>
+  <p>Then Nanashi gathered every straw dummy in the yard into Warazuka, the Straw Giant. Jijo, remembering, called the lessons out, and at the end he and Popo struck together. Popo bowed, the last and hardest lesson, and Jijo bowed back and remembered his pupil. A stair of moonlight opened into the sky. Jijo taught Popo the Teacher's Paw.</p>
+  <div class="menuBtns"><button class="big" id="eCh22">Play Chapter 22</button><button class="big ghost" id="e21Stay">Keep exploring</button><button class="big ghost" id="e21Title">Back to the title</button></div>
+</div></div>
+<div class="ov" id="end22"><div class="card">
+  <div class="kick">Chapter 22 complete · The Stair of Every Road</div>
+  <h2>The Gate Opens</h2>
+  <p>A stair of moonlight climbed from the First Dojo toward the moon behind the moon, and its landings remembered the whole road. Popo-Jijo lit the six guardians' sigils, ran the Lantern Road before its lanterns went out, caught the drifting memory lights of the Isles, and watched every memory of the journey light a lantern for home.</p>
+  <p>At the top stood Wasuremon, the Gate of Forgetting. Popo clawed its grey orbs straight back into its blank face until it knelt, and at the end Tora, Master Jijo and Old Master Sen struck with him. The gate opened on a grey garden, and in the middle of it sat Nanashi: small, grey and all alone. The stair taught Popo the Road of Lanterns.</p>
   <p style="opacity:.8;font-size:.92em">More of the story is on its way.</p>
-  <div class="menuBtns"><button class="big ghost" id="e20Stay">Keep exploring</button><button class="big ghost" id="e20Title">Back to the title</button></div>
+  <div class="menuBtns"><button class="big ghost" id="e22Stay">Keep exploring</button><button class="big ghost" id="e22Title">Back to the title</button></div>
 </div></div>
 <div class="ov" id="end11"><div class="card">
   <div class="kick">Chapter 11 complete · The Sunken Shrine</div>

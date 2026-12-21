@@ -190,7 +190,7 @@ const PLACE = {
   frostcave: [1.3, 1.15, [0.5, 0.28, 0.36]], aurora: [0.6, 0.2, [0.7, 0.86, 0.3]], steps: [0.8, 0, [0.6, 0.5, 0.25]],
   sasanami: [0.7, 0, [0.4, 0.38, 0.18]], heronlake: [0.5, 0, [0.55, 0.7, 0.25]],
   teahouse: [0.6, 0, [0.9, 0.8, 0.3]], cloudroof: [0.55, 0, [1.0, 0.85, 0.32]], kitecliffs: [0.45, 0, [1.0, 0.85, 0.3]], galepeak: [0.4, 0, [1.0, 0.9, 0.32]], shiose: [0.5, 0, [0.9, 0.85, 0.35]], seabed: [0.5, 0.12, [0.3, 0.55, 0.22]], bellhall: [0.6, 0.18, [0.32, 0.6, 0.25]], kamibi: [0.6, 0.1, [0.85, 0.6, 0.3]], foxtower: [0.75, 0, [0.9, 0.5, 0.22]],
-  saihate: [0.55, 0, [0.95, 0.9, 0.34]], ishigane: [0.5, 0, [1.05, 1.0, 0.36]], tsukikage: [1, 0, [0.45, 0.34, 0.12]], tsukiniwa: [0.6, 0.15, [0.8, 0.7, 0.3], 0.5]
+  saihate: [0.55, 0, [0.95, 0.9, 0.34]], ishigane: [0.5, 0, [1.05, 1.0, 0.36]], tsukikage: [1, 0, [0.45, 0.34, 0.12]], tsukiniwa: [0.6, 0.15, [0.8, 0.7, 0.3], 0.5], hajimari: [0.55, 0.1, [0.95, 0.85, 0.32], 0.5], michi: [0.6, 0.2, [1.1, 1.0, 0.38], 0.6], tsukiura: [0.6, 0.18, [0.9, 0.8, 0.32], 0.55]
 };
 function caveImpulse(c, dur) {
   // a dark stone tail: early reflections off near walls, then a dense wash with the highs soaked away

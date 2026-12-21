@@ -1,6 +1,7 @@
 /* Popo-Jijo 3D: hand-built stylized models (no external art). Everything is simple shapes with a toon shade. */
 import * as THREE from 'three';
 import { rimify } from './epic.js';
+import { makeHero, FURNIGHT } from './hero.js';
 
 let GRAD = null;
 export function gradTex() {
@@ -210,6 +211,8 @@ export function makeVillager(kind) {
   if (P.apron) body.add(part(G.box(), mat('#ffffff'), 0, 0.35 * h, 0.27, 0.42, 0.45 * h, 0.03, -0.18));
   if (P.helm) add(head, part(S, mat('#2c3e52'), 0, 0.1, -0.02, 0.32, 0.22, 0.31), part(G.box(), mat('#c9a13a'), 0, 0.27, 0.12, 0.05, 0.16, 0.05, -0.4));
   if (P.staff) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.4, 0.6 * h, 0.12, 0.03, 1.4 * h, 0.03), part(S8, mat('#7fd0c8', { emissive: '#225e58' }), 0.4, 1.32 * h, 0.12, 0.07));
+  // Version 48.2: Old Master Sen still carries the wide straw hat he wore as young Sen in every memory, slung on his back
+  if (kind === 'sen') { const straw = mat('#d8c08a'); body.add(part(G.cone(20), straw, 0, 0.68 * h, -0.4, 0.4, 0.15, 0.4, -1.45, 0, 0), part(G.cyl(12), straw, 0, 0.62 * h, -0.35, 0.18, 0.05, 0.18, -1.45, 0, 0), part(G.torus(0.2, 16), mat('#6b4a2e'), 0, 0.98 * h, 0.0, 0.17, 0.17, 0.4, 1.15, 0, 0)); }
   if (P.foxTail) { const t = part(S, fur, 0, 0.35 * h, -0.38, 0.17, 0.17, 0.42, 0.7); body.add(t, part(S8, fur2, 0, 0.12 * h, -0.62, 0.1, 0.1, 0.14, 0.7)); }
   if (P.shrineBell) body.add(part(G.cyl(6), mat('#b8322a'), -0.4, 0.62 * h, 0.12, 0.025, 1.3 * h, 0.025), part(S8, mat('#e0b048', { metalness: 0.6, roughness: 0.3 }), -0.4, 1.3 * h, 0.12, 0.08));
   if (P.hat) { head.add(part(G.cone(16), mat(P.hat), 0, 0.3, 0, 0.5, 0.26, 0.5), part(G.cyl(16), mat('#8a6a3a'), 0, 0.18, 0, 0.5, 0.025, 0.5), part(G.torus(0.1, 20), mat('#b8322a'), 0, 0.2, 0, 0.27, 0.27, 0.3, Math.PI / 2)); }
@@ -1029,28 +1032,12 @@ export function makeHeron() {
   const sh = blobShadow(1.6); root.add(sh);
   root.userData = { body, neck, neck2, head, gem, lan, lanM, lanHalo: lh, wl, wr, legs, shadow: sh, mats: [paper, paper2], r: 1.6, hy: 3 }; return root;
 }
-// Tora-Sen: a pup in a striped tiger mask, Sen's half of the medallion glinting at the collar
+// Tora-Sen: Version 48.2 uses one model everywhere, the same fluffy rig as the playable Tora in Chapter 17:
+// warm tiger-orange striped fur, upright pointed ears, a slate-blue gi, the striped tiger mask and Sen's half of the medallion.
 export function makeTora() {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const fur = mat('#e2a868'), fur2 = mat('#f4e6d0'), cloth = mat('#2e3440'), sash = mat('#b8322a'), S8 = G.sph(9), S = G.sph(14);
-  add(body, part(S, fur, 0, 0.55, 0, 0.32, 0.36, 0.34), part(S, cloth, 0, 0.5, 0, 0.34, 0.3, 0.36), part(G.torus(0.18), sash, 0, 0.42, 0, 0.32, 0.32, 0.5, Math.PI / 2));
-  for (const sx of [-1, 1]) add(body, part(S8, fur, sx * 0.16, 0.15, 0.05, 0.1, 0.16, 0.1), part(S8, fur2, sx * 0.16, 0.03, 0.12, 0.08, 0.05, 0.1));
-  const head = new THREE.Group(); head.position.y = 1.0; body.add(head);
-  add(head, part(S, fur, 0, 0, 0, 0.3, 0.27, 0.27), part(S8, fur2, 0, -0.08, 0.22, 0.13, 0.1, 0.1), part(S8, mat('#1b1414'), 0, -0.04, 0.32, 0.04, 0.035, 0.03));
-  for (const sx of [-1, 1]) head.add(part(G.cone(4), fur, sx * 0.17, 0.27, 0, 0.09, 0.18, 0.07, 0, 0, -sx * 0.25));
-  // the mask: a pale half-face with dark tiger stripes and narrow eye slits
-  const mask = own('#f2ead8', { roughness: 0.4 }), stripe = mat('#2a2226');
-  add(head, part(S, mask, 0, 0.06, 0.1, 0.29, 0.2, 0.22));
-  for (const sx of [-1, 1]) { add(head, part(G.box(), stripe, sx * 0.1, 0.06, 0.3, 0.1, 0.03, 0.02, 0, 0, sx * 0.1)); for (let k = 0; k < 3; k++) head.add(part(G.box(), stripe, sx * (0.2 + k * 0.03), 0.12 - k * 0.07, 0.22 - k * 0.05, 0.02, 0.09, 0.02, 0, sx * 0.6, sx * 0.4)); }
-  head.add(part(G.box(), sash, 0, 0.13, -0.27, 0.32, 0.05, 0.02));
-  // bold tiger stripes that read from across the lake: three on the brow, two on each cheek
-  for (const [x, rz] of [[-0.075, 0.28], [0, 0], [0.075, -0.28]]) head.add(part(G.box(), stripe, x, 0.19, 0.265, 0.028, 0.1, 0.03, 0, 0, rz));
-  for (const sx of [-1, 1]) for (const y of [0.03, -0.035]) head.add(part(G.box(), stripe, sx * 0.17, y, 0.25, 0.08, 0.02, 0.03, 0, sx * 0.5, sx * 0.3));
-  const med = own('#ffd27a', { emissive: '#c08a2a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 });
-  const half = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16, 1, false, 0, Math.PI), med); half.rotation.x = Math.PI / 2; half.position.set(0, 0.74, 0.32); body.add(half);
-  const mh = halo('#ffd27a', 0.32, 0.4); mh.position.set(0, 0.74, 0.36); body.add(mh);
-  const tail = part(S8, fur, 0, 0.5, -0.38, 0.08, 0.08, 0.3, 0.6); body.add(tail);
-  root.add(blobShadow(0.45)); root.userData = { body, head, med, medHalo: mh, tail, h: 1.3 }; return root;
+  const root = makeHero({ tora: true }), u = root.userData;
+  root.traverse(o => { const m = o.material; if (o.isMesh && m && m.isMeshStandardMaterial && !(m.userData && m.userData.fur) && !o.userData.noAO) rimify(m, { k: 0.9, hero: FURNIGHT }); });
+  u.med = u.toraMed; u.medHalo = null; u.h = 1.3; u.npcTora = true; return root;
 }
 // a lantern post Nanashi has made the town forget: grey stone, a grey paper lantern that waits for a bark to light it
 export function makeQuietPost() {
@@ -1525,11 +1512,12 @@ export function makeSenGhost() {
   const head = new THREE.Group(); head.position.y = 1.18; body.add(head);
   add(head, part(S, gm, 0, 0, 0, 0.24, 0.22, 0.23), part(S8, gm, 0, -0.06, 0.2, 0.11, 0.08, 0.09));
   for (const sx of [-1, 1]) head.add(part(G.cone(5), gm, sx * 0.15, 0.22, 0, 0.07, 0.16, 0.06, 0, 0, -sx * 0.3));
-  add(head, part(G.cone(20), gm2, 0, 0.26, 0, 0.62, 0.22, 0.62), part(G.cyl(6), gm, 0, 0.17, 0, 0.26, 0.04, 0.26));
+  const hat = new THREE.Group(); hat.position.y = 0.17; head.add(hat);
+  add(hat, part(G.cone(20), gm2, 0, 0.09, 0, 0.62, 0.22, 0.62), part(G.cyl(6), gm, 0, 0, 0, 0.26, 0.04, 0.26));
   const scarf = part(G.box(), gm2, 0.06, 0.92, -0.26, 0.1, 0.02, 0.7, 0.9, 0.2, 0); body.add(scarf);
   const staff = part(G.cyl(6), gm, 0.42, 0.75, 0.1, 0.025, 1.6, 0.025, 0.1, 0, -0.08); body.add(staff);
   const h = halo('#ffd890', 3.2, 0.35); h.position.y = 0.8; root.add(h);
-  root.userData = { body, head, scarf, mats: [gm, gm2], halo: h }; return root;
+  root.userData = { body, head, scarf, hat, mats: [gm, gm2], halo: h }; return root;
 }
 // the Grey Bell: the Archive's Great Bell, wrapped by Nanashi in grey cloth and thread. Four seals sit round its rim;
 // when one glows, a strike on it shakes the bell. userData: bell (the swinging body), rim seals, wrap strips, the clapper.
@@ -1881,3 +1869,7 @@ export function makeScrollPage() {
   const h = halo('#ffe0a0', 1.3, 0.55); root.add(h);
   root.userData = { pg, halo: h }; return root;
 }
+
+// Version 48.2: each recurring character carries its name (userData.ck), so the test audit can check it keeps its one look in every scene.
+{ const tag = (f, ck) => (...a) => { const r = f(...a); if (r && r.userData && !r.userData.ck) r.userData.ck = typeof ck === 'function' ? ck(...a) : ck; return r; };
+  makeTora = tag(makeTora, 'tora'); makeHotaru = tag(makeHotaru, 'hotaru'); makeNanashi = tag(makeNanashi, 'nanashi'); makeSenGhost = tag(makeSenGhost, 'senGhost'); makeVillager = tag(makeVillager, k => k); }
