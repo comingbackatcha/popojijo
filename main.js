@@ -27,7 +27,7 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 const SND = (n, p) => { try { if (typeof sfx === 'function') sfx(n, p); } catch (e) {} };
 // V40: a sound from a spot in the world (panned, quieter and duller with distance); plain sound where that isn't ready
 const SNDE = (n, x, z, p, o) => { try { if (typeof sfxAt === 'function' && AU && AU.ctx) sfxAt(n, x, z, p, o); else SND(n, p); } catch (e) { SND(n, p); } };
-const HIT = (n, v, r, fb) => { let ok = false; try { ok = typeof hitfx === 'function' && hitfx(n, v, r); } catch (e) {} if (!ok && fb) SND(fb); if (n === 'bossHit' || n === 'heavy') SND('heavyThud', { v: n === 'bossHit' ? 0.9 : 0.6 }); }; // Version 42: big hits get a felt low layer
+const HIT = (n, v, r, fb) => { let ok = false; try { ok = typeof hitfx === 'function' && hitfx(n, v, r); } catch (e) {} if (!ok && fb) SND(fb); if (n === 'bossHit' || n === 'heavy') SND('heavyThud', { v: n === 'bossHit' ? 0.9 : 0.6 }); if (n === 'bossHit') { try { if (BOSS && BOSS.m) gfxHit(BOSS.x, (BOSS.y || 0) + 1.1, BOSS.z, '#fff4d6'); } catch (e) {} } }; // Version 42: big hits get a felt low layer
 
 /* ---------------- renderer, scene, camera ---------------- */
 const canvas = $('c');
@@ -1026,7 +1026,7 @@ function clearZone() {
   for (const k in ENT) if (Array.isArray(ENT[k])) ENT[k].length = 0;
   if (ENT.refl) { try { ENT.refl.dispose(); } catch (e) {} ENT.refl = null; } ENT.crystal = null; ENT.water = null; ENT.lava = null; ENT.ladder = null; ENT.shrine = null; FX.clear(); DUST.clear(); FIRE.clear(); SMOKE.clear(); FXL.intensity = 0; BOSS = null; C4 = null; SO = null; C5 = null; KG = null; SKYL = null; ENT.bell = null; ZAPS.length = 0; if (typeof BOAT !== 'undefined') { rideOff(); BOAT.on = false; BOAT.m = null; BOAT.rib = null; BOAT.sled = false; BOAT.av = null; C6 = null; KZ = null; KZL = null; OB = null; MOON0 = null; hotReset(); camera.up.set(0, 1, 0); } if (STORM.bolt && STORM.bolt.parent) STORM.bolt.parent.remove(STORM.bolt);
 }
-function loadZone(id, at, opts) { P.cineHide = false;
+function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const bo = $('bossObj'); if (bo && bo.className) { bo.className = ''; bo.dataset.k = ''; } try { if (typeof HN !== 'undefined' && HN.q) HN.q = HN.q.filter(q => !q.raw); } catch (e) {} } // Version 48.3: a fight's task card never follows Popo to another area
   if (id === 'narushima' || id === 'raijinden') { try { if (typeof tkLoad === 'function') tkLoad(); } catch (e) {} } // Version 47.6: fetch the recorded taiko before the first drum
   if (id === 'peak' && (S.flags.boss || (typeof CHAL !== 'undefined' && CHAL && CHAL.on) || !S.flags.shuriken)) S.flags.gemPrac = 1;
   if (S.flags.ch5boss && S.zone === 'village' && id !== 'village') S.flags.fest0 = 1; // the festival ends once Popo heads off again
@@ -1183,7 +1183,7 @@ function hurtEnemy(e, dmg, fromX, fromZ, kind) {
   }
   if (e.passive) { e.dead = true; HIT('poof', 1, 0.8, 'kill'); rumble('kill'); burst(e.x, 1.2, e.z, 40, '#d9b66a', 7, 0.5, 0.8, 1.5, false); for (let i = 0; i < 24; i++) DUST.emit(e.x + (Math.random() - 0.5), 0.6 + Math.random() * 1.6, e.z + (Math.random() - 0.5), (Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6, 1.4, 0.12, '#e0c070', 1, -6, 0.2, 0); ZG.remove(e.m); if (e.kind === 'straw' && S.zone !== 'steps') strawDown(e); if (e.kind === 'spar') sparDown(e); return; }
   if (mtwHitMark(e)) { dmg += 1; mtwStrike(e); }
-  e.hp -= dmg; chainHit(); e.flash = 0.18; e.alert = 6; if (kind !== 'art') artGain(kind === 'lunge' || kind === 'cleaveFull' || kind === 'crit' ? 9 : 6); const dx = e.x - fromX, dz = e.z - fromZ, d = Math.hypot(dx, dz) || 1;
+  e.hp -= dmg; try { gfxHit(e.x, (e.m.userData.hy || 1) * 0.8, e.z, '#fff4d6', 0.55); } catch (er) {} chainHit(); e.flash = 0.18; e.alert = 6; if (kind !== 'art') artGain(kind === 'lunge' || kind === 'cleaveFull' || kind === 'crit' ? 9 : 6); const dx = e.x - fromX, dz = e.z - fromZ, d = Math.hypot(dx, dz) || 1;
   e.kx = dx / d * 7; e.kz = dz / d * 7; inkHit(e.x, (e.m.userData.hy || 1), e.z, dx / d, dz / d, kind);
   burst(e.x, (e.m.userData.hy || 1), e.z, 10, '#ffe6a0', 5, 0.35, 0.35, 1); sparks(e.x, (e.m.userData.hy || 1), e.z, PHONE ? 10 : 16, '#fff0c0', 6); if (kind === 'lunge') punch(3, 0.004);
   const big = kind === 'lunge' || kind === 'cleave' || kind === 'cleaveFull' || kind === 'crit' || kind === 'fin'; HIT(big ? 'heavy' : 'hit', big ? 0.9 : 1, 1, 'hit'); rumble(big ? 'heavy' : 'hit'); shake(0.12, big ? 0.25 : 0.12); hitstop(big ? 0.07 : 0.045);
@@ -5338,10 +5338,12 @@ function dlgPlace() {
     let L = 12, Rr = innerWidth - 12; for (const q of ui) { if (q.bottom < r.top || q.top > r.bottom + 60) continue; const cx = (q.left + q.right) / 2; if (cx < innerWidth / 2) L = Math.max(L, q.right + 6); else Rr = Math.min(Rr, q.left - 6); }
     if (Rr - L < 260) break; e.style.left = Math.round(L) + 'px'; e.style.width = Math.round(Rr - L) + 'px'; e.style.transform = 'none'; }
 }
+/* the phone's own edges in landscape (the notch or Dynamic Island): hints keep clear of them */
+function safeLR() { let e = $('safeProbe'); if (!e) { e = document.createElement('div'); e.id = 'safeProbe'; e.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:var(--sl);padding-right:var(--sr)'; document.body.appendChild(e); } const cs = getComputedStyle(e); return [parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0]; }
 function hintDodge(dt, force) {
   const now = performance.now(); if (!force && now - HDG.t < 150) return; HDG.t = now;
   dlgPlace();
-  const R = popoRect(), H = innerHeight, pad = 12, taken = uiTaken();
+  const R = popoRect(), H = innerHeight, pad = 12, taken = uiTaken(), [SL, SR] = safeLR();
   const soft = []; // the training card and the action prompt: avoided when possible, never at the cost of hiding a hint
   const tut = $('tut'); if (tut && tut.classList.contains('show')) { const q = tut.getBoundingClientRect(); if (q.height > 0) soft.push(q); } const gw = $('goalWhy'); if (gw && gw.classList.contains('show')) { const q = gw.getBoundingClientRect(); if (q.height > 0) soft.push(q); } // Version 42.2: the goal line too
   const dl = $('dlg'); if (dl && dl.classList.contains('show')) { const q = dl.getBoundingClientRect(); if (q.height > 0) taken.push(q); }
@@ -5353,11 +5355,11 @@ function hintDodge(dt, force) {
     if (!e.classList.contains('show')) { if ((e.style.top || e.style.left) && +getComputedStyle(e).opacity < 0.05) { e.style.top = ''; e.style.bottom = ''; e.style.left = ''; e.style.right = ''; } e.classList.remove('hold'); continue; }
     if (id === 'whisper' && MODE === 'dialog') continue; // hidden while someone is talking
     const b = e.getBoundingClientRect(), h = b.height, w = b.width, W = innerWidth;
-    let hard = false; const free = (x, t) => x >= 6 && x + w <= W - 6 && t >= 56 && t + h <= floor && !hitAny({ left: x, right: x + w, top: t, bottom: t + h }, taken) && (hard || !hitAny({ left: x, right: x + w, top: t, bottom: t + h }, soft));
+    let hard = false; const free = (x, t) => x >= 6 + SL && x + w <= W - 6 - SR && t >= 56 && t + h <= floor && !hitAny({ left: x, right: x + w, top: t, bottom: t + h }, taken) && (hard || !hitAny({ left: x, right: x + w, top: t, bottom: t + h }, soft));
     let at = null;
     if (free(b.left, b.top)) at = [b.left, b.top]; // where it is now is fine: stay put, no jumping
     else {
-      const xs = [b.left]; if (R) xs.push(R.x0 - pad - w - 10); xs.push(12, W - w - 12, (W - w) / 2);
+      const xs = [b.left]; if (R) xs.push(R.x0 - pad - w - 10); xs.push(12 + SL, W - w - 12 - SR, (W - w) / 2);
       const ts = [b.top, 290, R ? R.y1 + pad + 4 : null, R ? R.y0 - pad - h - 4 : null, 132, 200, 380, H * 0.5]; for (let y = 56; y < H - h; y += 20) ts.push(y);
       outer: for (const x of xs) for (const t of ts) { if (t !== null && free(x, t)) { at = [x, t]; break outer; } } // keep its side, change height first
       if (!at) { hard = true; outer2: for (const x of xs) for (const t of ts) { if (t !== null && free(x, t)) { at = [x, t]; break outer2; } } }
@@ -5370,7 +5372,7 @@ function hintDodge(dt, force) {
   }
 }
 function hintsUI(dt) {
-  hintDodge(dt);
+  hintDodge(dt); try { ktArrow(); } catch (e) {} try { gfxTick(dt); } catch (e) {}
   { const te = $('toast'), bc = document.body.classList; if (te && te.classList.contains('show')) { if (te.classList.contains('hold')) TVIS.held += dt; else TVIS.toast += dt; } }
   if (!Z) return;
   // whisper card fades on its own
@@ -5525,7 +5527,7 @@ function startGame(cont) {
   wake(); ptBegin(cont); if (PT.d && !cont) ptSet(d => { d.start = d.start || 'new'; }); $('title').classList.remove('show');
   const sv = cont ? loadSave() : null;
   if (sv) { Object.assign(S, { flags: sv.flags || {}, hp: sv.hp || 10, maxhp: sv.maxhp || 10, coins: sv.coins || 0, ramen: sv.ramen || 0 }); S.flags.fighting = 0; if (S.hp <= 0) S.hp = S.maxhp; if (S.flags.boss && !S.flags.ch2) { startCh2(); return; } if (S.flags.ch2boss && !S.flags.ch3) { startCh3(); return; } if (S.flags.ch3boss && !S.flags.ch4) { startCh4(); return; } if (S.flags.ch4boss && !S.flags.ch5) { startCh5(); return; } if (S.flags.ch5boss && !S.flags.ch6) { startCh6(); return; } if (S.flags.ch6boss && !S.flags.ch7) { startCh7(); return; } if (S.flags.c7boss && !S.flags.ch8) { startCh8(); return; } if (S.flags.c8boss && !S.flags.ch9) { startCh9(); return; } if (S.flags.c9land && !S.flags.ch10) { startCh10(); return; } if (S.flags.c10end && !S.flags.ch11) { startCh11(); return; } if (S.flags.c11end && !S.flags.ch12) { startCh12(); return; } if (S.flags.c12end && !S.flags.ch13) { startCh13(); return; } if (S.flags.c13end && !S.flags.ch14) { startCh14(); return; } if (S.flags.c14end && !S.flags.ch15) { startCh15(); return; } if (S.flags.c15end && !S.flags.ch16) { startCh16(); return; } if (S.flags.c16end && !S.flags.ch17) { startCh17(); return; } if (S.flags.c17end && !S.flags.ch18 && typeof startCh18 === 'function') { startCh18(); return; } if (S.flags.c18end && !S.flags.ch19 && typeof startCh19 === 'function') { startCh19(); return; } if (S.flags.c19end && !S.flags.ch20 && typeof startCh20 === 'function') { startCh20(); return; } if (S.flags.c20end && !S.flags.ch21 && typeof startCh21 === 'function') { startCh21(); return; } if (S.flags.c21end && !S.flags.ch22 && typeof startCh22 === 'function') { startCh22(); return; } MWH.gate = sv.zone === 'mistwood' && homeGateStart(S.flags); if (MWH.gate) ptSet(d => { d.gateStart = (d.gateStart || 0) + 1; }); loadZone(sv.zone, MWH.gate ? [24, 2.2, Math.PI / 2] : sv.zone === 'peak' || sv.zone === 'summit' || sv.zone === 'moon' || sv.zone === 'falls' || sv.zone === 'skybridge' || sv.zone === 'echoes' || sv.zone === 'kseal' || sv.zone === 'snowpath' || sv.zone === 'aurora' ? null : sv.at && [sv.at[0], sv.at[1], Math.PI]); MODE = 'play'; $('hud').classList.add('show');
-    recapCard('LAST TIME', lastTimeText);
+    if (!window.__bossJump) recapCard('LAST TIME', lastTimeText); window.__bossJump = false; // test copy's boss buttons go straight in
     // Version 42.1: a game closed or reloaded before training finished picks training back up on Continue (it was only ever started after the opening film)
     if (sv.zone === 'village' && !S.flags.tutDone && !S.flags.tutSkipped && !S.flags.elder) tutResume();
     if (S.flags.ch3 && !S.flags.hotaru) hotRescue(); // Version 42.3
@@ -17677,6 +17679,8 @@ C18END.offer18 = C => { if (C.tm && C.tm.parent) C.tm.parent.remove(C.tm); if (C
 function ktGrey(m) {
   const g = new THREE.MeshStandardMaterial({ color: '#a8b4cc', metalness: 0.85, roughness: 0.22, emissive: '#1e2a48', emissiveIntensity: 1, transparent: true, opacity: 0.94 }), g2 = new THREE.MeshStandardMaterial({ color: '#8894b0', metalness: 0.9, roughness: 0.3, emissive: '#141c34', transparent: true, opacity: 0.94 });
   m.traverse(o => { if (!o.isMesh) return; if (o.userData.shells || (o.material && o.material.blending === THREE.AdditiveBlending) || o.isSprite) { o.visible = false; return; } if (o === m.userData.shadow) return; o.material = (o.id % 3) ? g : g2; o.castShadow = true; });
+  for (const mm of [g, g2]) mm.onBeforeCompile = sh => { sh.uniforms.uRimC = GFXK.rimC; sh.uniforms.uRimK = GFXK.rimK;
+    sh.fragmentShader = 'uniform vec3 uRimC; uniform float uRimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uRimC * uRimK * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.2);'); };
   m.userData.ktM = [g, g2]; return m;
 }
 function setupKageTora() {
@@ -17752,7 +17756,7 @@ function ktFire(s) {
 function ktBreak(s) {
   const B = BOSS; s.st = 'broken'; s.t = 0; s.up = false; B.breaks++;
   try { SND('shatter', { v: 0.9 }); SND('iceCrack', { v: 0.6 }); } catch (e) {} HIT('stun', 1, 1, 'shatter'); hitstop(0.08); shake(0.3, 0.35); rumble('perfect'); artGain(6);
-  c18Glitter(s.x, s.y, s.z, PHONE ? 26 : 52, 6); fxLight(s.x, s.y, s.z, '#ffe6a8', 140, 0.7); c18Wave(s.x, s.z, '#ffe6a8', 4, 0.6); c18Note(B.breaks, 0.42, 2);
+  c18Glitter(s.x, s.y, s.z, PHONE ? 26 : 52, 6); fxLight(s.x, s.y, s.z, '#ffe6a8', 140, 0.7); gfxHit(s.x, s.y, s.z, '#ffd27a'); c18Wave(s.x, s.z, '#ffe6a8', 4, 0.6); c18Note(B.breaks, 0.42, 2);
   const left = C18.shards.filter(q => q.st !== 'broken').length;
   if (left <= 0) return ktDaze(B);
   toast(left === 2 ? 'Crack! One shard down. Two to go.' : 'Crack! One shard left!');
@@ -17766,7 +17770,7 @@ function ktDaze(B) {
 function ktClearBeams() { for (const b of C18.beams) { for (const m of [b.core, b.glow]) if (m && m.parent) m.parent.remove(m); } C18.beams = []; for (const s of C18.shards) { if (s.tele && s.tele.parent) s.tele.parent.remove(s.tele); s.tele = null; if (s.st !== 'broken') { s.st = 'idle'; s.t = 0; } } if (BOSS && BOSS.tele) { if (BOSS.tele.parent) BOSS.tele.parent.remove(BOSS.tele); BOSS.tele = null; } }
 function c18HallBark() {
   const B = BOSS && BOSS.kind === 'kagetora' && BOSS.alive ? BOSS : null; if (!B || B.state === 'intro' || B.state === 'wait' || B.state === 'die') return;
-  let best = null, bd = 3.4; for (const s of C18.shards) { if (s.st === 'broken') continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d < bd) { bd = d; best = s; } }
+  let best = null, bd = 4.5; for (const s of C18.shards) { if (s.st === 'broken') continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d < bd) { bd = d; best = s; } }
   if (!best) return;
   if (best.st === 'glow') return ktBreak(best);
   best.flash = 1; try { SND('clink', { v: 0.5 }); } catch (e) {}
@@ -17790,7 +17794,7 @@ function updateKageTora(dt) {
     if (s.st === 'charge') { const follow = 0.85 - (B.phase - 1) * 0.1, lock = 0.5 + as * 0.35; if (s.t < follow) ktAim(s);
       if (!s.tele) s.tele = ktTele(s); ktPlace(s.tele, s, s.t < follow ? 0.7 : 1.15, 17); s.tele.material.opacity = s.t < follow ? 0.12 + 0.06 * Math.sin(T * 12) : 0.3 + 0.2 * Math.abs(Math.sin(T * 18));
       if (s.t > follow + lock) { if (s.tele.parent) s.tele.parent.remove(s.tele); s.tele = null; ktFire(s); s.st = 'glow'; s.t = 0; if (!S.flags.tip_c18glow) { S.flags.tip_c18glow = 1; toast('The shard glows gold after firing! Quick, get beside it and Bark!'); } } }
-    else if (s.st === 'glow') { if (s.t > 2.6 + as * 1.2 - (B.phase - 1) * 0.2) { s.st = 'idle'; s.t = 0; } }
+    else if (s.st === 'glow') { if (s.t > 4.0 + as * 1.2 - (B.phase - 1) * 0.2) { s.st = 'idle'; s.t = 0; } }
   }
   if (B.state === 'die' || B.state === 'wait' || B.state === 'intro') { if (B.state === 'wait') B.m.visible = false; return ktPose(B, dt); }
   if (B.state === 'roar') { if (play) { B.state = 'prowl'; B.t = 0; B.cd = 2; } return ktPose(B, dt); }
@@ -17833,12 +17837,155 @@ function updateKageTora(dt) {
   else if (B.state === 'reform') { for (const s of C18.shards) if (Math.random() < 0.2) c18Glitter(s.x, s.y, s.z, 1, 1); if (B.t > 1.6) { B.state = 'prowl'; B.t = 0; B.cd = 1.6; B.shCd = 1.2; } }
   ktPose(B, dt);
 }
+/* Version 48.3 gameplay graphics (Sean picked all three samples, Dec 21), in every fight. They show only while playing, never in story scenes,
+   and Popo is never touched:
+   1 colour cues: every attack warning on the ground is one strong red; a gold ring marks a boss that can be hit right now
+     (Kage-Tora also rings its glowing shards in gold, where Bark reaches)
+   2 phone clarity: dark outlines on foes and bosses, and bigger sparks when a hit lands
+   3 lit arena: a soft floor light and a rim light on the boss, coloured by the phase (blue, violet, red; gold while it can be hit) */
+const GFXS = { on: true, cues: 1, clarity: 1, arena: 1, panel: false };
+const GFXK = { rimC: { value: new THREE.Color('#7f9cff') }, rimK: { value: 0 }, floor: null, rings: [], bossRing: null, redTex: null, ringTex: null, floorTex: null, col: new THREE.Color(),
+  cue: new Set(), olM: new Map(), rimM: null, fightB: null, arena: null, bsz: 1.6 };
+function gfxTex(kind) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  if (kind === 'red') { c.width = 64; c.height = 8; const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.1, 'rgba(255,255,255,0.35)'); g.addColorStop(0.5, 'rgba(255,255,255,0.25)'); g.addColorStop(0.9, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = g; x.fillRect(0, 0, 64, 8); }
+  else { c.width = c.height = 128; const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    if (kind === 'ring') { g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.86, 'rgba(255,255,255,0.22)'); g.addColorStop(0.95, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+    else { g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.55, 'rgba(255,255,255,0.45)'); g.addColorStop(0.92, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function gfxTexs() { if (!GFXK.redTex) { GFXK.redTex = gfxTex('red'); GFXK.ringTex = gfxTex('ring'); GFXK.floorTex = gfxTex('floor'); } }
+function gfxDisc(tex, rad) { const m = new THREE.Mesh(new THREE.PlaneGeometry(rad * 2, rad * 2), new THREE.MeshBasicMaterial({ map: tex, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; ZG.add(m); return m; }
+/* 1. danger warnings: every boss's own telegraph makers hand their meshes here, and they are drawn in one red while cues are on */
+function cueMark(o, fill) { if (!o || !o.material) return o; o.userData.cue = fill ? 2 : 1; GFXK.cue.add(o); return o; }
+function cueGather() {
+  const B = BOSS, add = q => cueQ(q);
+  for (const C of [C5, C6, C7, C8, C9, C10, C11, C12]) if (C && C.tele && C.tele.length) for (const q of C.tele) if (!q.dead) add(q);
+  if (B && B.tele) { if (B.tele.isMesh) add(B.tele); else if (Array.isArray(B.tele)) for (const q of B.tele) if (q && q.m) add(q.m); }
+  if (C18 && C18.shards) for (const s of C18.shards) if (s.tele) add(s.tele);
+  if (C19 && C19.dogs) for (const d of C19.dogs) if (d.tele) add(d.tele);
+}
+function cueTick() {
+  const on = GFXS.on && GFXS.cues; try { cueGather(); } catch (e) {}
+  for (const o of GFXK.cue) { if (!o.parent || !o.material) { GFXK.cue.delete(o); continue; } const mt = o.material, u = o.userData;
+    if (!u.c0) u.c0 = mt.color.clone();
+    const strip = o.geometry && o.geometry.type === 'PlaneGeometry' && !mt.map0 && (mt.map === null || mt.map === GFXK.redTex);
+    if (on) { if (mt.opacity !== u.cueOut) u.cueBase = mt.opacity; mt.color.set(u.cue === 2 ? '#5a0a0a' : '#ff2a2a'); mt.opacity = u.cueOut = Math.min(0.9, (u.cueBase || 0) * (u.cue === 2 ? 1.4 : strip ? 2.4 : 1.7));
+      if (strip && GFXK.redTex && mt.map !== GFXK.redTex) { mt.map = GFXK.redTex; mt.needsUpdate = true; } }
+    else if (u.cueOut != null) { mt.color.copy(u.c0); if (mt.opacity === u.cueOut) mt.opacity = u.cueBase; u.cueOut = null; if (mt.map === GFXK.redTex) { mt.map = null; mt.needsUpdate = true; } } }
+}
+function cueQ(q) { if (!q) return q; if (q.isMesh) return cueMark(q); if (q.ring) cueMark(q.ring); if (q.fill) cueMark(q.fill, true); if (q.m && q.m.isMesh) cueMark(q.m); return q; }
+/* 2. outlines: a dark shell pushed out a little along the normals, about the same width in the world whatever the model's scale */
+function gfxOlMat(w) {
+  const k = Math.max(1, Math.min(24, Math.round(Math.log2(w / 0.002) * 3))), key = k; let m = GFXK.olM.get(key); if (m) return m;
+  const tw = (0.002 * Math.pow(2, k / 3)).toFixed(5);
+  m = new THREE.MeshBasicMaterial({ color: '#0a0d1c', side: THREE.BackSide, fog: false });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * ' + tw + ';'); };
+  m.customProgramCacheKey = () => 'gfxOl' + key; GFXK.olM.set(key, m); return m;
+}
+function gfxRimMat() {
+  if (GFXK.rimM) return GFXK.rimM;
+  const m = new THREE.MeshBasicMaterial({ color: '#7f9cff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying float vRimF;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n vec3 rimN = normalize(normalMatrix * objectNormal);\n#else\n vec3 rimN = normalize(normalMatrix * normal);\n#endif\n vRimF = pow(1.0 - abs(dot(rimN, normalize(-mvPosition.xyz))), 2.4);');
+    sh.fragmentShader = 'varying float vRimF;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = vec4(diffuse * vRimF * opacity, 1.0);'); };
+  m.customProgramCacheKey = () => 'gfxRim'; GFXK.rimM = m; return m;
+}
+const _gws = new THREE.Vector3(), _gsph = new THREE.Sphere();
+function gfxShells(root, opt) {
+  // opt.ol: add outlines, opt.rim: add rim shells; skips fur shells, glows, see-through ghosts, sprites and tiny parts
+  const list = []; root.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isMesh || o.userData.outline || o.userData.rim || o.userData.cue || !o.visible || !o.geometry || o.userData.shells || o === root.userData.shadow) return;
+    const mt = o.material; if (!mt || Array.isArray(mt) || mt.blending === THREE.AdditiveBlending || mt.side === THREE.BackSide || (mt.transparent && mt.opacity < 0.5) || mt.depthWrite === false) return;
+    let q = o.parent, vis = true; while (q && q !== root) { if (!q.visible) { vis = false; break; } q = q.parent; } if (!vis) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(_gws); const sc = Math.max(_gws.x, _gws.y, _gws.z) || 1;
+    const wr = o.geometry.boundingSphere.radius * sc; if (wr < 0.08) return; list.push([o, sc, wr]); });
+  list.sort((a, b) => b[2] - a[2]); if (list.length > (opt.max || 36)) list.length = opt.max || 36; // the biggest parts carry the silhouette; a cap keeps phones fast
+  const ol = [], rim = [];
+  for (const [o, sc] of list) {
+    const mk = mat => { const c = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); if (o.isSkinnedMesh) { c.bind(o.skeleton, o.bindMatrix); c.bindMode = o.bindMode; } c.castShadow = false; c.receiveShadow = false; c.frustumCulled = o.frustumCulled; c.visible = false; o.add(c); return c; };
+    if (opt.ol) { const c = mk(gfxOlMat(0.03 / sc)); c.userData.outline = 1; c.renderOrder = -1; ol.push(c); }
+    if (opt.rim) { const c = mk(gfxRimMat()); c.userData.rim = 1; c.renderOrder = 2; rim.push(c); } }
+  return { ol, rim };
+}
+function gfxSet(list, on) { if (list) for (const c of list) if (c.visible !== on) c.visible = on; }
+const GFX_PH = ['#5fb8ff', '#5fb8ff', '#b46cff', '#ff4a5a', '#ff4a5a'];
+const GFX_OPEN = new Set(['dazed', 'stunned', 'down', 'dizzy', 'stuck', 'open']);
+const GFX_NOSHELL = new Set(['jijo']); // Master Jijo's sparring match: he is a friend, so no outline or rim on him
+function gfxTick(dt) {
+  const B = BOSS, play = MODE === 'play', pnl = $('gfxPanel');
+  gfxTexs(); cueTick();
+  const fight = !!(GFXS.on && B && B.alive && B.m && B.m.parent && play);
+  if (pnl) { const want = !!(GFXS.panel && fight); if (pnl.classList.contains('show') !== want) pnl.classList.toggle('show', want);
+    for (const k of ['cues', 'clarity', 'arena']) { const b = pnl.querySelector('[data-k="' + k + '"]'); if (b && b.classList.contains('off') === !!GFXS[k]) { b.classList.toggle('off', !GFXS[k]); b.textContent = b.textContent.replace(/: (On|Off)$/, GFXS[k] ? ': On' : ': Off'); } } }
+  gfxFoes(play);
+  if (!fight) { GFXK.rimK.value = 0; if (GFXK.floor && GFXK.floor.parent) GFXK.floor.visible = false; if (GFXK.bossRing && GFXK.bossRing.parent) GFXK.bossRing.visible = false; for (const r of GFXK.rings) if (r.parent) r.visible = false;
+    if (B && B.m && B.m.userData.gfx) { gfxSet(B.m.userData.gfx.ol, false); gfxSet(B.m.userData.gfx.rim, false); } return; }
+  gfxTexs();
+  const cues = GFXS.cues, clar = GFXS.clarity, arena = GFXS.arena, kt = B.kind === 'kagetora' && C18 && C18.shards;
+  const open = kt ? B.state === 'dazed' : GFX_OPEN.has(B.state);
+  if (!GFXK.floor || GFXK.floor.parent !== ZG) { GFXK.floor = gfxDisc(GFXK.floorTex, 8.2); GFXK.bossRing = gfxDisc(GFXK.ringTex, 1.7); GFXK.rings = kt ? C18.shards.map(() => gfxDisc(GFXK.ringTex, 4.5)) : []; GFXK.fightB = null; }
+  if (GFXK.fightB !== B) { GFXK.fightB = B; GFXK.arena = null; const bb = new THREE.Box3().setFromObject(B.m); const sz = bb.isEmpty() ? 1.6 : Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 0.5; GFXK.bsz = clamp(sz * 1.15, 1.4, 4.5); }
+  if (!GFXK.arena && !(P.y > 0.05)) GFXK.arena = kt ? [0, 0, 0] : [B.x, (P.model ? P.model.position.y : 0), B.z];
+  // 1. colour cues: Kage-Tora's danger strips with bright edges, the gold rings where to act
+  if (kt) { C18.shards.forEach((q, i) => { const rg = GFXK.rings[i]; if (!rg) return; const on = cues && q.st === 'glow'; rg.visible = on; if (on) { rg.position.set(q.x, 0.06, q.z); rg.material.color.set('#ffc23a'); rg.material.opacity = 0.55 + 0.25 * Math.sin(T * 9); }
+      q.ring.material.color.set(cues ? '#ffc23a' : '#ffe6a8'); }); }
+  { const rg = GFXK.bossRing, by = (B.y || 0), on = cues && open && by < 2.5 && B.m.visible && B.kind !== 'jijo'; /* Master Jijo's parry chance already has its own gold ring */ rg.visible = on; if (on) { const gy = GFXK.arena ? GFXK.arena[1] : 0; rg.scale.setScalar(kt ? 1 : GFXK.bsz / 1.7); rg.position.set(B.x, gy + 0.07, B.z); rg.material.color.set('#ffc23a'); rg.material.opacity = 0.7 + 0.3 * Math.sin(T * 10); } }
+  // 2 and 3: outlines and rim light on the boss (Kage-Tora keeps its own rim in its grey glass)
+  if (!B.m.userData.gfx && !GFX_NOSHELL.has(B.kind)) { B.m.userData.gfx = gfxShells(B.m, { ol: true, rim: !kt }); if (kt) for (const q of C18.shards) q.m.userData.gfx = gfxShells(q.m, { ol: true }); }
+  const G = B.m.userData.gfx; if (G) { gfxSet(G.ol, !!clar && B.m.visible); gfxSet(G.rim, !!arena && B.m.visible); }
+  if (B.kind === 'aun' && C19 && C19.dogs) for (const d of C19.dogs) { if (!d.m) continue; if (!d.m.userData.gfx) d.m.userData.gfx = gfxShells(d.m, { ol: true, rim: true }); const g2 = d.m.userData.gfx, v = d.m.visible && d.state !== 'die'; gfxSet(g2.ol, !!clar && v); gfxSet(g2.rim, !!arena && v); }
+  if (kt) for (const q of C18.shards) if (q.m.userData.gfx) gfxSet(q.m.userData.gfx.ol, !!clar);
+  const col = GFXK.col.set(open ? '#ffcf6a' : GFX_PH[B.phase] || GFX_PH[1]);
+  { const f = GFXK.floor, a = GFXK.arena; f.visible = !!(arena && a); if (f.visible) { f.position.set(a[0], a[1] + 0.04, a[2]); f.material.color.lerp(col, Math.min(1, dt * 3)); f.material.opacity = 0.3 + 0.05 * Math.sin(T * 1.3); } }
+  GFXK.rimC.value.lerp(col, Math.min(1, dt * 3)); GFXK.rimK.value = arena && kt && B.m.visible ? 2.0 : 0;
+  if (GFXK.rimM) { GFXK.rimM.color.copy(GFXK.rimC.value); GFXK.rimM.opacity = 0.9; }
+}
+/* outlines on the ordinary foes nearby (they are the targets in every chapter) */
+function gfxFoes(play) {
+  const on = GFXS.on && GFXS.clarity && play;
+  for (const e of ENT.enemies) { const m = e.m; if (!m) continue; const near = on && !e.dead && !e.gone && m.visible && Math.hypot(e.x - P.x, e.z - P.z) < 22;
+    if (near && !m.userData.gfx) m.userData.gfx = gfxShells(m, { ol: true, max: 14 });
+    if (m.userData.gfx) gfxSet(m.userData.gfx.ol, near); }
+}
+/* bigger sparks when a hit lands */
+function gfxHit(x, y, z, col, k) { if (!(GFXS.on && GFXS.clarity)) return; k = k || 1; sparks(x, y, z, Math.round(18 * k), col, 11 * Math.sqrt(k)); c18Wave(x, z, col, 2.2 * k, 0.28, y); }
+window.__gfx = { GFXS, GFXK, gfxTick };
+function gfxPanelBuild() {
+  const p = $('gfxPanel'); if (!p) return; const lab = { cues: '1 Colour cues', clarity: '2 Phone clarity', arena: '3 Lit arena' };
+  for (const k of ['cues', 'clarity', 'arena']) { const b = p.querySelector('[data-k="' + k + '"]'); if (!b) continue; const set = () => { b.textContent = lab[k] + (GFXS[k] ? ': On' : ': Off'); b.classList.toggle('off', !GFXS[k]); };
+    set(); b.onclick = e => { e.stopPropagation(); GFXS[k] = GFXS[k] ? 0 : 1; set(); }; b.onpointerdown = e => e.stopPropagation(); }
+}
+/* Version 48.3: a gold arrow at the edge of the screen points to a glowing shard that is off screen */
+const KTV = new THREE.Vector3();
+function ktArrow() {
+  const e = $('ktArrow'); if (!e) return; let show = false;
+  const B = BOSS; if (B && B.kind === 'kagetora' && B.alive && MODE === 'play' && B.state !== 'dazed' && B.state !== 'reform' && C18 && C18.shards) {
+    let s = null, bd = 1e9; for (const q of C18.shards) if (q.st === 'glow') { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; s = q; } }
+    if (s && bd > 2.0) {
+      KTV.set(s.x, s.y, s.z).applyMatrix4(camera.matrixWorldInverse); const cx = KTV.x, cy = KTV.y, cz = KTV.z;
+      // shards sit at the arena's edge, so one out of view is off to a side or behind: the arrow sits on the left or right edge
+      // of the screen, the side to turn to, halfway up and clear of the buttons
+      let side, on = false, ny = 0;
+      if (cz < -0.2) { KTV.set(s.x, s.y, s.z).project(camera); on = Math.abs(KTV.x) < 0.92; side = KTV.x >= 0 ? 1 : -1; ny = clamp(KTV.y, -1, 1); }
+      else side = cx >= 0 ? 1 : -1; // behind the camera: point the way to turn
+      if (!on) {
+        const W = innerWidth, H = innerHeight, [SL, SR] = safeLR(), m = 34;
+        const px = side > 0 ? W - SR - m : SL + m, py = H * (0.34 - ny * 0.05), rot = (side > 0 ? 0 : Math.PI) - side * ny * 0.2;
+        e.style.transform = 'translate(' + Math.round(px - 24) + 'px,' + Math.round(py - 24) + 'px) rotate(' + rot.toFixed(3) + 'rad)';
+        show = true; if (!S.flags.tip_ktArrow) { S.flags.tip_ktArrow = 1; toast('A glowing shard is out of view. Follow the gold arrow to find it!'); }
+      }
+    }
+  }
+  if (e.dataset.on !== (show ? '1' : '0')) { e.dataset.on = show ? '1' : '0'; e.style.display = show ? 'block' : 'none'; }
+}
 function hitBoss18(dmg, kind) {
   const B = BOSS;
   if (B.state !== 'dazed') { HIT('clink', 0.7, 1.3, 'clink'); c18Glitter(B.x, 1, B.z, 4, 2); if (T - B.hintT > 6) { B.hintT = T; toast('Your strike passes straight through the reflection! Break the three mirror shards first.'); } return; }
   if (kind === 'fang') dmg = Math.max(dmg, 2); if (kind === 'claw' && dmg <= 0) dmg = 1;
   if (dmg <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; }
-  const room = 8 - (B.dzD || 0); if (room <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; } dmg = Math.min(dmg, room); B.dzD = (B.dzD || 0) + dmg; if (B.dzD >= 8) B.stun = Math.min(B.stun, 0.5);
+  const room = 10 - (B.dzD || 0); if (room <= 0) { HIT('clink', 0.9, 0.9, 'clink'); return; } dmg = Math.min(dmg, room); B.dzD = (B.dzD || 0) + dmg; if (B.dzD >= 10) B.stun = Math.min(B.stun, 0.5);
   B.hp -= dmg; if (kind !== 'art') artGain(5); HIT('bossHit', 1, 1.1, 'hit'); rumble('boss'); shake(0.3, 0.25); hitstop(0.07);
   B.flash = 0.4; sparks(B.x, 1, B.z, PHONE ? 12 : 22, '#e0ecff', 8); c18Glitter(B.x, 1, B.z, PHONE ? 6 : 12, 3); punch(2.5, 0.004); hud();
   c18Note(Math.floor(B.hp), 0.32, 2);
@@ -17891,7 +18038,7 @@ C18CAM.win18 = (C, dt) => {
   if (C.r) C.r.material.opacity = clamp((t - 23) * 1.2, 0, 0.75);
   let k;
   if (t < 5.4) { k = ease(t / 5.4); camera.position.set(E.x + lerp(2.4, 2.0, k) + pt, lerp(1.2, 1.4, k) + pt * 0.5, E.z - lerp(2.4, 2.0, k) - pt); camera.lookAt(E.x, 0.8, E.z); fovOvr = 42 + pt * 12; C.focus = C.fe || (C.fe = new THREE.Vector3(E.x, 0.8, E.z)); C.ap = 0.005; }
-  else if (t < 10) { k = ease((t - 5.4) / 4.6); camera.position.set(lerp(-2.6, -2.2, k) - pt, lerp(1.6, 1.4, k) + pt * 0.4, lerp(3, P.z - 0.8, k) - pt); camera.lookAt(C.tm ? C.tm.position.x : 0, 1, C.tm ? C.tm.position.z : 6); fovOvr = 46 + pt * 12; C.focus = C.tm ? C.tm.position : null; C.ap = 0.004; }
+  else if (t < 10) { k = ease((t - 5.4) / 4.6); /* Version 48.3: kept beside Popo wherever the fight ended, so he never fills the lens */ camera.position.set(P.x + lerp(-2.6, -2.2, k) - pt, lerp(1.6, 1.4, k) + pt * 0.4, lerp(P.z + 2.0, P.z - 0.8, k) - pt); camera.lookAt(C.tm ? C.tm.position.x : 0, 1, C.tm ? C.tm.position.z : 6); fovOvr = 46 + pt * 12; C.focus = C.tm ? C.tm.position : null; C.ap = 0.004; }
   else if (t < 17) { k = ease((t - 10) / 7); camera.position.set(C.tm.position.x + lerp(1.4, 1.1, k) + pt * 0.4, lerp(1.0, 1.1, k) + pt * 0.3, C.tm.position.z - lerp(1.9, 1.6, k) - pt); camera.lookAt(C.tm.position.x, 0.9, C.tm.position.z); fovOvr = 40 + pt * 12; C.focus = C.tm.position; C.ap = 0.006; }
   else if (t < 23) { k = ease((t - 17) / 6); camera.position.set(mid.x + lerp(2.4, 1.6, k) + pt * 0.6, lerp(1.4, 1.8, k) + pt * 0.4, mid.z - lerp(2.6, 1.8, k) - pt); camera.lookAt(mid.x, lerp(1.0, 1.7, k), mid.z); fovOvr = lerp(46, 36, k) + pt * 12; C.focus = mid; C.ap = 0.006; }
   else { k = ease((t - 23) / 7); camera.position.set(mid.x + lerp(3, 4, k) + pt * 0.6, lerp(2, 3.4, k) + pt, mid.z - lerp(3.4, 4.2, k) - pt * 0.6); camera.lookAt(mid.x - lerp(1, 6, k), lerp(1.8, 4, k), mid.z); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002; }
@@ -20439,6 +20586,8 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   const F17 = Object.assign({}, F16, { ch17: 1, c17met: 1, c17kaji: 1, c17u1: 1, c17m1: 1, c17u2: 1, c17m2: 1, c17u3: 1, c17m3: 1, c17t3: 1, c17mem: 1, ikSeen: 1, c17boss: 1, c17win: 1, c17end: 1, finTiger: 1 });
   $('tT15').onclick = () => go(F14, $('tT15')); $('tT16').onclick = () => go(F15, $('tT16'));
   $('tT17').onclick = () => go(F16, $('tT17')); $('tT18').onclick = () => go(F17, $('tT18'));
+  if ($('tBoss')) { GFXS.panel = true; gfxPanelBuild(); }
+  if ($('tTgx')) { GFXS.panel = true; gfxPanelBuild(); $('tTgx').onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'kagaminoma', flags: Object.assign({ dayT: 0.62 }, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, ktSeen: 1, tip_c18glow: 1 }), hp: 9, maxhp: 9, coins: 0, ramen: 1, at: [0, -7.2] })); } catch (e) {} startSoon(true, $('tTgx')); }; }
   const F18 = Object.assign({}, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, c18boss: 1, c18win: 1, c18end: 1, finTwin: 1 });
   if ($('tT19')) $('tT19').onclick = () => go(F18, $('tT19'));
   const F19 = Object.assign({}, F18, { ch19: 1, c19met: 1, c19tora: 1, c19at: 0, c19max: 5, c19d0: 1, c19w1: 1, c19d1: 1, c19w2: 1, c19d2: 1, c19c3: 1, c19w3: 1, c19d3: 1, c19c4: 1, c19w4: 1, c19d4: 1, c19w5: 1, c19d5: 1, c19bell: 1, c19boss: 1, c19win: 1, c19end: 1, finBell: 1 });
@@ -20447,6 +20596,16 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   const F21 = Object.assign({}, F20, { ch21: 1, c21met: 1, c21l0: 1, c21l1: 1, c21l2: 1, c21l3: 1, c21wz: 1, c21boss: 1, c21win: 1, c21end: 1, finJijo: 1 });
   if ($('tT21')) $('tT21').onclick = () => go(F20, $('tT21'));
   if ($('tT22')) $('tT22').onclick = () => go(F21, $('tT22'));
+  // test copy only: straight into any chapter's boss fight, with every chapter before it finished
+  const F22 = Object.assign({}, F21, { ch22: 1, c22met: 1, c22road: 1, c22flies: 1, c22wm: 1, c22boss: 1, c22win: 1, c22end: 1 });
+  const SEEN = {}; for (const k of ['kgSeen', 'ikSeen', 'dmSeen', 'soraSeen', 'oboroSeen', 'ktSeen', 'kettleSeen', 'kazaSeen', 'kageSeen', 'jijoSeen', 'heronSeen', 'gmSeen', 'gkiteSeen', 'gbSeen', 'eelSeen', 'pdSeen', 'mapSeen', 'tip_c18glow']) SEEN[k] = 1;
+  const BR = [[1, 'peak', [0, 25, Math.PI], 'boss'], [2, 'summit', [0, -20, 0], 'ch2boss'], [3, 'moon', [0, -20, 0], 'ch3boss'], [4, 'skybridge', [0, -24, 0], 'ch4boss'], [5, 'kseal', null, 'ch5boss'], [6, 'aurora', null, 'ch6boss'],
+    [7, 'steps', [0, -11.6, 0], 'c7boss'], [8, 'heronlake', [0, -17.6, 0], 'c8boss'], [9, 'cloudroof', [0, -17.6, 0], 'c9boss'], [10, 'galepeak', [0, -17.6, 0], 'c10boss'], [11, 'bellhall', [0, -14.6, 0], 'c11boss'], [12, 'foxtower', [0, -14.6, 0], 'c12boss'],
+    [13, 'bellstair', [0, 15.8, Math.PI], 'c13boss'], [14, 'lamproom', [0, 6.2, Math.PI], 'c14boss'], [15, 'raijinden', [0, -4.8, 0], 'c15boss'], [16, 'ichiboku', [0, -7.2, 0], 'c16boss'], [17, 'tomo', [0, -6.8, 0], 'c17boss'], [18, 'kagaminoma', [0, -7.2, 0], 'c18boss'],
+    [19, 'ishigane', [0, -6.8, 0], 'c19boss'], [20, 'tsukiniwa', [0, -7.6, 0], 'c20boss'], [21, 'hajimari', [0, -6.4, 0], 'c21boss'], [22, 'tsukiura', [0, -6.4, 0], 'c22boss']];
+  const bossSave = n => { const b = BR.find(q => q[0] === n); if (!b) return null; const keys = Object.keys(F22), i = keys.indexOf(b[3]), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k]; Object.assign(fl, SEEN); if (n === 7) Object.assign(fl, { c7at: 6, c7max: 6, c7d1: 1, c7d2: 1, c7d3: 1, c7d4: 1, c7d5: 1 }); return { zone: b[1], flags: fl, hp: 10, maxhp: 10, coins: 0, ramen: 2, at: b[2] }; };
+  window.__bossSave = bossSave;
+  const bw = $('tBoss'); if (bw) { BR.forEach(b => { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = b[0]; e.onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(bossSave(b[0]))); } catch (er) {} window.__bossJump = true; startSoon(true, e); }; bw.appendChild(e); }); }
   if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'summit', flags: F2, hp: 10, maxhp: 10, coins: 0, ramen: 1 })); } catch (e) {} startSoon(true, $('tTga')); };
 })();
