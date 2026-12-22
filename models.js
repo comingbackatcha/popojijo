@@ -142,7 +142,8 @@ export function makeStar() {
 }
 
 /* ============ villagers ============ */
-export function makeVillager(kind) {
+export function makeVillager(kind) { const r = makeVillager0(kind); r.userData.talkKind = kind; return r; }
+function makeVillager0(kind) {
   if (kind === 'fumi') return makeFumi();
   if (kind === 'kamo') return makeKamo();
   if (kind === 'tora') return makeTora();
@@ -201,6 +202,10 @@ export function makeVillager(kind) {
   add(head, part(S, fur, 0, 0, 0, 0.3 * w, 0.28, 0.28), part(S8, fur2, 0, -0.08, 0.22, 0.13, 0.1, 0.1), part(S8, mat('#1b1414'), 0, -0.04, 0.32, 0.04, 0.035, 0.03),
     part(S8, mat('#120d0d'), -0.11, 0.03, 0.245, 0.045, 0.05, 0.025), part(S8, mat('#120d0d'), 0.11, 0.03, 0.245, 0.045, 0.05, 0.025),
     part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), -0.1, 0.045, 0.266, 0.014), part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), 0.12, 0.045, 0.266, 0.014));
+  // Version 48.8: the eyes are marked so they can blink and show feelings, and a small mouth shows only while this villager talks
+  head.children.slice(-4).forEach(o => { o.userData.eye = true; });
+  const mouth = new THREE.Group(); mouth.position.set(0, -0.135, 0.252); mouth.scale.set(1, 0.01, 1); mouth.visible = false; head.add(mouth);
+  mouth.add(part(S8, mat('#3a1214'), 0, -0.012, 0, 0.055, 0.035, 0.03), part(S8, mat('#d86a74'), 0, -0.03, 0.012, 0.03, 0.014, 0.02));
   for (const s of [-1, 1]) {
     if (P.ear === 'round') head.add(part(S8, fur2, s * 0.24 * w, 0.22, -0.02, 0.1, 0.1, 0.06));
     else if (P.ear === 'cat' || P.ear === 'point') head.add(part(G.cone(4), fur2, s * 0.17 * w, 0.29, 0, 0.09, 0.2, 0.07, 0, 0, -s * 0.25));
@@ -228,7 +233,7 @@ export function makeVillager(kind) {
   if (P.pole) body.add(part(G.cyl(6), mat('#8a6a42'), 0.42, 1.0 * h, 0.14, 0.03, 2.6 * h, 0.03, 0.08));
   if (P.spear) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.42, 0.8 * h, 0.1, 0.03, 1.9 * h, 0.03), part(G.cone(4), mat('#c8d0da'), 0.42, 1.8 * h, 0.1, 0.06, 0.25, 0.04));
   root.add(blobShadow(0.5 * w));
-  root.userData = { body, head, h: 1.3 * h }; return root;
+  root.userData = { body, head, mouth, h: 1.3 * h }; return root;
 }
 
 /* ============ foes ============ */
@@ -1873,3 +1878,53 @@ export function makeScrollPage() {
 // Version 48.2: each recurring character carries its name (userData.ck), so the test audit can check it keeps its one look in every scene.
 { const tag = (f, ck) => (...a) => { const r = f(...a); if (r && r.userData && !r.userData.ck) r.userData.ck = typeof ck === 'function' ? ck(...a) : ck; return r; };
   makeTora = tag(makeTora, 'tora'); makeHotaru = tag(makeHotaru, 'hotaru'); makeNanashi = tag(makeNanashi, 'nanashi'); makeSenGhost = tag(makeSenGhost, 'senGhost'); makeVillager = tag(makeVillager, k => k); }
+
+/* ---------------- Version 48.8: three new foes for Chapters 3 to 12 ---------------- */
+// the stone tanuki: a round little tanuki with a mossy stone shell on its back and a leaf on its head. It curls up and rolls.
+export function makeTanuki() {
+  const root = new THREE.Group(), spin = new THREE.Group(), body = new THREE.Group(); spin.position.y = 0.55; body.position.y = -0.55; spin.add(body); root.add(spin);
+  const fur = own('#8c6a48', { roughness: 0.9 }), belly = own('#ead8b6', { roughness: 0.9 }), mask = own('#3a2e2a', { roughness: 0.8 });
+  const stone = own('#a19c92', { roughness: 0.95, flatShading: true }), moss = own('#6f8f58', { roughness: 0.95, flatShading: true }), leaf = own('#82b05e', { roughness: 0.7 });
+  add(body, part(G.sph(16), fur, 0, 0.55, 0, 0.46, 0.43, 0.45), part(G.sph(14), belly, 0, 0.5, 0.2, 0.33, 0.32, 0.29));
+  const shell = new THREE.Group(); body.add(shell);
+  add(shell, part(G.sph(9), stone, 0, 0.7, -0.08, 0.54, 0.42, 0.5), part(G.oct(), stone, 0.22, 0.98, -0.12, 0.12, 0.1, 0.12, 0.3, 0.4, 0), part(G.oct(), stone, -0.25, 0.9, -0.2, 0.1, 0.09, 0.1, 0.2, 1, 0.3),
+    part(G.sph(7), moss, 0.05, 1.06, -0.18, 0.2, 0.07, 0.17), part(G.sph(7), moss, -0.3, 0.75, -0.35, 0.12, 0.06, 0.1));
+  const head = new THREE.Group(); head.position.set(0, 0.88, 0.32); body.add(head);
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#1a1412' }), glint = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  add(head, part(G.sph(16), fur, 0, 0, 0, 0.29, 0.26, 0.26), part(G.sph(12), belly, 0, -0.07, 0.2, 0.15, 0.1, 0.12), part(G.sph(8), mask, 0, -0.04, 0.32, 0.05, 0.04, 0.04));
+  for (const s of [-1, 1]) add(head, part(G.sph(10), mask, s * 0.1, 0.03, 0.19, 0.1, 0.075, 0.06, 0, 0, s * 0.3), part(G.sph(8), eyeM, s * 0.1, 0.04, 0.245, 0.042), part(G.sph(6), glint, s * 0.09, 0.06, 0.28, 0.014),
+    part(G.sph(10), fur, s * 0.19, 0.2, -0.02, 0.085, 0.085, 0.05), part(G.sph(8), mask, s * 0.19, 0.2, 0.01, 0.05, 0.05, 0.03));
+  head.add(part(G.sph(8), leaf, 0.02, 0.27, 0.02, 0.13, 0.02, 0.07, 0, 0.3, 0.45), part(G.cyl(5), leaf, -0.06, 0.25, 0.01, 0.01, 0.08, 0.01, 0, 0, 0.9));
+  const tail = new THREE.Group(); tail.position.set(0, 0.42, -0.45); body.add(tail);
+  add(tail, part(G.sph(10), fur, 0, 0, -0.06, 0.15, 0.14, 0.16), part(G.sph(10), mask, 0, 0.02, -0.2, 0.13, 0.12, 0.12), part(G.sph(10), fur, 0, 0.04, -0.32, 0.11, 0.1, 0.1));
+  const legs = [];
+  for (const [x, z] of [[-0.2, 0.22], [0.2, 0.22], [-0.2, -0.2], [0.2, -0.2]]) { const l = new THREE.Group(); l.position.set(x, 0.24, z); l.add(part(G.cyl(7), fur, 0, -0.1, 0, 0.08, 0.22, 0.08), part(G.sph(8), mask, 0, -0.21, 0.02, 0.085, 0.05, 0.1)); body.add(l); legs.push(l); }
+  const sh = blobShadow(0.6); root.add(sh);
+  root.userData = { body, spin, head, tail, legs, shell, mats: [fur, belly, mask, stone, moss, leaf], r: 0.6, hy: 0.75, shadow: sh }; return root;
+}
+// the umbrella spirit (karakasa): an old oil-paper umbrella with one big eye, a tongue and one wooden leg on a geta sandal
+export function makeKasa() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const paper = own('#c4473c', { roughness: 0.8, side: THREE.DoubleSide }), band = own('#f2e6cc', { roughness: 0.8, side: THREE.DoubleSide }), rib = mat('#4a3426'), wood = own('#9a7448', { roughness: 0.8 });
+  const canopy = new THREE.Group(); body.add(canopy);
+  add(canopy, part(G.cone(18), paper, 0, 1.25, 0, 0.76, 0.56, 0.76), part(G.cyl(18), band, 0, 0.985, 0, 0.765, 0.04, 0.765), part(G.cyl(8), rib, 0, 1.56, 0, 0.05, 0.1, 0.05), part(G.sph(8), rib, 0, 1.62, 0, 0.05));
+  for (let i = 0; i < 8; i++) { const g = new THREE.Group(); g.rotation.y = i * Math.PI / 4 + Math.PI / 8; g.add(part(G.box(), rib, 0, 1.257, 0.382, 0.016, 0.935, 0.016, -0.938)); canopy.add(g); }
+  const eye = new THREE.Group(); eye.position.set(0, 1.13, 0.53); eye.rotation.x = -0.6; canopy.add(eye);
+  add(eye, part(G.sph(14), mat('#fbf6ea'), 0, 0, 0, 0.16, 0.16, 0.06), part(G.sph(10), new THREE.MeshBasicMaterial({ color: '#1b1418' }), 0, -0.01, 0.045, 0.085, 0.085, 0.03), part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), -0.03, 0.03, 0.07, 0.022, 0.022, 0.01));
+  const tongue = part(G.sph(10), own('#e8707a', { roughness: 0.5 }), 0, 0.94, 0.74, 0.1, 0.035, 0.17, 0.5); canopy.add(tongue);
+  add(body, part(G.cyl(8), wood, 0, 0.64, 0, 0.042, 0.72, 0.042), part(G.box(), wood, 0, 0.11, 0.03, 0.22, 0.05, 0.36), part(G.box(), rib, 0, 0.055, 0.14, 0.18, 0.07, 0.04), part(G.box(), rib, 0, 0.055, -0.08, 0.18, 0.07, 0.04),
+    part(G.box(), own('#b8302a'), 0, 0.16, 0.12, 0.2, 0.03, 0.035));
+  const sh = blobShadow(0.65); root.add(sh);
+  root.userData = { body, canopy, eye, tongue, mats: [paper, band, wood], r: 0.6, hy: 1.1, shadow: sh }; return root;
+}
+// the ink imp: a glossy drop of ink with big paper-white eyes and a brush-stroke tail. Struck once, it splits into two little ones.
+export function makeInkImp(small) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const ink = own('#262a3e', { roughness: 0.3, metalness: 0.1, emissive: '#1c2250', emissiveIntensity: 0.35 }), white = mat('#f6f1e4'), dark = new THREE.MeshBasicMaterial({ color: '#10121c' });
+  add(body, part(G.sph(16), ink, 0, 0.36, 0, 0.36, 0.32, 0.35), part(G.cone(10), ink, 0, 0.7, -0.04, 0.11, 0.24, 0.11, -0.25), part(G.sph(10), ink, 0, 0.18, -0.3, 0.12, 0.07, 0.24, 0.35),
+    part(G.sph(8), ink, -0.15, 0.05, 0.06, 0.08, 0.05, 0.1), part(G.sph(8), ink, 0.15, 0.05, 0.06, 0.08, 0.05, 0.1));
+  for (const s of [-1, 1]) add(body, part(G.sph(12), white, s * 0.12, 0.43, 0.27, 0.085, 0.1, 0.05), part(G.sph(8), dark, s * 0.115, 0.42, 0.31, 0.045, 0.055, 0.02), part(G.sph(6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), s * 0.1, 0.45, 0.325, 0.014));
+  const sh = blobShadow(0.42); root.add(sh);
+  if (small) root.scale.setScalar(0.62);
+  root.userData = { body, mats: [ink], r: small ? 0.3 : 0.45, hy: small ? 0.3 : 0.45, shadow: sh }; return root;
+}

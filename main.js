@@ -248,7 +248,7 @@ function wxPick() {
   if (kind === 'rain' && !WX.rainOk) kind = 'wind';
   if (!S.flags.wxSeen && kind === 'rain') kind = 'breeze'; // the first few minutes of a new game stay dry
   WX.kind = kind; WX.t = 120 + Math.random() * 120;
-  WX.rainTo = kind === 'rain' ? 0.75 + Math.random() * 0.25 : 0; WX.windTo = kind === 'clear' ? 1 : kind === 'breeze' ? 1.5 : kind === 'wind' ? 2.3 : 1.8;
+  WX.rainTo = kind === 'rain' ? 0.75 + Math.random() * 0.25 : 0; WX.windTo = kind === 'clear' ? 1 : kind === 'breeze' ? 1.5 : kind === 'wind' ? 2.3 : Math.random() < 0.55 ? 1.9 : 1.35;
 }
 function wxTick(dt, live) {
   if (live) { WX.t -= dt; S.flags.wxT = (S.flags.wxT || 0) + dt; if (S.flags.wxT > 240) S.flags.wxSeen = 1; if (WX.t <= 0) { if (WX.ok) wxPick(); else WX.t = 30; } }
@@ -609,7 +609,7 @@ function tbTick(dt) {
 }
 function thunderBark(lv) {
   BRK.cd = 0; bark(); BRK.cd = 2.4; const R = lv > 1 ? 8 : 6.2, cos = Math.cos(0.95), fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), inCone = (x, z, r) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > R + (r || 0)) return false; return d < 1.2 + (r || 0) || (dx * fx + dz * fz) / (d || 1) > cos; };
-  try { SND('thunderBark', { lv }); } catch (e) {} shake(0.22 + lv * 0.1, 0.35); rumble('boss'); hitstop(0.05); excite(0.8, 1.6); S.flags.tbUsed = (S.flags.tbUsed || 0) + 1;
+  try { SND('thunderBark', { lv }); } catch (e) {} if (lv >= 2) impactHit(P.x + Math.sin(P.yaw) * 2.5, 1, P.z + Math.cos(P.yaw) * 2.5, 1); shake(0.22 + lv * 0.1, 0.35); rumble('boss'); hitstop(0.05); excite(0.8, 1.6); S.flags.tbUsed = (S.flags.tbUsed || 0) + 1;
   // the wave: three golden crescents rolling forward and widening, with dust kicked up beneath them
   for (let i = 0; i < 3; i++) { const g = new THREE.Mesh(new THREE.TorusGeometry(1, 0.028 + lv * 0.006, 6, 32, 1.9), new THREE.MeshBasicMaterial({ color: i === 1 ? '#ffd86a' : '#fff2c8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     const hold = new THREE.Group(); g.rotation.x = -Math.PI / 2; hold.add(g); hold.rotation.y = P.yaw - Math.PI / 2 - 0.95; hold.position.set(P.x, 0.3 + i * 0.28, P.z); g.renderOrder = 5; ZG.add(hold);
@@ -646,6 +646,7 @@ function bark() {
     if (e.kind === 'samurai') { if (e.st !== 'stagger') { e.st = 'stagger'; e.stT = 0.25; e.kx = kx * 2.5; e.kz = kz * 2.5; } }
     else if (e.kind === 'fox') { e.st = 'rest'; e.stT = -0.4; e.hitDone = true; e.kx = kx * 6; e.kz = kz * 6; }
     else if (e.kind === 'crow' || e.kind === 'wisp') { e.dive = 0; e.cd = Math.max(e.cd || 0, 2.2); e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
+    else if (NFK[e.kind]) nfBarked(e, kx, kz);
   }
   // Version 47.6g: Popo-Jijo's real bark (Sean's recording). Three or more foes at once get the big bark: three barks in a row
   const big = hit >= 3 && !tora; if (tora) { try { SND('chime', { v: 0.55, rate: 0.75 }); SND('reveal', { v: 0.35, rate: 1.5 }); } catch (e) {} } else if (big) { BRK.cd = 2.0; SND('barkBig'); shake(0.12, 0.25); if (!S.flags.tip_bigbark) { S.flags.tip_bigbark = 1; setTimeout(() => toast('A big bark! With three or more foes around, Popo-Jijo barks three times.'), 900); } } else SND('bark');
@@ -1065,7 +1066,7 @@ function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const
   if (endHold) { endHold = false; fovOvr = null; }
   // entering the peak (or coming back after a fall) always starts the dragon fight fresh, so the fire wall is open
   S.flags.fighting = 0;
-  lockEnd(true); FIN = null; if (FLOW.n) chainBreak(); clearZone(); CMP.t = 0; S.zone = id; if (MAP) MAP.grid = null; if (id === 'mirror' && memFix()) setTimeout(() => { try { save(); } catch (e) {} }, 0); CAMOCC.length = 0; RAMPQ.length = 0; Z = ZONES[id](S.flags); Z.ramps = RAMPQ.splice(0); Z.camOcc = CAMOCC.slice(); secretsInject(id); hideInject(id); mtwInject(id); ZG = new THREE.Group(); scene.add(ZG);
+  lockEnd(true); FIN = null; if (FLOW.n) chainBreak(); clearZone(); CMP.t = 0; S.zone = id; if (MAP) MAP.grid = null; if (id === 'mirror' && memFix()) setTimeout(() => { try { save(); } catch (e) {} }, 0); CAMOCC.length = 0; RAMPQ.length = 0; Z = ZONES[id](S.flags); Z.ramps = RAMPQ.splice(0); Z.camOcc = CAMOCC.slice(); secretsInject(id); hideInject(id); mtwInject(id); if (window.__nfTest && id === 'mistwood') Z.enemies.push([window.__nfTest, -21.5, 12]); ZG = new THREE.Group(); scene.add(ZG);
   const st = Z.static.finish(); ZG.add(st);
   // sky, fog, light
   const LKZ = lookOf(id); ZGR = LKZ.grade || null; const d = LKZ.dir || Z.light.dir; SUNDIR.set(d[0], d[1], d[2]).normalize();
@@ -1088,7 +1089,7 @@ function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const
   lampT = 0;
   if (Z.water) { const w = new THREE.Mesh(new THREE.PlaneGeometry(Z.water.w, Z.water.d), LK.waterMat(Z.water.color)); w.material.userData.flow.repeat.set(Z.water.w / 5, Z.water.d / 5); w.rotation.x = -Math.PI / 2; w.position.set(Z.water.x, Z.water.y, Z.water.z); w.receiveShadow = true; ZG.add(w); ENT.water = w; }
   /* Version 48: a still lake mirrors the whole island upside down beneath its surface */
-  if (Z.water && Z.water.mirror) { try { const dpr = renderer.getPixelRatio(), q = PHONE ? 0.5 : 0.75, rf = new Reflector(new THREE.PlaneGeometry(Z.water.w, Z.water.d), { textureWidth: Math.max(256, Math.round(innerWidth * dpr * q)), textureHeight: Math.max(256, Math.round(innerHeight * dpr * q)), color: 0x9aa4b8, clipBias: 0.003 }); rf.rotation.x = -Math.PI / 2; rf.position.set(Z.water.x, Z.water.y - 0.012, Z.water.z); const ob = rf.onBeforeRender; rf.onBeforeRender = function (r, sc, cam) { if (sc.overrideMaterial) return; ob.call(this, r, sc, cam); }; ZG.add(rf); ENT.refl = rf; }
+  if (Z.water && Z.water.mirror) { try { const lake = Z.water.lake, dpr = renderer.getPixelRatio(), q = lake ? (PHONE ? 0.3 : 0.6) : PHONE ? 0.5 : 0.75, rf = new Reflector(new THREE.PlaneGeometry(Z.water.w, Z.water.d), { textureWidth: Math.max(256, Math.round(innerWidth * dpr * q)), textureHeight: Math.max(256, Math.round(innerHeight * dpr * q)), color: lake ? new THREE.Color(Z.water.color).lerp(new THREE.Color('#ffffff'), 0.62) : 0x9aa4b8, clipBias: 0.003 }); rf.rotation.x = -Math.PI / 2; rf.position.set(Z.water.x, Z.water.y - 0.012, Z.water.z); const ob = rf.onBeforeRender; let rfN = 0; rf.onBeforeRender = function (r, sc, cam) { if (sc.overrideMaterial) return; if (lake && PHONE && (rfN++ & 1)) return; ob.call(this, r, sc, cam); }; if (lake && ENT.water) { ENT.water.material.opacity = 0.62; } ZG.add(rf); ENT.refl = rf; }
     catch (e) { const rf = st.clone(); rf.scale.y = -1; rf.position.y = 2 * Z.water.y; rf.traverse(o => { o.castShadow = false; o.receiveShadow = false; }); ZG.add(rf); } }
   if (Z.lava) {
     const lm = LK.lavaMat(); const lava = new THREE.Mesh(new THREE.CircleGeometry(160, 48), lm); lava.rotation.x = -Math.PI / 2; lava.position.y = -1.4; ZG.add(lava); ENT.lava = lm;
@@ -1112,7 +1113,7 @@ function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const
   // a ladder down from the far rooftop once the key is found
   if (id === 'rooftops') { Z.exits.push({ x0: -10, z0: -43, x1: -8.3, z1: -41.3, to: 'village', at: [6, -26.5, 0], flag: 'key' }); const lad = new THREE.Group(); for (let i = 0; i < 8; i++) lad.add(MD.part(MD.G.box(), MD.mat('#8a5a3a'), -9.6, 0.1 - i * 0.5, -42.6, 0.8, 0.06, 0.08)); for (const x of [-10, -9.2]) lad.add(MD.part(MD.G.box(), MD.mat('#5a3a2a'), x, -1.7, -42.6, 0.06, 4, 0.06)); lad.add(MD.halo('#ffe08a', 2.0, 0.5)); lad.children[lad.children.length - 1].position.set(-9.6, 0.8, -42.4); ZG.add(lad); ENT.ladder = lad; lad.visible = !!S.flags.key; }
   // enemies
-  for (const e of Z.enemies) if (!(S.flags.cleared && S.flags.cleared[id + e[1] + e[2]])) ENT.enemies.push(makeEnemy(e[0], e[1], e[2], e[3]));
+  for (const e of Z.enemies) if (!(S.flags.cleared && S.flags.cleared[id + (NFK[e[0]] ? e[0] : '') + e[1] + e[2]])) ENT.enemies.push(makeEnemy(e[0], e[1], e[2], e[3]));
   if (id === 'mistwood' && S.flags.katana && !S.flags.strawDone && (S.flags.strawUp || !S.flags.cleave)) spawnStraw(false);
   sparSpawn();
   // player
@@ -1173,10 +1174,11 @@ function refreshGates() {
 
 /* ---------------- enemies ---------------- */
 function makeEnemy(kind, x, z, o) {
-  const m = kind === 'wisp' ? MD.makeWisp() : kind === 'crow' ? MD.makeCrow() : kind === 'straw' ? MD.makeStraw() : kind === 'samurai' ? MD.makeSamurai() : kind === 'fox' ? MD.makeFox() : kind === 'moth' ? MD.makeMoths(PHONE ? 12 : 16) : MD.makeLantern();
+  const m = kind === 'tanuki' ? MD.makeTanuki() : kind === 'kasa' ? MD.makeKasa() : kind === 'ink' ? MD.makeInkImp(o && o.small) : kind === 'wisp' ? MD.makeWisp() : kind === 'crow' ? MD.makeCrow() : kind === 'straw' ? MD.makeStraw() : kind === 'samurai' ? MD.makeSamurai() : kind === 'fox' ? MD.makeFox() : kind === 'moth' ? MD.makeMoths(PHONE ? 12 : 16) : MD.makeLantern();
   m.position.set(x, 0, z); ZG.add(m);
-  const hp = { wisp: 2, crow: 1, lantern: 3, straw: 1, samurai: 4, fox: 3, moth: 1 }[kind];
-  const e = { kind, m, x, z, hx: x, hz: z, hp, r: m.userData.r, t: Math.random() * 6, state: 'idle', alert: 0, cd: 1 + Math.random() * 2, flash: 0, kx: 0, kz: 0, id: S.zone + x + z, dive: 0 };
+  const hp = { wisp: 2, crow: 1, lantern: 3, straw: 1, samurai: 4, fox: 3, moth: 1, tanuki: 5, kasa: 3, ink: o && o.small ? 1 : 2 }[kind];
+  const e = { kind, m, x, z, hx: x, hz: z, hp, r: m.userData.r, t: Math.random() * 6, state: 'idle', alert: 0, cd: 1 + Math.random() * 2, flash: 0, kx: 0, kz: 0, id: S.zone + (NFK[kind] ? kind : '') + x + z, dive: 0 };
+  if (NFK[kind]) nfInit(e, o);
   if (kind === 'straw') { e.shield = true; e.passive = true; }
   if (kind === 'samurai') { e.face = Math.atan2(-x, -z); e.st = 'guard'; e.stT = 0; m.rotation.y = e.face; }
   if (kind === 'fox') { e.st = 'sit'; e.stT = 0; m.rotation.y = Math.random() * 6.28; }
@@ -1194,10 +1196,360 @@ function strawDown(e) {
   S.flags.strawDone = 1; S.flags.cleave = 1; save(); tutNoteFlag();
   setTimeout(() => { whisper('Good. A quick claw for quick foes, and a full moon for what will not break.'); setTimeout(() => { if (!S.flags.tut_lunge) tutStart(['lunge'], 40); }, 2600); }, 700);
 }
+/* ================ Version 48.8: cinematic upgrades ================
+   1 the ink-brush final blow   2 the guiding wind   3 impact bursts on big hits   4 living weather (lightning storms, rain rings on
+   lakes and rivers)   5 water that mirrors the world (simpler on phones)   6 faces that talk (blinks, mouths, a few expressions) */
+const CIN = { ink: { on: false, t: 0, W: 0, H: 0, stroke: null, seal: null, cv: null, x: null, sfx: 0 }, burst: { k: 0, cd: 0, c: new THREE.Vector2(0.5, 0.5), s: 0 },
+  gw: { idle: 0, cd: 5, rib: [], on: 0, auto: 18 }, bolt: { t: 14, list: [] }, rr: { acc: 0, list: [] } };
+// ---------- 1. the ink-brush final blow ----------
+function cinRnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function inkStrokeCanvas(W, H) {
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'), R = cinRnd(97), S = Math.min(W, H), N = 180, M = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, px = W * (0.03 + 0.94 * t), py = H * (0.7 - 0.42 * t) - Math.sin(t * Math.PI) * H * 0.06;
+    const dx = W * 0.94, dy = -H * 0.42 - Math.cos(t * Math.PI) * Math.PI * H * 0.06, nl = Math.hypot(dx, dy), nx = -dy / nl, ny = dx / nl;
+    const wd = S * 0.085 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.62))), 0.5) * (1 - 0.5 * t) + S * 0.002; M.push([px, py, wd, nx, ny, t]); }
+  const poly = (k, ox, oy, j) => { x.beginPath(); M.forEach(([px, py, wd, nx, ny], i) => { const w = wd * k * (1 + (R() - 0.5) * j); i ? x.lineTo(px + nx * w + ox, py + ny * w + oy) : x.moveTo(px + nx * w + ox, py + ny * w + oy); });
+    for (let i = M.length - 1; i >= 0; i--) { const [px, py, wd, nx, ny] = M[i], w = wd * k * 0.72 * (1 + (R() - 0.5) * j); x.lineTo(px - nx * w + ox, py - ny * w + oy); } x.closePath(); x.fill(); };
+  x.fillStyle = 'rgba(150,20,24,0.95)'; poly(1.1, S * 0.006, S * 0.011, 0.12);
+  x.fillStyle = 'rgba(14,11,14,0.98)'; poly(1.0, 0, 0, 0.08);
+  // dry-brush: bristle gaps open up toward the tail, and loose hairs run on past its end
+  x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round';
+  for (let k = 0; k < 34; k++) { const off = R() * 1.7 - 0.85, t0 = 0.4 + R() * 0.45; x.strokeStyle = 'rgba(0,0,0,' + (0.55 + R() * 0.45) + ')'; x.lineWidth = S * (0.0015 + R() * 0.004); x.beginPath(); let st = false;
+    for (const [px, py, wd, nx, ny, t] of M) { if (t < t0) continue; const p = [px + nx * wd * off, py + ny * wd * off]; st ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); st = true; } x.stroke(); }
+  x.globalCompositeOperation = 'source-over';
+  for (let k = 0; k < 16; k++) { const off = R() * 1.2 - 0.6, a = M[Math.floor(N * (0.86 + R() * 0.1))], b = M[N]; x.strokeStyle = 'rgba(14,11,14,' + (0.35 + R() * 0.5) + ')'; x.lineWidth = S * (0.001 + R() * 0.0025);
+    x.beginPath(); x.moveTo(a[0] + a[3] * a[2] * off, a[1] + a[4] * a[2] * off); x.lineTo(b[0] + (R() * 0.05) * W + b[3] * b[2] * off * 2, b[1] - R() * 0.03 * H + b[4] * b[2] * off * 2); x.stroke(); }
+  // a few drops flicked off where the brush first struck
+  for (let k = 0; k < 9; k++) { const a = M[Math.floor(R() * 25)]; x.fillStyle = 'rgba(14,11,14,' + (0.6 + R() * 0.4) + ')'; x.beginPath(); x.arc(a[0] + (R() - 0.5) * S * 0.12, a[1] + (R() - 0.2) * S * 0.12, S * (0.002 + R() * 0.007), 0, 6.283); x.fill(); }
+  return o;
+}
+// the seal: Master Jijo's paw, pressed in red cinnabar like a painter's chop
+function inkSealCanvas(sz) {
+  const o = document.createElement('canvas'); o.width = o.height = sz; const x = o.getContext('2d'), R = cinRnd(31), r = sz * 0.1;
+  x.fillStyle = '#c1271f'; x.beginPath(); x.moveTo(r, 0); x.arcTo(sz, 0, sz, sz, r); x.arcTo(sz, sz, 0, sz, r); x.arcTo(0, sz, 0, 0, r); x.arcTo(0, 0, sz, 0, r); x.closePath(); x.fill();
+  x.fillStyle = '#f6ead2'; const c = sz / 2; x.beginPath(); x.ellipse(c, c + sz * 0.13, sz * 0.19, sz * 0.15, 0, 0, 6.283); x.fill();
+  for (const [dx, dy, rx, ry, a] of [[-0.22, -0.06, 0.075, 0.095, -0.35], [-0.08, -0.2, 0.08, 0.1, -0.1], [0.08, -0.2, 0.08, 0.1, 0.1], [0.22, -0.06, 0.075, 0.095, 0.35]]) { x.beginPath(); x.ellipse(c + dx * sz, c + dy * sz, rx * sz, ry * sz, a, 0, 6.283); x.fill(); }
+  x.strokeStyle = '#f6ead2'; x.lineWidth = sz * 0.035; x.strokeRect(sz * 0.07, sz * 0.07, sz * 0.86, sz * 0.86);
+  x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 160; k++) { x.fillStyle = 'rgba(0,0,0,' + (0.2 + R() * 0.6) + ')'; x.beginPath(); x.arc(R() * sz, R() * sz, sz * (0.002 + R() * 0.009), 0, 6.283); x.fill(); }
+  return o;
+}
+function inkBlowStart() {
+  const I = CIN.ink; if (!I.cv) { const c = document.createElement('canvas'); c.id = 'inkfx'; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;display:none'; document.body.appendChild(c); I.cv = c; I.x = c.getContext('2d'); }
+  const dpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (I.W !== W || I.H !== H || !I.stroke) { I.W = W; I.H = H; I.cv.width = W; I.cv.height = H; I.stroke = inkStrokeCanvas(W, H); I.seal = inkSealCanvas(Math.round(Math.min(W, H) * 0.15)); }
+  I.on = true; I.t = 0; I.sfx = 0; I.cv.style.display = 'block'; S.flags.inkBlows = (S.flags.inkBlows || 0) + 1;
+}
+function inkBlowTick(rd) {
+  const I = CIN.ink, gu = grade.uniforms; if (!I.on) { if (gu.inkK.value) gu.inkK.value = 0; return; }
+  I.t += rd; const t = I.t, ease3 = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+  const k = t < 0.14 ? t / 0.14 : t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 0.6); gu.inkK.value = k * 0.96;
+  if (t > 0.1 && I.sfx === 0) { I.sfx = 1; try { SND('inkSlash'); SND('swordDraw'); } catch (e) {} }
+  if (t > 0.62 && I.sfx === 1) { I.sfx = 2; try { SND('inkSplat'); SND('drumHit'); } catch (e) {} }
+  const x = I.x, W = I.W, H = I.H; x.clearRect(0, 0, W, H);
+  const fade = t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 0.6), p = ease3((t - 0.1) / 0.32);
+  if (p > 0) { x.save(); x.globalAlpha = fade; x.beginPath(); x.rect(0, 0, W * (0.02 + p * 0.98), H); x.clip(); x.drawImage(I.stroke, 0, 0); x.restore(); }
+  if (t > 0.6) { const sk = 1.35 - 0.35 * ease3((t - 0.6) / 0.12), sz = I.seal.width * sk, cx = W * (PHONE && H > W ? 0.78 : 0.86), cy = H * (H > W ? 0.6 : 0.72);
+    x.save(); x.globalAlpha = fade * Math.min(1, (t - 0.6) / 0.05) * 0.95; x.translate(cx, cy); x.rotate(-0.08); x.drawImage(I.seal, -sz / 2, -sz / 2, sz, sz); x.restore(); }
+  if (t > 2.15) { I.on = false; gu.inkK.value = 0; x.clearRect(0, 0, W, H); I.cv.style.display = 'none'; }
+}
+// ---------- 3. impact bursts ----------
+const _cinV = new THREE.Vector3();
+function impactHit(x, y, z, k) {
+  const B = CIN.burst; if (B.cd > 0 || MODE === 'title') return; _cinV.set(x, y, z).project(camera); if (_cinV.z > 1) return;
+  B.c.set(clamp((_cinV.x + 1) / 2, 0.05, 0.95), clamp((_cinV.y + 1) / 2, 0.05, 0.95)); B.k = Math.max(B.k, k || 1); B.s = Math.random() * 40; B.cd = 0.42;
+  PUNCH.imp = Math.max(PUNCH.imp, 0.42 * (k || 1)); PUNCH.impH = Math.max(PUNCH.impH, 0.03);
+}
+function burstTick(rd) { const B = CIN.burst, gu = grade.uniforms; B.cd = Math.max(0, B.cd - rd); B.k = Math.max(0, B.k - rd * 5.5); gu.burstK.value = B.k; gu.burstC.value.copy(B.c); gu.burstS.value = B.s; }
+// ---------- 2. the guiding wind ----------
+// thin ribbons of wind stream from around Popo toward where he needs to go, with leaves, petals or snow riding them; the grass
+// leans the same way. It comes when Popo stands still for a moment, and now and then on its own while exploring.
+const RIB_N = 56;
+function ribMat() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { uHead: { value: 0 }, uOp: { value: 0 }, uCol: { value: new THREE.Color('#fff6e6') } },
+    vertexShader: 'attribute vec2 aUV; varying vec2 vUV; void main(){ vUV = aUV; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uHead, uOp; uniform vec3 uCol; varying vec2 vUV;
+void main(){ float u = vUV.x, tail = smoothstep(uHead - 0.6, uHead, u) * (1.0 - smoothstep(uHead, uHead + 0.02, u));
+  float across = 1.0 - pow(abs(vUV.y * 2.0 - 1.0), 1.6), ends = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.9, 1.0, u));
+  float a = pow(tail, 2.2) * across * ends * uOp; if (a < 0.003) discard; gl_FragColor = vec4(uCol, a); }` });
+}
+function ribMake() {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array((RIB_N + 1) * 2 * 3), uv = new Float32Array((RIB_N + 1) * 2 * 2), idx = [];
+  for (let i = 0; i <= RIB_N; i++) { uv[i * 4] = i / RIB_N; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = i / RIB_N; uv[i * 4 + 3] = 1; if (i < RIB_N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, ribMat()); m.frustumCulled = false; m.renderOrder = 6; m.visible = false; return { m, t: 0, life: 1.9, on: false, pts: [] };
+}
+function ribLaunch(r, sx, sz, dx, dz, delay, len, h) {
+  const px = -dz, pz = dx, ph = Math.random() * 6.283, amp = 0.5 + Math.random() * 0.7, pos = r.m.geometry.attributes.position.array, w = PHONE ? 0.07 : 0.05; r.pts = [];
+  for (let i = 0; i <= RIB_N; i++) { const s = i / RIB_N, sw = Math.sin(s * Math.PI * 1.4 + ph) * amp, x = sx + dx * s * len + px * sw, z = sz + dz * s * len + pz * sw, y = h + Math.sin(s * 6.283 * 0.9 + ph) * 0.35 + s * 0.6;
+    const tw = Math.sin(s * 5 + ph) * 0.6; r.pts.push([x, y, z]);
+    pos[i * 6] = x + px * w * tw; pos[i * 6 + 1] = y + w; pos[i * 6 + 2] = z + pz * w * tw; pos[i * 6 + 3] = x - px * w * tw; pos[i * 6 + 4] = y - w; pos[i * 6 + 5] = z - pz * w * tw; }
+  r.m.geometry.attributes.position.needsUpdate = true; r.t = -delay; r.on = true; r.m.visible = false; if (r.m.parent !== ZG) ZG.add(r.m);
+}
+function guideWind(strong) {
+  const g = CMP.goal; if (!g || !Z) return false; let dx = g.x - P.x, dz = g.z - P.z; const d = Math.hypot(dx, dz); if (d < 5) return false; dx /= d; dz /= d;
+  const G = CIN.gw; while (G.rib.length < (PHONE ? 7 : 10)) G.rib.push(ribMake());
+  const n = strong ? G.rib.length : 4; for (let i = 0; i < n; i++) { const side = (Math.random() - 0.5) * 6, back = 2 + Math.random() * 4; ribLaunch(G.rib[i], P.x - dx * back - dz * side, P.z - dz * back + dx * side, dx, dz, i * 0.13 + Math.random() * 0.12, Math.min(d + 3, 11 + Math.random() * 6), 0.35 + Math.random() * 1.6); }
+  // the grass leans along the same line
+  if (!GST.on) { const along = P.x * dx + P.z * dz; Object.assign(GST, { on: true, dir: [dx, dz], front: along - 12, start: along - 12, end: along + 22, s: strong ? 0.9 : 0.6, sp: 8.5 }); GST.n++; }
+  G.on = 2.2; G.dir = [dx, dz]; try { SND('gust', { v: strong ? 0.9 : 0.5 }); if (strong) SND('windBell', { v: 0.35 }); } catch (e) {} S.flags.guideWinds = (S.flags.guideWinds || 0) + 1; return true;
+}
+const GW_FLECK = ['#f2e8c8', '#e0c878', '#c9d27a'];
+function guideTick(dt) {
+  const G = CIN.gw; G.cd -= dt; G.on = Math.max(0, G.on - dt);
+  const ok = MODE === 'play' && Z && !BOSS && !S.flags.fighting && !ENT.enemies.some(e => !e.dead && !e.passive && e.alert > 0 && Math.hypot(e.x - P.x, e.z - P.z) < 16) && !P.boat && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on) && !GST_SKIP[Z.id] && !Z.under;
+  const still = Math.hypot(P.vx || 0, P.vz || 0) < 0.15 && !P.air;
+  G.idle = ok && still ? G.idle + dt : 0; G.auto -= ok ? dt : 0;
+  if (ok && G.cd <= 0 && (G.idle > 2.6 || G.auto <= 0)) { const strong = G.idle > 2.6; if (guideWind(strong)) { G.cd = strong ? 9 : 6; G.idle = -6; } G.auto = 22 + Math.random() * 14; }
+  for (const r of G.rib) { if (!r.on) continue; r.t += dt; if (r.t < 0) continue; const k = r.t / r.life; r.m.visible = true; const u = r.m.material.uniforms; u.uHead.value = -0.05 + 1.5 * (1 - Math.pow(1 - Math.min(1, k), 2)); u.uOp.value = (PHONE ? 0.72 : 0.58) * Math.min(1, r.t / 0.2) * (1 - Math.max(0, (k - 0.75) / 0.25));
+    // flecks ride the head of each ribbon
+    if (r.pts.length && Math.random() < dt * (PHONE ? 7 : 12)) { const i = Math.round(clamp(u.uHead.value, 0, 1) * RIB_N), p = r.pts[i], q = r.pts[Math.min(RIB_N, i + 1)], fl = (Z && GST_FLECK[Z.id]) || GW_FLECK;
+      if (p && q) DUST.emit(p[0], p[1], p[2], (q[0] - p[0]) * 30, (q[1] - p[1]) * 30 + 0.2, (q[2] - p[2]) * 30, 1.4, 0.07 + Math.random() * 0.05, fl[Math.floor(Math.random() * fl.length)], 0.9, 0.2, 0.05, 0); }
+    if (k >= 1) { r.on = false; r.m.visible = false; } }
+}
+// ---------- 4. living weather: lightning in storms, rain rings on lakes and rivers ----------
+function boltMesh(x0, y0, z0, x1, y1, z1, w) {
+  const R = Math.random; let pts = [[x0, y0, z0], [x1, y1, z1]], dsp = Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 0.16;
+  for (let it = 0; it < 6; it++) { const np = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; np.push([(a[0] + b[0]) / 2 + (R() - 0.5) * dsp, (a[1] + b[1]) / 2 + (R() - 0.5) * dsp * 0.25, (a[2] + b[2]) / 2 + (R() - 0.5) * dsp], b); } pts = np; dsp *= 0.55; }
+  const n = pts.length - 1;
+  const pos = [], idx = []; const cx = camera.position.x, cz = camera.position.z;
+  pts.forEach(([x, y, z], i) => { const dx = x - cx, dz = z - cz, dl = Math.hypot(dx, dz) || 1, px = -dz / dl * w, pz = dx / dl * w; pos.push(x + px, y, z + pz, x - px, y, z - pz); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#e8f0ff', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 4; return { m, pts };
+}
+function lightning() {
+  const cd = camera.getWorldDirection(_cinV), a = Math.atan2(cd.x, cd.z) + (Math.random() - 0.5) * (camera.aspect < 1 ? 0.4 : 0.9), r = 150 + Math.random() * 70, x = camera.position.x + Math.sin(a) * r, z = camera.position.z + Math.cos(a) * r;
+  const main = boltMesh(x, 150, z, x + (Math.random() - 0.5) * 30, 4, z + (Math.random() - 0.5) * 30, 0.45), list = [main.m];
+  { const gl = boltMesh(0, 0, 0, 0, 0, 1, 2.2); gl.m.geometry.dispose(); const pos = [], idx = [], cx = camera.position.x, cz = camera.position.z; main.pts.forEach(([px, py, pz], i) => { const dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1, ox = -dz / dl * 2.2, oz = dx / dl * 2.2; pos.push(px + ox, py, pz + oz, px - ox, py, pz - oz); if (i < main.pts.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }); const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setIndex(idx); gl.m.geometry = g2; gl.m.material.color.set('#8fa8ff'); gl.m.userData.glow = 0.22; list.push(gl.m); }
+  for (let b = 0; b < 2; b++) { const p = main.pts[Math.floor(main.pts.length * (0.2 + Math.random() * 0.4))]; list.push(boltMesh(p[0], p[1], p[2], p[0] + (Math.random() - 0.5) * 50, p[1] - 30 - Math.random() * 30, p[2] + (Math.random() - 0.5) * 50, 0.25).m); }
+  for (const m of list) scene.add(m); CIN.bolt.list.push({ list, t: 0 }); PUNCH.flash = Math.max(PUNCH.flash, PHONE ? 0.1 : 0.13);
+  const far = r; setTimeout(() => { try { SND(far > 95 ? 'thunderFar' : 'bolt', { v: 0.55 }); } catch (e) {} }, 500 + far * 12); S.flags.bolts = (S.flags.bolts || 0) + 1;
+}
+const RR_G = new THREE.RingGeometry(0.8, 1, 28);
+function weatherTick(dt) {
+  const B = CIN.bolt, storm = WX.rain > 0.45 && WX.wind > 1.6 && Z && !Z.under && !GST_SKIP[Z.id] && (MODE === 'play' || MODE === 'dialog');
+  if (storm) { B.t -= dt; if (B.t <= 0) { B.t = 8 + Math.random() * 14; lightning(); } }
+  for (let i = B.list.length - 1; i >= 0; i--) { const b = B.list[i]; b.t += dt; const on = b.t < 0.07 || (b.t > 0.09 && b.t < 0.26); const o = on ? (b.t < 0.07 ? 1 : 0.85) : 0;
+    for (const m of b.list) m.material.opacity = o * Math.max(0, 1 - b.t / 0.35) * (m.userData.glow || 1); if (b.t > 0.09 && b.t < 0.11) PUNCH.flash = Math.max(PUNCH.flash, PHONE ? 0.07 : 0.09);
+    if (b.t > 0.4) { for (const m of b.list) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } B.list.splice(i, 1); } }
+  // rain rings on open water around Popo
+  const RR = CIN.rr; if (WX.rain > 0.15 && Z && Z.water && !Z.under && (MODE === 'play' || MODE === 'dialog' || MODE === 'cine')) {
+    RR.acc += dt * WX.rain * (PHONE ? 10 : 22); const F = Z.floors;
+    while (RR.acc >= 1) { RR.acc -= 1; const a = Math.random() * 6.283, d = 1.5 + Math.random() * 11, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d, W = Z.water;
+      if (Math.abs(x - W.x) > W.w / 2 || Math.abs(z - W.z) > W.d / 2 || onFloor(x, z, F) || W.y < -2) continue;
+      let r = RR.list.find(q => !q.on); if (!r) { if (RR.list.length >= (PHONE ? 18 : 36)) continue; r = { m: new THREE.Mesh(RR_G, new THREE.MeshBasicMaterial({ color: '#e6eefc', transparent: true, opacity: 0, depthWrite: false, fog: true })), on: false }; r.m.rotation.x = -Math.PI / 2; RR.list.push(r); }
+      r.on = true; r.t = 0; r.life = 0.7 + Math.random() * 0.5; r.m.position.set(x, W.y + 0.03, z); if (r.m.parent !== ZG) ZG.add(r.m); }
+  }
+  for (const r of RR.list) { if (!r.on) continue; r.t += dt; const k = r.t / r.life; r.m.scale.setScalar(0.04 + k * 0.45); r.m.material.opacity = 0.42 * (1 - k); if (k >= 1 || r.m.parent !== ZG) { r.on = false; r.m.material.opacity = 0; } }
+}
+// ---------- 6. faces that talk ----------
+// Whoever is speaking blinks, moves their mouth while the line is read out, and shows a few feelings: wide eyes for a shout,
+// a happy squint for thanks and good news, soft drooping eyes for sad lines. Popo, Tora-Sen and Master Jijo use the mouth and eyes
+// already built into their models; villagers get a small mouth that only shows while they talk, so their look at rest is unchanged.
+const TALK = { who: null, t: 0, len: 0, mood: 0, page: null, cap: '', capT: 0, blink: 2.5, bt: 9 };
+function talkFind(name) {
+  if (!name || !Z) return null; const n = name.toLowerCase();
+  if (/popo/.test(n) && !/master|grandfather|jijo of/.test(n)) return P.model;
+  const kind = /hoshimi|elder/.test(n) ? 'elder' : /tora/.test(n) ? 'tora' : /jijo/.test(n) ? 'jijo' : /sen\b|old master/.test(n) ? 'sen' : n.split(/[ ,]/)[0].replace(/[^a-z]/g, '');
+  for (const e of ENT.npcs) if (e.m && (e.kind === kind || (e.name || '').toLowerCase() === n)) return e.m;
+  let hit = null; ZG.traverse(o => { if (!hit && o.userData && o.userData.talkKind === kind && o.visible !== false) hit = o; }); return hit;
+}
+function talkMood(t) { if (/(thank|glad|wonderful|well done|good\b|great|hooray|haha|ha!|smile|happy|yes!)/i.test(t)) return 1; if (/(sorry|forgot|forgotten|alone|lost|miss |gone|cry|sad|afraid|\.\.\.)/i.test(t)) return 2; if (/!/.test(t)) return 3; return 0; }
+function talkFace(m) {
+  if (!m) return null; const u = m.userData; if (u.face) return u.face;
+  const f = { eyes: [], mouth: u.mouth || null, head: u.head || null, hero: !!u.hero };
+  if (u.hero && u.eyes) f.eyes = u.eyes.slice();
+  else m.traverse(o => { if (o.isMesh && o.userData.eye) f.eyes.push(o); });
+  f.eyes.forEach(e => { e.userData.s0 = e.userData.s0 || e.scale.clone(); e.userData.r0 = e.userData.r0 == null ? e.rotation.z : e.userData.r0; }); if (f.head) f.h0 = f.head.rotation.x;
+  u.face = f; return f;
+}
+function talkTick(dt) {
+  const T_ = TALK; let page = null;
+  if (MODE === 'dialog' && DLG && DLG.pages && DLG.pages[DLG.i]) page = DLG.pages[DLG.i];
+  if (page !== T_.page) { const old = T_.who; T_.page = page; if (old) talkRest(old); T_.who = page ? talkFind(page[0]) : null; T_.t = 0; T_.len = page ? clamp(page[1].length * 0.045, 0.9, 3.4) : 0; T_.mood = page ? talkMood(page[1]) : 0; }
+  const m = T_.who; if (!m) return; const f = talkFace(m); if (!f) return; T_.t += dt;
+  const speaking = T_.t < T_.len, open = speaking ? clamp(0.25 + 0.75 * Math.abs(Math.sin(T_.t * 13.5)) * (0.6 + 0.4 * Math.sin(T_.t * 4.1)), 0, 1) : 0;
+  if (f.mouth) { const wide = T_.mood === 3 ? 1.25 : T_.mood === 1 ? 1.1 : 0.9; f.mouth.visible = open > 0.05; f.mouth.scale.y = Math.max(0.01, open * wide); }
+  // blinks, and the feeling of the line in the eyes
+  T_.bt += dt; if (T_.bt > T_.blink) { T_.bt = 0; T_.blink = 1.8 + Math.random() * 2.8; }
+  const bl = T_.bt < 0.13 ? Math.sin(T_.bt / 0.13 * Math.PI) : 0;
+  const sy = T_.mood === 1 ? 0.45 : T_.mood === 2 ? 0.78 : T_.mood === 3 ? 1.12 : 1, tilt = T_.mood === 2 ? 0.22 : 0;
+  f.eyes.forEach((e, i) => { const s0 = e.userData.s0; if (f.hero && m === P.model) return; e.scale.y = s0.y * sy * (1 - 0.9 * bl); e.rotation.z = e.userData.r0 + (e.position.x < 0 ? -tilt : tilt); });
+  if (f.head && f.head !== (P.model && P.model.userData.head)) f.head.rotation.x = (f.h0 || 0) + (speaking ? Math.sin(T_.t * 6) * 0.035 : 0) + (T_.mood === 2 ? 0.08 : 0);
+}
+function talkRest(m) { const f = m.userData.face; if (!f) return; if (f.mouth) { f.mouth.scale.y = 0.01; f.mouth.visible = false; } f.eyes.forEach(e => { if (f.hero && m === P.model) return; e.scale.copy(e.userData.s0); e.rotation.z = e.userData.r0; }); if (f.head && f.h0 != null && f.head !== (P.model && P.model.userData.head)) f.head.rotation.x = f.h0; }
+function cinTick(dt, rd) {
+  const tf = window.__cxTest; if (tf && MODE === 'play') {
+    if (tf === 'ink' && BOSS && BOSS.alive && BOSS.state !== 'intro' && BOSS.state !== 'sleep' && !CIN.inkSet) { CIN.inkSet = 1; BOSS.phase = Math.max(BOSS.phase || 1, 3); BOSS.hp = 1; }
+    if (tf === 'storm') { WX.kind = 'rain'; WX.rainTo = 1; WX.windTo = 2.1; WX.t = 999; WX.rain = Math.max(WX.rain, 0.9); WX.wind = Math.max(WX.wind, 1.9); } }
+  try { inkBlowTick(rd); burstTick(rd); guideTick(dt); weatherTick(dt); talkTick(dt); } catch (e) { if (!CIN.err) { CIN.err = 1; console.warn('cin', e); } }
+}
+const CIN_BIG = { lunge: 1, cleaveFull: 1, crit: 1, fin: 1, fang: 1 };
+/* ---------------- Version 48.8: three new foes for Chapters 3 to 12 ----------------
+   stone tanuki: walks up, curls into its stone shell (a red strip shows the line), rolls, and is dizzy after; the shell turns quick
+     hits until it is dizzy, and a full Moon Cleave, a critical, a Shadow Fang, an Art or Thunder Bark cracks it for good.
+   umbrella spirit: hops on its one leg; every few hops it leaps at Popo (a red mark where it will land) and slams down with a shock
+     ring that Popo jumps or dodges; its leg sticks in the ground for a moment after. Its paper turns shuriken from the front.
+   ink imp: zig-zags in quickly; a hit that would finish it splits it into two little imps. */
+const NFK = { tanuki: 1, kasa: 1, ink: 1 };
+const NFCOL = { tanuki: '#c8b89a', kasa: '#f08a74', ink: '#5a60a0' };
+const NFR = [];
+function nfTipText(k) {
+  if (k === 'tanuki') return 'A stone tanuki! Its shell turns quick hits. Dodge its roll, then strike while it is dizzy.' + (S.flags.tbark ? ' Thunder Bark or a full Moon Cleave cracks the shell.' : ' A full Moon Cleave cracks the shell.');
+  if (k === 'kasa') return 'An umbrella spirit! When it leaps, get off the red mark and jump the shock ring. Strike while its leg is stuck in the ground.';
+  return 'An ink imp! Strike it and it splits into two little ones. Catch them quickly.';
+}
+function nfInit(e, o) {
+  e.st = 'walk'; e.stT = 0; e.cd = 1.5 + Math.random() * 1.5; e.m.rotation.y = Math.random() * 6.28;
+  if (e.kind === 'tanuki') { e.shellOn = true; e.vx = 0; e.vz = 0; }
+  if (e.kind === 'kasa') { e.st = 'hop'; e.hops = 0; e.hopT = Math.random() * 0.6; e.hvx = 0; e.hvz = 0; e.face = e.m.rotation.y; }
+  if (e.kind === 'ink') { e.small = !!(o && o.small); e.st = 'hop'; e.zig = Math.random() * 6.28; }
+}
+function nfStars(e, dt, hy) {
+  if (Math.random() < dt * 12) { const a = e.t * 6 + Math.random(); FX.emit(e.x + Math.cos(a) * 0.35, hy, e.z + Math.sin(a) * 0.35, -Math.sin(a) * 0.8, 0.3, Math.cos(a) * 0.8, 0.4, 0.14, '#ffe08a', 1); }
+}
+function nfTele(e) { if (e.tele) { if (e.tele.parent) e.tele.parent.remove(e.tele); e.tele = null; } if (e.mark) { if (e.mark.parent) e.mark.parent.remove(e.mark); e.mark = null; } }
+function nfStrip(x, z, a, len) {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, len), m); pl.rotation.x = -Math.PI / 2; pl.position.z = len / 2; g.add(pl);
+  g.position.set(x, 0.09, z); g.rotation.y = a; g.userData.m = m; pl.renderOrder = 3; ZG.add(g); return g;
+}
+function nfDizzy(e, t) {
+  if (e.dead) return; nfTele(e);
+  if (e.kind === 'tanuki') { if (e.st !== 'dizzy' || t > e.dz - e.stT) { e.st = 'dizzy'; e.stT = 0; e.dz = t; } e.vx = e.vz = 0; }
+  else if (e.kind === 'kasa') { if (e.st === 'leap') return; if (e.st !== 'stuck' || t > e.dz - e.stT) { e.st = 'stuck'; e.stT = 0; e.dz = t; } e.m.userData.body.position.y = 0; }
+  else e.stunT = Math.max(e.stunT || 0, t);
+}
+function nfBarked(e, kx, kz) {
+  if (e.kind === 'ink') { e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
+  else nfDizzy(e, 1.2);
+}
+function nfCrack(e) {
+  const u = e.m.userData; e.shellOn = false; u.shell.visible = false;
+  for (let i = 0; i < (PHONE ? 10 : 18); i++) DUST.emit(e.x + (Math.random() - 0.5) * 0.8, 0.7 + Math.random() * 0.5, e.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6, 1.0, 0.16, '#a19c92', 1, -9, 0.15, 0);
+  try { SND('iceCrack'); SND('guardBreak'); } catch (er) {} shake(0.16, 0.25); hitstop(0.07); sparks(e.x, 0.9, e.z, PHONE ? 10 : 18, '#e8dcc0', 6);
+  tipOnce('nfCrack', 'The shell cracked! Now every hit counts.', 0.1); nfDizzy(e, 1.6);
+}
+function nfHit(e, kind, fx, fz) {
+  if (e.kind === 'tanuki' && e.shellOn) {
+    if (BREAKS[kind] || kind === 'bark') { nfCrack(e); return false; }
+    if (e.st === 'dizzy') return false;
+    HIT('clink', 1, 0.8, 'clink'); rumble('clink'); sparks(e.x, 0.9, e.z, PHONE ? 8 : 14, '#ffe2a0', 6); fxLight(e.x, 0.9, e.z, '#ffd27a', 12, 0.2); e.alert = Math.max(e.alert, 3);
+    hint('nfShell', 'The stone shell turns quick hits. Dodge its roll and strike while it is dizzy, or crack the shell with a full Moon Cleave' + (S.flags.tbark ? ' or Thunder Bark.' : '.'));
+    return true;
+  }
+  if (e.kind === 'kasa' && kind === 'star' && e.st !== 'stuck' && Math.abs(angDiff(e.m.rotation.y, Math.atan2(fx - e.x, fz - e.z))) < 1.4) {
+    HIT('clink', 1, 1.2, 'clink'); sparks(e.x, 1.2, e.z, PHONE ? 6 : 10, '#ffe2a0', 5); hint('nfKasa', 'The oiled paper turns shuriken aside. Strike while its leg is stuck after a leap.'); return true;
+  }
+  return false;
+}
+function nfDie(e) {
+  nfTele(e);
+  if (e.kind === 'ink') {
+    try { SND('inkSplat'); } catch (er) {} inkBlot(e.x, e.z, e.small ? 1.0 : 1.5, 0.7);
+    if (!e.small) { const a = Math.atan2(P.x - e.x, P.z - e.z), px = Math.cos(a), pz = -Math.sin(a);
+      for (const s of [-1, 1]) { const c = makeEnemy('ink', e.x + px * s * 0.6, e.z + pz * s * 0.6, { small: true }); c.alert = 6; c.id = e.id + (s > 0 ? 'a' : 'b'); c.kx = px * s * 7; c.kz = pz * s * 7; c.stunT = 0.35; c.hr = 1; c.hrBig = 0; c.hrx = px * s; c.hrz = pz * s; ENT.enemies.push(c); }
+      tipOnce('nfSplit', 'It split in two! Catch the little ones.', 0.1); }
+  }
+}
+function nfRing(x, z, r1, dur) {
+  const m = new THREE.Mesh(C15RING_G, new THREE.MeshBasicMaterial({ color: '#ffe6c8', transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.08, z); m.scale.setScalar(0.3); ZG.add(m); NFR.push({ m, t: 0, r1, dur, x, z, hit: false, zone: S.zone });
+}
+function nfRingTick(dt) {
+  for (let i = NFR.length - 1; i >= 0; i--) { const w = NFR[i]; w.t += dt; const k = clamp(w.t / w.dur, 0, 1), r = 0.3 + (w.r1 - 0.3) * k;
+    w.m.scale.setScalar(r); w.m.material.opacity = 0.9 * (1 - k * k);
+    if (w.zone === S.zone && !w.hit && MODE === 'play' && !P.dead) { const d = Math.hypot(P.x - w.x, P.z - w.z); if (Math.abs(d - r) < 0.42 && (P.y || 0) < 0.42 && !(P.dodge > 0) && !(P.inv > 0)) { w.hit = true; hurtPlayer(1, w.x, w.z); } }
+    if (k >= 1 || w.zone !== S.zone) { if (w.m.parent) w.m.parent.remove(w.m); w.m.material.dispose(); NFR.splice(i, 1); } }
+}
+function nfLeap(e) {
+  const F = floorsNow(); let tx = P.x, tz = P.z; const dd = Math.hypot(tx - e.x, tz - e.z); if (dd > 6.5) { tx = e.x + (tx - e.x) / dd * 6.5; tz = e.z + (tz - e.z) / dd * 6.5; }
+  if (!onFloor(tx, tz, F) || blocked(tx, tz, 0.5, solidsNow())) { tx = e.x; tz = e.z; }
+  e.st = 'leap'; e.stT = 0; e.lx = e.x; e.lz = e.z; e.tx = tx; e.tz = tz; e.mark = c15Ring(tx, tz, '#ff3a2a', 0.45, 0.07); e.mark.scale.setScalar(1.25);
+  try { SND('hup'); } catch (er) {}
+}
+function nfSlam(e) {
+  nfTele(e); e.x = e.tx; e.z = e.tz; e.st = 'stuck'; e.stT = 0; e.dz = 1.5; e.m.userData.body.position.y = 0;
+  try { SND('stomp'); SND('shockRing', { v: 0.35 }); } catch (er) {} shake(0.2, 0.3); rumble('hit'); nfRing(e.x, e.z, 3.4, 0.62);
+  for (let i = 0; i < (PHONE ? 8 : 14); i++) { const a = i / (PHONE ? 8 : 14) * 6.283; DUST.emit(e.x + Math.cos(a) * 0.5, 0.1, e.z + Math.sin(a) * 0.5, Math.cos(a) * 3, 0.6, Math.sin(a) * 3, 0.6, 0.3, '#cbbca0', 0.5); }
+  if (Math.hypot(P.x - e.x, P.z - e.z) < 1.1) hurtPlayer(1, e.x, e.z, e);
+}
+function nfTick(e, dt, dx, dz, d, hidden) {
+  const u = e.m.userData; e.stT += dt; const act = e.alert > 0 && !hidden && !e.shy;
+  if (act && d < 10 && MODE === 'play') tipOnce('nf_' + e.kind, nfTipText(e.kind), 0.2);
+  if (e.stunT > 0) {
+    if (e.kind === 'ink') { e.stunT -= dt; e.alert = Math.max(e.alert, 2); nfStars(e, dt, e.small ? 0.6 : 0.9); u.body.position.y = 0.02; return; }
+    if (!(e.kind === 'kasa' && e.st === 'leap')) { nfDizzy(e, Math.max(e.stunT, 0.3)); e.stunT = 0; }
+  }
+  if (e.kind === 'tanuki') {
+    const curl = e.st === 'curl' ? Math.min(1, e.stT / 0.45) : e.st === 'roll' ? 1 : 0, k = 1 - curl * 0.85;
+    u.head.scale.setScalar(k); u.tail.scale.setScalar(k); u.legs.forEach(l => l.scale.setScalar(k));
+    if (e.st === 'walk') {
+      let tx, tz, sp;
+      if (act) { tx = P.x; tz = P.z; sp = 1.5; } else { tx = e.hx + Math.cos(e.t * 0.35) * 2; tz = e.hz + Math.sin(e.t * 0.3) * 2; sp = 0.8; }
+      if (e.shy) { [tx, tz] = shyPoint(e, tx, tz, 6.5); sp = 2; }
+      const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez), mv = ed > (act ? 3.4 : 0.5);
+      if (mv) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(ex, ez)) * Math.min(1, dt * 6); }
+      else if (act) e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 6);
+      const w = Math.sin(e.t * 10) * (mv ? 0.4 : 0.05); u.legs[0].rotation.x = w; u.legs[3].rotation.x = w; u.legs[1].rotation.x = -w; u.legs[2].rotation.x = -w;
+      u.body.position.y = -0.55 + Math.abs(Math.sin(e.t * 10)) * (mv ? 0.03 : 0.005); u.spin.rotation.x *= Math.pow(0.001, dt); u.tail.rotation.y = Math.sin(e.t * 4) * 0.4;
+      if (act && e.cd <= 0 && d < 8.5 && d > 1.2 && MODE === 'play') { e.st = 'curl'; e.stT = 0; e.aim = Math.atan2(dx, dz); e.tele = nfStrip(e.x, e.z, e.aim, 7.5); }
+      if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+    } else if (e.st === 'curl') {
+      e.m.rotation.y += angDiff(e.m.rotation.y, e.aim) * Math.min(1, dt * 8); u.body.position.x = Math.sin(e.t * 50) * 0.04 * Math.min(1, e.stT * 2);
+      if (e.tele) e.tele.userData.m.opacity = 0.45 + 0.4 * Math.pow(Math.sin(e.stT * 14), 2);
+      if (e.stT > 0.8) { u.body.position.x = 0; nfTele(e); e.st = 'roll'; e.stT = 0; e.hitP = false; e.vx = Math.sin(e.aim) * 9; e.vz = Math.cos(e.aim) * 9; e.m.rotation.y = e.aim; try { SNDE('skid', e.x, e.z, null, { y: 0.5 }); } catch (er) {} }
+    } else if (e.st === 'roll') {
+      const nx = e.x + e.vx * dt, nz = e.z + e.vz * dt;
+      if (e.stT > 1.0 || !onFloor(nx, nz, floorsNow()) || blocked(nx, nz, e.r * 0.85, solidsNow())) {
+        if (e.stT <= 1.0) { try { SNDE('heavyThud', e.x, e.z, null, { y: 0.5 }); } catch (er) {} sparks(e.x, 0.6, e.z, PHONE ? 6 : 10, '#e8dcc0', 5); }
+        u.spin.rotation.x = 0; nfDizzy(e, 1.7);
+      } else { e.x = nx; e.z = nz; u.spin.rotation.x += dt * 16; if (Math.random() < dt * 30) DUST.emit(e.x, 0.1, e.z, -e.vx * 0.1, 0.5, -e.vz * 0.1, 0.5, 0.3, '#b8a888', 0.5);
+        if (d < e.r + P.r + 0.15 && !e.hitP) { e.hitP = true; hurtPlayer(1, e.x, e.z, e); u.spin.rotation.x = 0; e.kx = -e.vx * 0.45; e.kz = -e.vz * 0.45; nfDizzy(e, 1.4); } }
+    } else if (e.st === 'dizzy') {
+      u.spin.rotation.x = 0; u.body.position.y = -0.55; nfStars(e, dt, 1.3);
+      if (e.stT > e.dz) { e.st = 'walk'; e.stT = 0; e.cd = 2 + Math.random() * 1.2; }
+    }
+  } else if (e.kind === 'kasa') {
+    if (e.st === 'walk') e.st = 'hop';
+    if (e.st === 'hop') {
+      const per = act ? 0.55 : 0.8; e.hopT += dt;
+      if (e.hopT >= per) { e.hopT -= per; e.hops++; if (e.hops > 1 && Math.random() < 0.5) DUST.emit(e.x, 0.08, e.z, 0, 0.4, 0, 0.4, 0.25, '#cbbca0', 0.4);
+        let tx, tz; if (act) { tx = P.x; tz = P.z; } else { const a = Math.random() * 6.283; tx = e.hx + Math.cos(a) * 2.5; tz = e.hz + Math.sin(a) * 2.5; }
+        if (e.shy) [tx, tz] = shyPoint(e, e.hx, e.hz, 7);
+        const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez) || 1, step = Math.min(act ? 1.25 : 0.7, Math.max(0, ed - (act ? 1.4 : 0)));
+        e.hvx = ex / ed * step / per; e.hvz = ez / ed * step / per; if (ed > 0.2) e.face = Math.atan2(ex, ez);
+        if (act && e.hops >= 3 && e.cd <= 0 && d < 7 && MODE === 'play') { e.hops = 0; nfLeap(e); return; }
+      }
+      const k = e.hopT / per; e.x += e.hvx * dt; e.z += e.hvz * dt; u.body.position.y = Math.sin(Math.PI * k) * 0.42;
+      e.m.rotation.y += angDiff(e.m.rotation.y, e.face || 0) * Math.min(1, dt * 6); u.tongue.rotation.x = 0.5 + Math.sin(e.t * 8) * 0.2; u.canopy.rotation.z = Math.sin(e.t * 5) * 0.05;
+      if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+    } else if (e.st === 'leap') {
+      const k = Math.min(1, e.stT / 0.9); e.x = lerp(e.lx, e.tx, k); e.z = lerp(e.lz, e.tz, k); u.body.position.y = Math.sin(Math.PI * k) * 3.2; u.canopy.rotation.y += dt * 9;
+      if (e.mark) e.mark.material.opacity = 0.35 + 0.45 * k;
+      if (k >= 1) { u.canopy.rotation.y = 0; nfSlam(e); }
+    } else if (e.st === 'stuck') {
+      u.body.position.y = 0; u.canopy.rotation.z = Math.sin(e.stT * 7) * 0.12 * Math.max(0, 1 - e.stT / (e.dz || 1)); nfStars(e, dt, 1.75);
+      if (e.stT > e.dz) { e.st = 'hop'; e.hops = 0; e.hopT = 0; e.cd = 2.4 + Math.random(); u.canopy.rotation.z = 0; }
+    }
+  } else if (e.kind === 'ink') {
+    let tx, tz, sp = e.small ? 3.5 : 2.7;
+    if (act) { const side = Math.sin(e.t * 3 + e.zig) * 2.2, a = Math.atan2(dx, dz); tx = P.x + Math.cos(a) * side; tz = P.z - Math.sin(a) * side; }
+    else { tx = e.hx + Math.cos(e.t * 0.5 + e.zig) * 2.4; tz = e.hz + Math.sin(e.t * 0.6) * 2.4; sp = 1.2; }
+    if (e.shy) { [tx, tz] = shyPoint(e, tx, tz, 6.5); sp = 2.6; }
+    const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez); if (ed > 0.4) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
+    const hk = Math.abs(Math.sin(e.t * (e.small ? 13 : 10))); u.body.position.y = hk * 0.22; u.body.scale.set(1 + (1 - hk) * 0.1, 1 - (1 - hk) * 0.12, 1 + (1 - hk) * 0.1);
+    e.m.rotation.y += angDiff(e.m.rotation.y, act ? Math.atan2(dx, dz) : Math.atan2(ex, ez)) * Math.min(1, dt * 8);
+    if (Math.random() < dt * 2.5) FX.emit(e.x, 0.12, e.z, 0, 0, 0, 0.8, 0.16, '#262a3e', 0.6);
+    if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+  }
+  { const ddx = e.x - P.x, ddz = e.z - P.z, dd = Math.hypot(ddx, ddz), need = e.r + P.r + 0.05; if (dd < need && !(e.kind === 'kasa' && e.st === 'leap') && MODE === 'play') { const k = dd > 0.001 ? need / dd : 0; e.x = dd > 0.001 ? P.x + ddx * k : P.x + need; e.z = dd > 0.001 ? P.z + ddz * k : e.z; } }
+}
 function hurtEnemy(e, dmg, fromX, fromZ, kind) {
   if (e.dead || e.gone) return; if (dmg > 0 && dmg < 50) dailyTick('hits');
   e.prov = 5;
   if (e.kind === 'moth' && newFoeHit(e, kind)) return;
+  if (NFK[e.kind] && nfHit(e, kind, fromX, fromZ)) return;
   if (e.kind === 'samurai' && newFoeHit(e, kind, fromX, fromZ)) return; // a creature you pick a fight with stops keeping its distance for a while
   if (kind !== 'fang' && kind !== 'art' && kind !== 'fin' && FANG.t > 0 && fangStrike(e)) {}
   if (e.kind === 'spar' && kind !== 'fang') { if (FANG.anim && FANG.anim.tg === e) return; HIT('clink', 1, 0.9, 'clink'); const y = e.m.userData.hy || 1.2; sparks(e.x, y, e.z, PHONE ? 8 : 14, '#d8c0ff', 6); if (e.ward) e.ward.userData.flash = 0.3; SPAR.taps++; hint('sparNo', SPAR.taps > 2 ? 'Only a Shadow Fang breaks this ward. Dodge right as the pole swings round, then hit the post straight away.' : 'Master Jijo\'s ward turns every blade. Dodge its swing first, then strike!'); return; }
@@ -1216,15 +1568,15 @@ function hurtEnemy(e, dmg, fromX, fromZ, kind) {
   e.hp -= dmg; try { gfxHit(e.x, (e.m.userData.hy || 1) * 0.8, e.z, '#fff4d6', 0.55); } catch (er) {} chainHit(); e.flash = 0.18; e.alert = 6; if (kind !== 'art') artGain(kind === 'lunge' || kind === 'cleaveFull' || kind === 'crit' ? 9 : 6); const dx = e.x - fromX, dz = e.z - fromZ, d = Math.hypot(dx, dz) || 1;
   e.kx = dx / d * 7; e.kz = dz / d * 7; inkHit(e.x, (e.m.userData.hy || 1), e.z, dx / d, dz / d, kind);
   burst(e.x, (e.m.userData.hy || 1), e.z, 10, '#ffe6a0', 5, 0.35, 0.35, 1); sparks(e.x, (e.m.userData.hy || 1), e.z, PHONE ? 10 : 16, '#fff0c0', 6); if (kind === 'lunge') punch(3, 0.004);
-  const big = kind === 'lunge' || kind === 'cleave' || kind === 'cleaveFull' || kind === 'crit' || kind === 'fin'; HIT(big ? 'heavy' : 'hit', big ? 0.9 : 1, 1, 'hit'); rumble(big ? 'heavy' : 'hit'); shake(0.12, big ? 0.25 : 0.12); hitstop(big ? 0.07 : 0.045);
+  const big = kind === 'lunge' || kind === 'cleave' || kind === 'cleaveFull' || kind === 'crit' || kind === 'fin'; HIT(big ? 'heavy' : 'hit', big ? 0.9 : 1, 1, 'hit'); rumble(big ? 'heavy' : 'hit'); if (big && kind !== 'cleave') impactHit(e.x, (e.m.userData.hy || 1), e.z, kind === 'lunge' ? 0.75 : 1); shake(0.12, big ? 0.25 : 0.12); hitstop(big ? 0.07 : 0.045);
   /* Version 47.8: the foe reacts to the hit (squash, lean back, spring up) */ e.hr = 1; e.hrBig = big ? 1 : 0; e.hrx = dx / d; e.hrz = dz / d;
   if (e.hp <= 0) {
     e.dead = true; ZG.remove(e.m); inkBlot(e.x, e.z, 1.9, 0.8); HIT('poof', 0.9, 1, 'kill'); rumble('kill'); if (e.brk) { ZG.remove(e.brk); e.brk = null; }
     // the last foe of a real exchange goes down in a moment of slow motion
     if (kind !== 'fin' && !BOSS && FLOW.n >= 4 && !ENT.enemies.some(o => o !== e && !o.dead && !o.passive && !o.gone && o.alert > 0 && Math.hypot(o.x - P.x, o.z - P.z) < 16)) { slowmo = Math.max(slowmo, 0.6); punch(3, 0.006, 0.1); excite(0.7, 1.4); }
-    burst(e.x, (e.m.userData.hy || 1), e.z, 26, e.kind === 'lantern' ? '#ff9a4a' : e.kind === 'wisp' ? '#a99aff' : '#c8c8e0', 6, 0.5, 0.6, 1.5);
+    burst(e.x, (e.m.userData.hy || 1), e.z, 26, e.kind === 'lantern' ? '#ff9a4a' : e.kind === 'wisp' ? '#a99aff' : NFCOL[e.kind] || '#c8c8e0', 6, 0.5, 0.6, 1.5); if (NFK[e.kind]) nfDie(e);
     S.flags.cleared = S.flags.cleared || {}; if (S.zone !== 'peak') S.flags.cleared[e.id] = 1;
-    if (Math.random() < 0.6 || e.kind === 'samurai' || e.kind === 'fox') dropCoin(e.x, e.z, e.kind === 'lantern' || e.kind === 'samurai' ? 3 : e.kind === 'fox' ? 2 : 1);
+    if (Math.random() < 0.6 || e.kind === 'samurai' || e.kind === 'fox' || e.kind === 'tanuki' || e.kind === 'kasa') dropCoin(e.x, e.z, e.kind === 'lantern' || e.kind === 'samurai' || e.kind === 'tanuki' ? 3 : e.kind === 'fox' || e.kind === 'kasa' ? 2 : 1);
   } else { balHit(e, BALHIT[kind] || 1);
     if (e.broken > 0) {} else if (e.kind === 'fox') { e.st = 'out'; e.stT = 0; SNDE('foxBlink', e.x, e.z); }
     else if (e.kind === 'samurai') { e.kx *= 0.3; e.kz *= 0.3; } }
@@ -1506,6 +1858,7 @@ function updateEnemies(dt) {
       ud.halo.material.opacity = 0.45 + Math.sin(e.t * 5) * 0.1 + (e.cd < 0.5 && e.alert > 0 ? 0.3 : 0);
       e.x = e.hx; e.z = e.hz;
     }
+    else if (NFK[e.kind]) nfTick(e, dt, dx, dz, d, hidden);
     else if (e.kind === 'samurai') samuraiTick(e, dt, dx, dz, d, hidden);
     else if (e.kind === 'fox') foxTick(e, dt, dx, dz, d, hidden);
     else if (e.kind === 'moth') { mothTick(e, dt, dx, dz, d, hidden); if (e.dead) continue; }
@@ -1514,7 +1867,7 @@ function updateEnemies(dt) {
     /* Version 47.8: the white hit flash fades out instead of snapping off */
     const fk = clamp(e.flash / 0.12, 0, 1); (e.m.userData.mats || []).forEach(mm => { if (!mm.emissive) return; if (!mm.userData.e0) mm.userData.e0 = mm.emissive.clone(); if (e.kind === 'lantern' && mm === e.m.userData.fireM) { if (fk > 0) mm.emissive.lerp(_hrW, fk); } else { mm.emissive.copy(mm.userData.e0); if (fk > 0) mm.emissive.lerp(_hrW, fk); } });
   }
-  ENT.enemies = ENT.enemies.filter(e => !e.dead);
+  ENT.enemies = ENT.enemies.filter(e => !e.dead); nfRingTick(dt);
   // shots
   for (const s of ENT.shots) {
     s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; s.m.position.set(s.x, s.y, s.z);
@@ -1675,6 +2028,8 @@ function threatNow() {
     if (e.kind === 'samurai' && e.st === 'wind' && e.stT > 0.6 && d < 2.8) return e;
     if (e.kind === 'fox' && ((e.st === 'aim' && e.stT > 0.42 && d < 2.6) || (e.st === 'pounce' && !e.hitDone && d < 2.0 && (P.x - e.x) * e.pdx + (P.z - e.z) * e.pdz > 0))) return e;
     if (e.kind === 'crow' && e.dive > 0 && d < 3.4) return e;
+    if (e.kind === 'tanuki' && e.st === 'roll' && d < 3.2 && (P.x - e.x) * e.vx + (P.z - e.z) * e.vz > 0) return e;
+    if (e.kind === 'kasa' && e.st === 'leap' && e.stT > 0.55 && Math.hypot(P.x - e.tx, P.z - e.tz) < 2.2) return e;
   }
   for (const s of ENT.shots) { if (s.ref || s.dead) continue; const dx = P.x - s.x, dz = P.z - s.z, d = Math.hypot(dx, dz); if (d < 2.8 && dx * s.vx + dz * s.vz > 0) return s; }
   return null;
@@ -1742,7 +2097,7 @@ function lockTick(dt) {
    harder balance hits). Bigger foes have balance: blows, blocked blows and parries wear it down, and when it breaks
    the foe reels and Claw close by lands a slow-motion finishing blow. Claw during a dodge is a dash strike. */
 const FLOW = { n: 0, t: 0, on: false };
-const BALMAX = { lantern: 3, fox: 2, samurai: 4 };
+const BALMAX = { lantern: 3, fox: 2, samurai: 4, tanuki: 3, kasa: 2 };
 const BALHIT = { claw: 1, star: 1, lunge: 2, cleave: 2, crit: 2, cleaveFull: 3, fang: 4, art: 4, hotaru: 1 };
 let FIN = null;
 function chainHit() {
@@ -1800,6 +2155,7 @@ function brokenHold(e, dt) {
   if (e.kind === 'samurai') { e.st = 'stagger'; e.stT = 0; }
   else if (e.kind === 'fox' && !e.gone) { e.st = 'rest'; e.stT = 0; }
   else if (e.kind === 'lantern') e.cd = Math.max(e.cd, 0.9);
+  else if (NFK[e.kind]) nfDizzy(e, 0);
   const g = e.brk; if (g) { const u = g.userData, hy = (e.m.userData.hy || 1.1) + 0.7; g.position.set(e.x, 0, e.z); u.rm.opacity = 0.5 + 0.35 * Math.sin(T * 12); u.ring.scale.setScalar(1 + 0.08 * Math.sin(T * 6));
     u.stars.forEach((s, i) => { const a = T * 4 + i * 2.094; s.position.set(Math.cos(a) * 0.42, hy + Math.sin(T * 7 + i) * 0.05, Math.sin(a) * 0.42); s.rotation.y = T * 5; }); }
   if (e.broken <= 0) brokenEnd(e);
@@ -3772,6 +4128,7 @@ function gemHit() {
 function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind === 'oboro') return oboroHint(); if (BOSS.kind === 'sora') return soraHint(); if (BOSS.kind === 'kage') return kageHint(); if (BOSS.kind === 'kaza') return kazaHint(); if (BOSS.kind === 'jijo') return jijoHint(); if (BOSS.kind === 'pdragon') return pdHint(); if (BOSS.kind === 'gbell') return gbHint(); if (BOSS.kind === 'gmoth') return gmHint(); if (BOSS.kind === 'danmari') return dmHint(); if (BOSS.kind === 'kogarashi') return kgHint(); if (BOSS.kind === 'ikari') return ikHint(); if (BOSS.kind === 'kagetora') return ktHint(); if (BOSS.kind === 'aun') return auHint(); if (BOSS.kind === 'nukegara') return nkHint(); if (BOSS.kind === 'warazuka') return wzHint(); if (BOSS.kind === 'wasuremon') return wmHint(); if (BOSS.kind === 'eel') return eelHint(); if (BOSS.kind === 'gkite') return gkiteHint(); if (BOSS.kind === 'kettle') return kettleHint(); if (BOSS.kind === 'heron') return heronHint(); if (BOSS.kind === 'echo') return echoHint(); if (S.flags.cleave && Math.random() < 0.4) return toast(BOSS.kind === 'shogun' ? 'Blades bounce off his armour. Meet his charge with a full Moon Cleave to stagger him.' : 'His hide turns every blade. A full Moon Cleave as he lands will knock him down.'); if (BOSS.kind === 'shogun') return toast('His armour turns every blade. When the crystal in his helmet glows, hit it with a shuriken!'); toast(S.flags.shuriken ? 'His hide turns every blade. Throw a shuriken at the heart gem while it glows!' : 'His hide turns every blade...'); } }
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return; if (dmg > 0) dailyTick('hits');
+  if (dmg > 0 && CIN_BIG[kind] && B.state !== 'intro') { try { const g = bossGemPos(); impactHit(g.x, g.y, g.z, 1); } catch (e) {} }
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
   if (B.kind === 'kaza') return hitBoss6(dmg, kind);
   if (B.kind === 'jijo') return hitBoss7(dmg, kind);
@@ -3814,7 +4171,7 @@ function bossDie() {
     // Version 42: a breath of silence after the final blow, then the drums and choir land with the boss's last cry
     let fb = false; try { fb = bgmFinalBlow(0.5); } catch (e) {}
     if (fb) { SND('finalCrack'); setTimeout(() => SND(roar), 500); } else { try { bgmBossEnd(); } catch (e) {} SND(roar); }
-    impactFrame(0.1); } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
+    impactFrame(0.1); try { inkBlowStart(); } catch (e) {} } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
   { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon' && B.kind !== 'gbell' && B.kind !== 'gmoth' && B.kind !== 'danmari' && B.kind !== 'kogarashi' && B.kind !== 'ikari' && B.kind !== 'kagetora' && B.kind !== 'aun' && B.kind !== 'nukegara' && B.kind !== 'warazuka' && B.kind !== 'wasuremon') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
@@ -9158,7 +9515,7 @@ function frame(now) {
     const gu = grade.uniforms, sp = MODE === 'play' && !P.boat ? (P.lunge > 0 ? 1 : P.adash > 0 ? 0.85 : P.dodge > 0 ? 0.45 : 0) : 0;
     gu.speed.value += (sp - gu.speed.value) * Math.min(1, rd * (sp > gu.speed.value ? 20 : 5)); if (gu.speed.value < 0.002) gu.speed.value = 0;
     if (PUNCH.impH > 0) PUNCH.impH -= rd; else PUNCH.imp = Math.max(0, PUNCH.imp - rd * 4.5); gu.impact.value = PUNCH.imp;
-    gu.heat.value = Z && Z.lava && (MODE === 'play' || MODE === 'cine') ? (PHONE ? 0.7 : 1) : 0; }
+    gu.heat.value = Z && Z.lava && (MODE === 'play' || MODE === 'cine') ? (PHONE ? 0.7 : 1) : 0; cinTick(Math.min(0.05, dt || 0.016), rd); }
   LK.U.time.value = (LK.U.time.value + dt) % 10000; grade.uniforms.time.value = LK.U.time.value;
   try { auraTick(Math.min(0.05, dt || 0.016)); vistaTick(); shaftsTick(Math.min(0.05, dt || 0.016)); cloudShadowTick(Math.min(0.05, dt || 0.016)); waterTick(Math.min(0.05, dt || 0.016)); } catch (e) {}
   if (BRUSH.warm > 0 && --BRUSH.warm === 0) for (const me of BRUSH.pool) if (!(me.material.uniforms.uOp.value > 0)) me.visible = false;
@@ -10136,7 +10493,7 @@ function tele7Tick(dt) {
 }
 /* ---------- the Moon Shrine: Master Jijo's last lesson ---------- */
 function jijoModel() {
-  const m = jijoReal(), u = m.userData; u.gem = u.head;
+  const m = jijoReal(), u = m.userData; u.gem = u.head; u.talkKind = 'jijo';
   const ward = MD.makeWard(1.7); ward.position.y = 1.5; ward.visible = false; m.add(ward); u.ward = ward;
   ward.traverse(o => { if (o.material && o.material.color) o.material.color.set('#ffd890'); });
   return m;
@@ -20902,6 +21259,17 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   // test copy only: try Thunder Bark straight away, in Mistwood by the foes and the grey boulder
   if ($('tTB')) $('tTB').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, -Math.PI / 2]; Object.assign(sv.flags, { tbark: 1, tip_tbark: 1 }); delete sv.flags.rock_mwrock; delete sv.flags.chest_mwcache; sv.hp = 10; sv.ramen = 2;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__tbTest = true; startSoon(true, $('tTB')); setTimeout(() => { try { toast('Thunder Bark test: hold Bark (B key, or the dog button), wait for the gold sparkles, then let go. Try it on the grey boulder and the foes.'); } catch (e) {} }, 5000); };
+  // Version 48.8: meet each new foe in the Mistwood clearing (Thunder Bark learned, the clearing's wisps gone)
+  [['tNF1', 'tanuki'], ['tNF2', 'kasa'], ['tNF3', 'ink']].forEach(([bid, kind]) => { if (!$(bid)) return; $(bid).onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, -Math.PI / 2];
+    Object.assign(sv.flags, { tbark: 1, tip_tbark: 1, rock_mwrock: 1 }); sv.flags.cleared = Object.assign({}, sv.flags.cleared); for (const [x, z] of [[10, -2], [-8, 4], [-14, -8], [14, -14], [-4, 16], [18, 12], [-16, 22]]) sv.flags.cleared['mistwood' + x + z] = 1;
+    delete sv.flags['tip_nf_' + kind]; sv.hp = 10; sv.ramen = 3; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__nfTest = kind; startSoon(true, $(bid)); }; });
+  // Version 48.8: see each cinematic upgrade straight away
+  const cxGo = (bid, sv, flag, msg) => { if (!titleLive() || START.pending) return; sv.hp = 10; sv.ramen = 3; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__cxTest = flag; startSoon(true, $(bid)); if (msg) setTimeout(() => { try { toast(msg); } catch (e) {} }, 6000); };
+  if ($('tCX1')) $('tCX1').onclick = () => cxGo('tCX1', bossSave(1), 'ink', 'Ink-brush test: Emberfang is down to one last hit. Strike to see the final blow.');
+  if ($('tCX2')) $('tCX2').onclick = () => { const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, Math.PI]; cxGo('tCX2', sv, 'wind', 'Guiding wind test: stand still for a moment, and the wind shows the way to your next goal.'); };
+  if ($('tCX3')) $('tCX3').onclick = () => { const sv = bossSave(9); sv.zone = 'sasanami'; sv.at = null; cxGo('tCX3', sv, 'storm', 'Storm test: rain, lightning and rings on the river. Walk to the water to see it mirror the world.'); };
+  if ($('tCX4')) $('tCX4').onclick = () => { const sv = bossSave(1); sv.zone = 'village'; sv.at = null; cxGo('tCX4', sv, 'talk', 'Talking faces test: talk to anyone in the village and watch their face.'); };
+  window.__cin = { CIN, TALK, MD, lightning, guideWind, inkBlowStart, impactHit, talkFind, talkFace, get WX() { return WX; } };
   window.__bossSave = bossSave; window.__moon = { moonOpen, moonB, chalStart, get CHAL() { return CHAL; }, shrineOpen, scrollShop, hidCount, dailyNow, dailyTick, dailyOpen, wardrobeOpen, sashApply, SASHES, startDodge, eatRamen, openChest: c => openChest(c) };
   const bw = $('tBoss'); if (bw) { BR.forEach(b => { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = b[0]; e.onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(bossSave(b[0]))); } catch (er) {} window.__bossJump = true; startSoon(true, e); }; bw.appendChild(e); }); }
   if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };

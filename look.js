@@ -510,9 +510,9 @@ export function shaft(color, w, h, opacity) {
 
 /* ---------- colour grade, vignette and grain (after tone mapping) ---------- */
 export const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 }, inkK: { value: 0 }, burstK: { value: 0 }, burstS: { value: 0 }, burstC: { value: new THREE.Vector2(0.5, 0.5) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat; uniform vec3 warm, cool; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat, inkK, burstK, burstS; uniform vec2 burstC; uniform vec3 warm, cool; varying vec2 vUv;
 
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // Version 42.3: sine-free
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -546,7 +546,24 @@ void main(){
     float edge = smoothstep(0.32, 0.78, rr);
     c = mix(c, vec3(1.0, 0.98, 0.94), ln * edge * speed * 0.55);
   }
+  // Version 48.8: impact burst, ink speed lines bursting out of the point where a big blow lands
+  if (burstK > 0.001) {
+    vec2 q = vec2((vUv.x - burstC.x) * aspect, vUv.y - burstC.y); float ang = atan(q.y, q.x), rr = length(q);
+    float ln = smoothstep(0.5, 0.9, vnoise(vec2(ang * 38.0 + burstS, burstS * 3.1)) * vnoise(vec2(ang * 12.0 + 7.0 + burstS, 1.3)) * 1.75);
+    float band = smoothstep(0.06, 0.24, rr) * (1.0 - smoothstep(0.75 + burstK * 0.4, 1.35, rr));
+    c = mix(c, vec3(1.0, 0.985, 0.95), ln * band * burstK * 0.8);
+    c = mix(c, c * 0.72, (1.0 - ln) * band * burstK * 0.18);
+  }
   c = mix(c, vec3(1.0, 0.97, 0.9), clamp(flash, 0.0, 1.0));
+  // Version 48.8: the ink-brush final blow, the world drains to ink and handmade paper, the red seal its only colour
+  if (inkK > 0.001) {
+    float il = dot(c, vec3(0.299, 0.587, 0.114)); vec2 q = vec2(vUv.x * aspect, vUv.y);
+    float fib = vnoise(q * vec2(260.0, 34.0)) * 0.5 + vnoise(q * vec2(40.0, 300.0)) * 0.3 + vnoise(q * 9.0) * 0.2;
+    float wash = smoothstep(0.08, 0.62, il + (vnoise(q * 5.0 + 3.0) - 0.5) * 0.14);
+    vec3 ic = mix(vec3(0.07, 0.055, 0.065), vec3(1.0, 0.955, 0.86) + (fib - 0.5) * 0.07, wash);
+    ic *= 1.0 - 0.22 * smoothstep(0.1, 0.55, r2 * 1.6);
+    c = mix(c, ic, clamp(inkK, 0.0, 1.0));
+  }
   // Version 42: the impact frame, one held ink-on-paper beat as a finishing blow lands (fades, never flickers)
   if (impact > 0.001) {
     float il = dot(c, vec3(0.299, 0.587, 0.114));

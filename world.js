@@ -296,7 +296,7 @@ function village(F) {
   grassField(B, R, -29, -29, 29, -14.5, 200, ['#5f9a55', '#6fae5f'], (x, z) => Math.abs(x - 4) < 2.5 || Math.abs(z + 18) < 2);
   // little flowers
   for (let i = 0; i < 120; i++) { const x = -28 + R() * 56, z = -9 + R() * 38; if (Math.abs(x) < 3 || Math.hypot(x, z - 3) < 7.6) continue; B.sph(['#ffffff', '#ffd1e0', '#ffe27a'][i % 3], x, 0.12, z, 0.08, null, 5); }
-  Z.water = { x: 0, z: -12, w: 62, d: 3.5, y: -0.9, color: '#3d86a8' };
+  Z.water = { x: 0, z: -12, w: 62, d: 3.5, y: -0.9, color: '#3d86a8', mirror: true, lake: true };
   if (ch2) {
     // Chapter 2: the south road to Mount Kumogami opens, and the mountain looms over the village under its storm
     Z.gates.push({ flag: 'ch2road', x: 0, z: 29.7, hw: 2.1, hd: 0.4, h: 2.4, style: 'barrier' });
@@ -836,7 +836,7 @@ function mirror(F) {
     sky: { top: '#05040f', mid: '#17123a', bot: '#2a2060', fog: '#120e2c', near: 30, far: 140 },
     light: { sky: '#b8a8ff', ground: '#1a1430', hemi: 1.05, sun: '#c8b8ff', sunI: 0.7, dir: [0.3, 0.85, 0.4] },
     floors: [rect(-7, -32, 7, -18), rect(-8, -12, 8, 0), rect(-7, 7, 7, 19), { t: 'c', x: 0, z: 24.5, r: 1.7 }, rect(8, 20, 18, 34.5)],
-    solids: [], exits: [], npcs: [], enemies: [['wisp', 5, -3], ['moth', -5, -4], ['lantern', 3, 13, { shield: true }], ['wisp', -4, 10], ['moth', 12, 24]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    solids: [], exits: [], npcs: [], enemies: [['wisp', 5, -3], ['moth', -5, -4], ['lantern', 3, 13, { shield: true }], ['kasa', -4, 10], ['moth', 12, 24]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
     spawn: [0, -29, 0], stars: true, noLeap: true
   };
   const S = Z.solids, B = new Builder(), R = rng(404), lights = [];
@@ -937,7 +937,7 @@ function fields(F) {
     sky: { top: '#141844', mid: '#8a4a7a', bot: '#ffa878', fog: '#9a6a84', near: 34, far: 120 },
     light: { sky: '#ffd6c4', ground: '#3a3050', hemi: 1.1, sun: '#ffb890', sunI: 1.1, dir: [0.2, 0.32, 0.92] },
     floors: [rect(-26, -30, 26, 26), rect(-2.3, 26, 2.3, 31.5)],
-    solids: [], exits: [], npcs: [], enemies: [['fox', 7, -11], ['fox', -15, -3], ['moth', 9, 15], ['samurai', -13, 12], ['fox', -9, 19], ['fox', -17, 17]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    solids: [], exits: [], npcs: [], enemies: [['fox', 7, -11], ['fox', -15, -3], ['moth', 9, 15], ['samurai', -13, 12], ['fox', -9, 19], ['tanuki', -17, 17]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
     spawn: [0, -20.5, 0], stars: true, starfall: true
   };
   const S = Z.solids, B = new Builder(), R = rng(4242), lights = [];
@@ -1117,7 +1117,7 @@ function inkvale(F) {
     sky: { top: '#efe4cc', mid: '#f3ead8', bot: '#e9dcc2', fog: '#efe6d2', near: 26, far: 120 },
     light: { sky: '#fff6e6', ground: '#cfc4ae', hemi: 1.35, sun: '#fff2dc', sunI: 1.25, dir: [-0.35, 0.8, 0.45] },
     floors: [rect(-6, -34, 6, -22), rect(-5, -15.5, 5, -6), rect(8.5, -2, 16, 8), rect(-4, 13, 14, 24), rect(-2.4, 27, 2.4, 34.5)],
-    solids: [], exits: [], npcs: [], enemies: [['crow', -2, -10], ['wisp', 3, -9], ['fox', 12, 3], ['samurai', 6, 19], ['crow', 2, 17], ['fox', -1, 21]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
+    solids: [], exits: [], npcs: [], enemies: [['crow', -2, -10], ['ink', 3, -9], ['fox', 12, 3], ['samurai', 6, 19], ['crow', 2, 17], ['ink', -1, 21]], chests: [], signs: [], gates: [], rocks: [], shadows: [], drums: [], bridges: [],
     spawn: [0, -31, 0], noLeap: true
   };
   const S = Z.solids, B = new Builder(), R = rng(5151), lights = [];
@@ -1596,11 +1596,11 @@ function sasanami(F) {
       B.cyl('#5a4a3a', x + ox + rr * 0.4, y + 1.4, z + oz, 0.08, 2.8, 5); B.box('#b4b2b8', x + ox + rr * 0.4 + 0.5, y + 2.0, z + oz + 0.3, 1.2, 1.6, 0.04, 0.4); }
   }
   Z.npcs.push({ id: 'nagi', kind: 'nagi', name: 'Nagi', x: 8.2, z: 1.6, yaw: -Math.PI / 2 });
-  Z.enemies.push(['wisp', -12.5, -7.5], ['wisp', -17.5, -2.5], ['wisp', -15, -8.8]);
+  Z.enemies.push(['wisp', -12.5, -7.5], ['kasa', -17.5, -2.5], ['wisp', -15, -8.8]);
   // far away: the mountains Popo crossed, and the evening haze over the river
   for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, d = 80 + R() * 40; farPeak(B, Math.cos(a) * d, -14, Math.sin(a) * d, 18 + R() * 12, 40 + R() * 26, 800 + k, '#5a5a78', '#e6e2ee', '#c89a8a', 0.5); }
   B.geo(mountainRing(120, 240, 30, 81, 7), '#6a6488');
-  Z.water = { x: 0, z: 0, w: 12.6, d: 62, y: -0.42, color: '#4a7a8a' };
+  Z.water = { x: 0, z: 0, w: 12.6, d: 62, y: -0.42, color: '#4a7a8a', mirror: true, lake: true };
   Z.static = B; Z.glows = lights;
   return Z;
 }
@@ -1645,7 +1645,7 @@ function heronlake(F) {
   for (const [x, z] of [[-10, -42], [6, -44], [18, -40]]) house(B, x, z, 6, 5, 0, { roof: '#3a3e52', h: 2.8 });
   for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, d = 90 + R() * 40; farPeak(B, Math.cos(a) * d, -14, Math.sin(a) * d, 18 + R() * 12, 44 + R() * 26, 900 + k, '#4a4a6a', '#e6e2ee', '#a08098', 0.5); }
   B.geo(mountainRing(130, 250, 34, 91, 7), '#5a5478');
-  Z.water = { x: 0, z: 0, w: 90, d: 90, y: -0.42, color: '#3e6a80' };
+  Z.water = { x: 0, z: 0, w: 90, d: 90, y: -0.42, color: '#3e6a80', mirror: true, lake: true };
   Z.static = B; Z.glows = lights;
   return Z;
 }
@@ -1730,7 +1730,7 @@ function teahouse(F) {
   Z.exits.push({ x0: -1.4, z0: 17.8, x1: 1.4, z1: 18.6, to: 'cloudroof', at: [0, -17.6, 0], flag: 'c9hush' });
   for (const x of [-2.6, 2.6]) { stoneLantern(B, x, 12.6, lights, 0.8); S.push(circ(x, 12.6, 0.32, 2)); }
   Z.npcs.push({ id: 'kiri', kind: 'kiri', name: 'Kiri', x: 2.6, z: -9.6, yaw: -Math.PI / 2 });
-  Z.enemies.push(['crow', 18.2, -8.4], ['crow', 21.6, -1.2], ['wisp', -21.6, -5.2], ['wisp', -16.8, -1.4], ['wisp', -19.6, -6.6]);
+  Z.enemies.push(['crow', 18.2, -8.4], ['crow', 21.6, -1.2], ['wisp', -21.6, -5.2], ['kasa', -16.8, -1.4], ['ink', -19.6, -6.6]);
   Z.signs.push({ x: 2.6, z: -27.8, yaw: Math.PI, text: 'Kumo no Chaya. Tea for travellers, high above the Lantern Road. Please mind the edge.' },
     { x: 6.8, z: -10.4, yaw: -Math.PI / 2, text: 'East: the kettle kitchen. West: the chime tower. (The kettles do the carrying. Just step on.)' });
   // the sky: a sea of clouds far below, more clouds drifting past, and far mountain tops poking through
@@ -1888,7 +1888,7 @@ function kitecliffs(F) {
     Z.exits.push({ x0: -7.0, z0: 40.6, x1: -5.8, z1: 41.0, to: 'shiose', at: [-12.2, -18.6, 0.6], flag: 'ch11' }); }
   for (const x of [-4.6, 0.6]) { stoneLantern(B, x, 47.2, lights, 0.8); S.push(circ(x, 47.2, 0.32, 2)); }
   Z.npcs.push({ id: 'tobi', kind: 'tobi', name: 'Tobi', x: 1.6, z: -18.0, yaw: -Math.PI / 2 }, { id: 'kaze', kind: 'clanA', name: 'Kaze', x: 4.4, z: -21.4, yaw: -2.2 }, { id: 'momiji', kind: 'clanB', name: 'Momiji', x: -3.2, z: -21.0, yaw: 1.6 });
-  Z.enemies.push(['crow', 16.2, -19.4], ['crow', 19.6, -13.6], ['wisp', -18.6, -15.4], ['wisp', -15.2, -12.6], ['wisp', -17.4, -10.8]);
+  Z.enemies.push(['crow', 16.2, -19.4], ['crow', 19.6, -13.6], ['wisp', -18.6, -15.4], ['tanuki', -15.2, -12.6], ['wisp', -17.4, -10.8]);
   Z.signs.push({ x: 2.4, z: -28.4, yaw: Math.PI, text: 'Hayate Cliffs, home of the Kite Clan. Mind the gorge. (If you fall, a kite string is never far away.)' },
     { x: 1.8, z: -12.8, yaw: Math.PI, text: 'The Gale Race. From the race deck to the Summit Deck: fly through the gold rings and ride the warm winds. First to land wins.' });
   // the gorge: a river far below, mist drifting past, and far mountains all round
@@ -2025,13 +2025,13 @@ function shiose(F) {
   for (const [x, z, r] of [[-60, 110, 14], [40, 130, 20], [90, 90, 10], [-110, 70, 18]]) { B.sph('#5a6488', x, -4, z, r, r * 0.5, 12); B.sph('#6a7a5a', x, 2, z, r * 0.7, r * 0.3, 10); }
   Z.npcs.push({ id: 'isa', kind: 'isa', name: 'Isa', x: 5.6, z: -11.4, yaw: 0.5 }, { id: 'ama', kind: 'ama', name: 'Ama', x: -4.8, z: -18.6, yaw: 0.9 });
   S.push(circ(5.6, -11.4, 1.0, 1.4));
-  Z.enemies.push(['crow', -11.4, -15.4], ['crow', 12.4, -17.6]);
+  Z.enemies.push(['crow', -11.4, -15.4], ['tanuki', 12.4, -17.6]);
   Z.signs.push({ x: -2.2, z: -11.4, yaw: Math.PI, text: 'Shiose Cove. Mind the tide. (The tide stones say it should have gone out hours ago.)' });
   Z.c11dive = { x: 0, z: 18.2 };
   if (F && F.ch12) { B.cyl('#4a3426', -4.7, 0.9, -10.6, 0.05, 1.8, 6); B.box('#2a2226', -4.7, 1.78, -10.45, 0.04, 0.04, 0.34); B.sph('#ffb860', -4.7, 1.55, -10.3, 0.16, 0.22, 10, { emissive: '#ff8a2a' }); lights.push([-4.7, 1.55, -10.3, '#ffae5a', 2.4, 1]); S.push(circ(-4.7, -10.6, 0.12, 2));
     Z.exits.push({ x0: -6.4, z0: -10.4, x1: -5.0, z1: -9.9, to: 'kamibi', at: [0, -27.6, 0], flag: 'ch12' }); }
   Z.exits.push({ x0: -0.9, z0: 17.6, x1: 0.9, z1: 18.8, to: 'seabed', at: [0, -21.4, 0], flag: 'c11bub' });
-  Z.water = { x: 0, z: 40, w: 220, d: 110, y: risen ? -0.9 : -0.42, color: '#2a7896' };
+  Z.water = { x: 0, z: 40, w: 220, d: 110, y: risen ? -0.9 : -0.42, color: '#2a7896', mirror: true, lake: true };
   Z.static = B; Z.glows = lights;
   return Z;
 }
@@ -2091,7 +2091,7 @@ function seabed(F) {
   // only a few kelp sway (the ones near the path); the rest are drawn once as still fronds
   Z.c11kelp = Z.c11kelp.filter((k, i) => { if (i < 7 || i >= Z.c11kelp.length - 5) return true; const [x, z, h] = k; for (let y = 0; y < h; y += 0.6) B.add(G.box(), i % 2 ? '#3a7a4a' : '#4a8a3a', x + Math.sin(y * 1.3 + i) * 0.12, y + 0.3, z, 0.22, 0.6, 0.06, 0, i, Math.sin(y + i) * 0.2); return false; });
   Z.c11fish = [[-6, -2, 4.4, 2.2], [7, -8, 3.8, 2.6], [-2, 9, 5.6, 2.0], [10, 6, 4.8, 1.8]];
-  Z.enemies.push(['wisp', 11.2, -1.6], ['wisp', 7.2, 5.2], ['wisp', 12.2, 5.0], ['wisp', -10.4, 10.8], ['wisp', -4.6, 11.6]);
+  Z.enemies.push(['wisp', 11.2, -1.6], ['tanuki', 7.2, 5.2], ['wisp', 12.2, 5.0], ['wisp', -10.4, 10.8], ['kasa', -4.6, 11.6]);
   Z.signs.push({ x: 2.2, z: -15.4, yaw: Math.PI, text: 'Shiose Shrine. Each evening, the tide is sung home from here. The inner hall opens only while both seal stones are pressed at once.' });
   Z.static = B; Z.glows = lights;
   return Z;
