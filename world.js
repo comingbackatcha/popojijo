@@ -3207,7 +3207,7 @@ function ishigane(F) {
   // the bell frame: two great stone posts and a heavy beam, with a roof of old tiles
   { const [bx, bz] = C19S.bell; for (const s of [-1, 1]) { B.box('#4e4a56', bx + s * 2.6, 3.4, bz, 0.7, 6.8, 0.7); B.box('#3e3a44', bx + s * 2.6, 0.2, bz, 1.2, 0.4, 1.2); S.push(box(bx + s * 2.6, bz, 0.45, 0.45, 7)); }
     B.box('#3e3a44', bx, 6.9, bz, 6.4, 0.6, 0.9); B.cone('#2a2a34', bx, 8.0, bz, 4.6, 1.6, 4, Math.PI / 4); B.box('#a89060', bx, 8.85, bz, 2.4, 0.2, 0.3);
-    CAMOCC.push({ x: bx, z: bz, hw: 3.4, hd: 1.2, y0: 5.2, h: 5 }); S.push(circ(bx, bz, 1.6, 6)); }
+    CAMOCC.push({ x: bx, z: bz, hw: 3.4, hd: 1.2, y0: 5.2, h: 9.2 }); CAMOCC.push({ x: bx, z: bz, hw: 1.7, hd: 1.7, y0: 0.6, h: 7.2 }); S.push(circ(bx, bz, 1.6, 6)); } // Version 48.5: the bell body itself keeps the camera out from behind it
   // the striker: a log hung on ropes beside the bell, swung by whoever stands at the mark
   { const [sx, sz] = C19S.strike; B.cyl('#8a7a60', sx, 0.01, sz, 0.7, 0.02, 24, { emissive: '#3a2a10' }); }
   // the lion-dogs' plinths (the lion-dogs themselves are built by the game, so they can wake)

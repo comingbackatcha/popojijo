@@ -318,6 +318,10 @@ Object.assign(SFX, {
   heavyThud: (t, D, p) => { const v = _pv(p); tone(t, D, 'sine', 120, 44, 0.32, 0.36 * v, 0.12); tone(t, D, 'triangle', 220, 90, 0.12, 0.16 * v, 0.1); sweepNoise(t, D, 3600, 700, 0.07, 0.22 * v, 'bandpass', 0.9, 0.15); sweepNoise(t + 0.01, D, 600, 120, 0.3, 0.18 * v, 'lowpass', 0.8, 0.3); },
   bossStep: (t, D, p) => { const v = _pv(p); tone(t, D, 'sine', 70, 34, 0.5, 0.42 * v, 0.2); tone(t, D, 'triangle', 140, 60, 0.18, 0.14 * v, 0.15); sweepNoise(t, D, 500, 80, 0.45, 0.2 * v, 'lowpass', 0.9, 0.35); for (let i = 0; i < 4; i++) sweepNoise(t + 0.05 + i * 0.05, D, 2600, 1400, 0.04, 0.025 * v, 'bandpass', 2, 0.1); },
   // a vista: a slow breath of air and strings rising, with a few far bells as the name is brushed on
+  // Version 48.6: a hidden treasure found: a soft koto run up the In scale (E F A B E), a warm low pad and one high bell; no flute, no brass, no bends
+  secret: (t, D, p) => { const v = _pv(p); pad(t, [hz('E3'), hz('B3'), hz('E4')], 2.2, 0.03 * v, D); [329.63, 349.23, 440.0, 493.88, 659.26].forEach((f, i) => koto(t + i * 0.11, f, 0.1 * v, D, 1.6)); koto(t + 0.62, 523.25, 0.07 * v, D, 1.8); koto(t + 0.62, 659.26, 0.08 * v, D, 2.2); bell(t + 0.75, 1318.5, 0.035 * v, D, 2.6); },
+  // a skill scroll learned: two soft koto notes and a bell in D yo
+  scrollLearn: (t, D, p) => { const v = _pv(p); [293.66, 440.0, 587.33].forEach((f, i) => koto(t + i * 0.13, f, 0.09 * v, D, 1.4)); bell(t + 0.4, 880.0, 0.04 * v, D, 2.2); },
   vista: (t, D) => { pad(t, [hz('E3'), hz('B3'), hz('F#4'), hz('G#4')], 3.6, 0.035, D); sweepNoise(t, D, 300, 1800, 2.4, 0.04, 'bandpass', 0.6, 0.9); ['E5', 'B5', 'E6', 'F#6', 'B6'].forEach((n, i) => bell(t + 0.5 + i * 0.32, hz(n), 0.035 - i * 0.004, D, 3.2)); },
   // lava: a thick bubble rising and bursting, with a hiss of steam
   lavaBloop: (t, D, p) => { const v = _pv(p); tone(t, D, 'sine', 55, 110, 0.22, 0.22 * v, 0.2); tone(t + 0.18, D, 'sine', 90, 40, 0.3, 0.2 * v, 0.2); sweepNoise(t + 0.2, D, 1400, 300, 0.4, 0.12 * v, 'bandpass', 0.8, 0.3); sweepNoise(t + 0.25, D, 6000, 3000, 0.9, 0.035 * v, 'highpass', 0.5, 0.2); },
@@ -478,5 +482,8 @@ const BK_SYN = SFX.bark;
 Object.assign(SFX, {
   // each press sounds a little different (a touch higher or lower, louder or softer), so repeats never sound copied
   bark: (t, D, p) => { const r = _pr(p) * (0.97 + Math.random() * 0.06), v = _pv(p) * (0.88 + Math.random() * 0.12); if (bkPlay(t, D, 0, v, r)) return; BK_SYN(t, D, p); },
+  // Version 48.7 Thunder Bark: the charge is two soft koto notes in D yo (one per level, no bends); the release layers a deep taiko, a low rolling rumble and a bright bell under the real bark
+  tbCharge: (t, D, p) => { const lv = (p && p.lv) || 1; koto(t, lv > 1 ? 440.0 : 293.66, 0.08, D, 1.0); if (lv > 1) bell(t + 0.05, 880.0, 0.03, D, 1.4); },
+  thunderBark: (t, D, p) => { const lv = (p && p.lv) || 1; taiko(t + 0.04, 0.6 + lv * 0.15, D, true); sweepNoise(t + 0.02, D, 180, 60, 0.9, 0.1 + lv * 0.04, 'lowpass', 0.8, 0.3); sweepNoise(t + 0.05, D, 1200, 3600, 0.5, 0.05, 'bandpass', 0.7, 0.4); bell(t + 0.12, 587.33, 0.04, D, 1.8); if (lv > 1) bell(t + 0.2, 880.0, 0.035, D, 2.2); },
   barkBig: (t, D, p) => { const v = _pv(p); if (bkPlay(t, D, 1, v, _pr(p))) return; BK_SYN(t, D, p); BK_SYN(t + 0.62, D, { rate: 1.04 }); BK_SYN(t + 1.36, D, p); }
 });

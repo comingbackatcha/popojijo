@@ -27,7 +27,7 @@ const BGM = {
 };
 function bgmLoad(names) {
   (names || Object.keys(BGM.T).filter(k => !/^(shogun|oboro|sora|kage|kaza|jijo|heron)/.test(k))).forEach(k => {
-    const T = BGM.T[k]; if (T.state) return; T.state = 'fetching';
+    const T = BGM.T[k]; if (!T || T.state) return; T.state = 'fetching'; // Version 48.4: an unknown name no longer stops the rest loading
     fetch(BGM.base + T.url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { T.bytes = b; T.state = 'fetched'; bgmDecode(); }).catch(() => { T.state = 'failed'; });
   });
 }
@@ -95,7 +95,7 @@ function bgmBoss(phase) {
   if (!AU.ctx) { BGM.want = { do: () => bgmBoss(phase), need: [] }; return; }
   const c = AU.ctx, t = c.currentTime, K = BGM.cfg, L = BGM.LOOP[K], key = K + phase;
   const stf = (BGM.ST[K + 'In'] && BGM.ST[K + 'In'][3]) || 'stings';
-  if (!bgmReady(key) || !bgmReady('stings') || !bgmReady(stf)) { BGM.want = { do: () => bgmBoss(phase), need: [key, 'stings', stf] }; return; }
+  if (!bgmReady(key) || !bgmReady('stings') || !bgmReady(stf)) { BGM.want = { do: () => bgmBoss(phase), need: [key, 'stings', stf] }; try { bgmLoad([key, 'stings', stf].filter(k => BGM.T[k] && !BGM.T[k].state)); bgmDecode(); } catch (e) {} return; } // Version 48.4: a boss track that was never asked for is fetched here, so the boss music always starts
   BGM.want = null;
   if (BGM.mode !== 'boss') {
     if (BGM.mode === 'fight') bgmStop(BGM.cur, t, 0.3);
