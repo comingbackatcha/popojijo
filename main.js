@@ -3555,7 +3555,7 @@ function photoEnter() {
 }
 function photoExit() {
   if (!PH.on) return; PH.on = false; MODE = 'play'; PH.ptr.clear();
-  document.body.classList.remove('photo', 'photoClean'); $('phPrev').classList.remove('show'); $('phNote').classList.remove('show');
+  document.body.classList.remove('photo', 'photoClean'); $('phPrev').classList.remove('show'); document.body.classList.remove('phPrevOn'); $('phNote').classList.remove('show');
   if (PH.dpr && PH.dpr !== DPR) { DPR = PH.dpr; renderer.setPixelRatio(DPR); resize(); }
   camYaw = PH.yaw; camPitch = clamp(PH.pitch, 0.12, 1.05); snapCam = true; IDLE.still = 0;
 }
@@ -3577,19 +3577,33 @@ function photoShot() {
   PH.snapReq = blob => {
     if (!blob) { PH.busy = false; photoToast("That picture didn't work. Try again."); return; }
     PH.n++; const name = 'popo-jijo-' + S.zone + '-' + PH.n + '.jpg';
+    // Version 49.0 (Sean: "Why doesn't the photo mode save to my phone"): on a phone the picture opens in a card with a
+    // Save to Photos button (the phone's share sheet, where Save Image puts it in Photos), and press-and-hold still works
+    if (PHONE || INPUT.mode === 'touch') { PH.busy = false; photoPreview(blob, name); return; }
     photoDl().then(dl => {
-      if (!dl) return photoPreview(blob);
+      if (!dl) return photoPreview(blob, name);
       return dl.save({ filename: name, data: blob }).then(r => { photoToast(r && r.status === 'delivered' ? 'Picture sent.' : 'Picture saved.'); },
-        e => { const c = e && e.code; if (c === 'declined') photoToast('Picture not saved.'); else if (c === 'rate_limited') photoToast('One moment, then try again.'); else photoPreview(blob); });
+        e => { const c = e && e.code; if (c === 'declined') photoToast('Picture not saved.'); else if (c === 'rate_limited') photoToast('One moment, then try again.'); else photoPreview(blob, name); });
     }).finally(() => { PH.busy = false; });
   };
 }
 function photoFlash() { const f = $('phFlash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); SND('shutter'); }
-function photoPreview(blob) {
+function photoPreview(blob, name) {
   const img = $('phImg'); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
   const url = URL.createObjectURL(blob); img.src = url; img.dataset.url = url;
-  $('phPrevT').textContent = PHONE ? 'Press and hold the picture to save it.' : 'Right-click the picture and choose Save image.';
-  $('phPrev').classList.add('show');
+  const touch = PHONE || INPUT.mode === 'touch'; let file = null, can = false;
+  try { file = new File([blob], name || 'popo-jijo.jpg', { type: 'image/jpeg' }); can = touch && !!navigator.share && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+  PH.file = can ? file : null; $('phShare').style.display = can ? '' : 'none';
+  $('phPrevT').textContent = !touch ? 'Right-click the picture and choose Save image.' : can ? 'Tap Save to Photos, then choose Save Image. Or press and hold the picture.' : 'Press and hold the picture, then choose Save to Photos.';
+  $('phPrev').classList.add('show'); document.body.classList.add('phPrevOn');
+}
+function photoShare() {
+  const f = PH.file; if (!f) return;
+  // called straight from the tap, so the phone allows the share sheet
+  navigator.share({ files: [f], title: 'Popo-Jijo' }).then(() => { $('phPrev').classList.remove('show'); document.body.classList.remove('phPrevOn'); photoToast('Done!'); }, e => {
+    if (e && e.name === 'AbortError') return; // they closed the sheet
+    PH.file = null; $('phShare').style.display = 'none'; $('phPrevT').textContent = 'Press and hold the picture, then choose Save to Photos.';
+  });
 }
 function photoCamera(dt) {
   if (camera.up.y < 0.999) camera.up.set(0, 1, 0);
@@ -5998,7 +6012,7 @@ $('mPhoto').onclick = e => { e.stopPropagation(); photoEnter(); };
 $('phDone').onclick = e => { e.stopPropagation(); photoExit(); };
 $('phHide').onclick = e => { e.stopPropagation(); photoHide(true); };
 $('phShot').onclick = e => { e.stopPropagation(); photoShot(); };
-$('phPrevX').onclick = e => { e.stopPropagation(); $('phPrev').classList.remove('show'); };
+$('phPrevX').onclick = e => { e.stopPropagation(); $('phPrev').classList.remove('show'); document.body.classList.remove('phPrevOn'); }; $('phShare').onclick = e => { e.stopPropagation(); photoShare(); };
 {
   const el = $('photoTouch'), pts = PH.ptr;
   const span = () => { const v = [...pts.values()]; return v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0; };
