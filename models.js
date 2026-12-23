@@ -207,8 +207,10 @@ function makeVillager0(kind) {
   const mouth = new THREE.Group(); mouth.position.set(0, -0.135, 0.252); mouth.scale.set(1, 0.01, 1); mouth.visible = false; head.add(mouth);
   mouth.add(part(S8, mat('#3a1214'), 0, -0.012, 0, 0.055, 0.035, 0.03), part(S8, mat('#d86a74'), 0, -0.03, 0.012, 0.03, 0.014, 0.02));
   for (const s of [-1, 1]) {
-    if (P.ear === 'round') head.add(part(S8, fur2, s * 0.24 * w, 0.22, -0.02, 0.1, 0.1, 0.06));
-    else if (P.ear === 'cat' || P.ear === 'point') head.add(part(G.cone(4), fur2, s * 0.17 * w, 0.29, 0, 0.09, 0.2, 0.07, 0, 0, -s * 0.25));
+    let ear = null;
+    if (P.ear === 'round') head.add(ear = part(S8, fur2, s * 0.24 * w, 0.22, -0.02, 0.1, 0.1, 0.06));
+    else if (P.ear === 'cat' || P.ear === 'point') head.add(ear = part(G.cone(4), fur2, s * 0.17 * w, 0.29, 0, 0.09, 0.2, 0.07, 0, 0, -s * 0.25));
+    if (ear) ear.userData.ear = s; // Version 49.2: ears twitch and settle
   }
   if (P.beard) add(head, part(G.cone(8), mat('#f2efe8'), 0, -0.25, 0.16, 0.13, 0.32, 0.1, Math.PI), part(S8, mat('#f2efe8'), -0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, 0.2), part(S8, mat('#f2efe8'), 0.15, 0.13, 0.22, 0.08, 0.025, 0.03, 0, 0, -0.2));
   if (P.headband) head.add(part(G.torus(0.12, 24), mat(P.headband), 0, 0.1, 0, 0.29 * w, 0.29 * w, 0.4, Math.PI / 2 - 0.15));
@@ -218,22 +220,23 @@ function makeVillager0(kind) {
   if (P.staff) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.4, 0.6 * h, 0.12, 0.03, 1.4 * h, 0.03), part(S8, mat('#7fd0c8', { emissive: '#225e58' }), 0.4, 1.32 * h, 0.12, 0.07));
   // Version 48.2: Old Master Sen still carries the wide straw hat he wore as young Sen in every memory, slung on his back
   if (kind === 'sen') { const straw = mat('#d8c08a'); body.add(part(G.cone(20), straw, 0, 0.68 * h, -0.4, 0.4, 0.15, 0.4, -1.45, 0, 0), part(G.cyl(12), straw, 0, 0.62 * h, -0.35, 0.18, 0.05, 0.18, -1.45, 0, 0), part(G.torus(0.2, 16), mat('#6b4a2e'), 0, 0.98 * h, 0.0, 0.17, 0.17, 0.4, 1.15, 0, 0)); }
-  if (P.foxTail) { const t = part(S, fur, 0, 0.35 * h, -0.38, 0.17, 0.17, 0.42, 0.7); body.add(t, part(S8, fur2, 0, 0.12 * h, -0.62, 0.1, 0.1, 0.14, 0.7)); }
+  const tailG = new THREE.Group(); tailG.position.set(0, 0.3 * h, -0.3); tailG.userData.tailPivot = true; body.add(tailG); const tadd = (...ps) => { for (const p of ps) { p.position.sub(tailG.position); tailG.add(p); } }; // Version 49.2: one pivot so a tail can sway
+  if (P.foxTail) { const t = part(S, fur, 0, 0.35 * h, -0.38, 0.17, 0.17, 0.42, 0.7); tadd(t, part(S8, fur2, 0, 0.12 * h, -0.62, 0.1, 0.1, 0.14, 0.7)); }
   if (P.shrineBell) body.add(part(G.cyl(6), mat('#b8322a'), -0.4, 0.62 * h, 0.12, 0.025, 1.3 * h, 0.025), part(S8, mat('#e0b048', { metalness: 0.6, roughness: 0.3 }), -0.4, 1.3 * h, 0.12, 0.08));
   if (P.hat) { head.add(part(G.cone(16), mat(P.hat), 0, 0.3, 0, 0.5, 0.26, 0.5), part(G.cyl(16), mat('#8a6a3a'), 0, 0.18, 0, 0.5, 0.025, 0.5), part(G.torus(0.1, 20), mat('#b8322a'), 0, 0.2, 0, 0.27, 0.27, 0.3, Math.PI / 2)); }
-  if (P.otterTail) { for (let i = 0; i < 4; i++) body.add(part(S8, fur, 0, 0.12 * h + i * 0.02, -0.34 - i * 0.16, 0.14 - i * 0.025, 0.1 - i * 0.015, 0.14)); add(head, part(S8, fur2, -0.07, -0.06, 0.25, 0.08, 0.06, 0.05), part(S8, fur2, 0.07, -0.06, 0.25, 0.08, 0.06, 0.05)); }
+  if (P.otterTail) { for (let i = 0; i < 4; i++) tadd(part(S8, fur, 0, 0.12 * h + i * 0.02, -0.34 - i * 0.16, 0.14 - i * 0.025, 0.1 - i * 0.015, 0.14)); add(head, part(S8, fur2, -0.07, -0.06, 0.25, 0.08, 0.06, 0.05), part(S8, fur2, 0.07, -0.06, 0.25, 0.08, 0.06, 0.05)); }
   if (P.tanuki) { // a tanuki's dark eye mask and a round, ringed tail
     const dk = mat('#3a2e28'); for (const s of [-1, 1]) head.add(part(S8, dk, s * 0.11, 0.025, 0.226, 0.1, 0.075, 0.04, 0, 0, s * 0.35));
     for (const s of [-1, 1]) head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), s * 0.1, 0.045, 0.27, 0.016));
-    for (let i = 0; i < 4; i++) body.add(part(S8, i % 2 ? dk : fur, 0, 0.2 * h + i * 0.03, -0.36 - i * 0.12, 0.17 - i * 0.012, 0.17 - i * 0.012, 0.11));
+    for (let i = 0; i < 4; i++) tadd(part(S8, i % 2 ? dk : fur, 0, 0.2 * h + i * 0.03, -0.36 - i * 0.12, 0.17 - i * 0.012, 0.17 - i * 0.012, 0.11));
     body.add(part(G.cyl(10), mat('#c8b090'), -0.36 * w, 0.5 * h, 0.2, 0.2, 0.03, 0.2), part(G.cyl(8), mat('#f4efe4'), -0.36 * w, 0.56 * h, 0.2, 0.06, 0.07, 0.06)); }
   if (P.squirrel) { // a flying squirrel: big round eyes, gliding flaps of fur from wrist to ankle, and a wide flat tail that curls up behind
     for (const sx of [-1, 1]) { head.add(part(S8, new THREE.MeshBasicMaterial({ color: '#fff' }), sx * 0.1, 0.05, 0.272, 0.02)); body.add(part(S, fur, sx * 0.3 * w, 0.42 * h, -0.02, 0.05, 0.3 * h, 0.2, 0, 0, sx * 0.25)); }
-    for (let i = 0; i < 5; i++) body.add(part(S8, i === 4 ? fur2 : fur, 0, 0.25 * h + i * 0.13, -0.32 - Math.sin(i * 0.6) * 0.18, 0.2 - i * 0.012, 0.14, 0.08)); }
+    for (let i = 0; i < 5; i++) tadd(part(S8, i === 4 ? fur2 : fur, 0, 0.25 * h + i * 0.13, -0.32 - Math.sin(i * 0.6) * 0.18, 0.2 - i * 0.012, 0.14, 0.08)); }
   if (P.pole) body.add(part(G.cyl(6), mat('#8a6a42'), 0.42, 1.0 * h, 0.14, 0.03, 2.6 * h, 0.03, 0.08));
   if (P.spear) body.add(part(G.cyl(6), mat('#6b4a2e'), 0.42, 0.8 * h, 0.1, 0.03, 1.9 * h, 0.03), part(G.cone(4), mat('#c8d0da'), 0.42, 1.8 * h, 0.1, 0.06, 0.25, 0.04));
   root.add(blobShadow(0.5 * w));
-  root.userData = { body, head, mouth, h: 1.3 * h }; return root;
+  root.userData = { body, head, mouth, h: 1.3 * h, tail: tailG.children.length ? tailG : null }; return root;
 }
 
 /* ============ foes ============ */

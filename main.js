@@ -866,7 +866,7 @@ function v37Pose(u, dt) {
   if (BRK.t > 0) { const e = BRK.t / 0.55, k = Math.sin(Math.min(1, (1 - e) * 2.2) * Math.PI) * (e > 0.2 ? 1 : e * 5); u.head.rotation.x -= 0.45 * k; u.body.position.y += 0.06 * k; if (u.tail) u.tail.rotation.y += Math.sin(T * 26) * 0.5 * k; }
 }
 
-const SAVE_KEY = 'pj3d-save';
+const SAVE_KEY = document.getElementById('tT15') ? 'pj3d-save-test' : 'pj3d-save'; // Version 49.1: the test copy keeps its own save
 function save() { if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: S.zone, flags: S.flags, hp: S.hp, maxhp: S.maxhp, coins: S.coins, ramen: S.ramen, at: P.safe })); } catch (e) {} }
 function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.zone ? d : null; } catch (e) { return null; } }
 
@@ -1114,7 +1114,7 @@ function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const
   if (endHold) { endHold = false; fovOvr = null; }
   // entering the peak (or coming back after a fall) always starts the dragon fight fresh, so the fire wall is open
   S.flags.fighting = 0;
-  lockEnd(true); FIN = null; if (FLOW.n) chainBreak(); clearZone(); CMP.t = 0; S.zone = id; if (MAP) MAP.grid = null; if (id === 'mirror' && memFix()) setTimeout(() => { try { save(); } catch (e) {} }, 0); CAMOCC.length = 0; RAMPQ.length = 0; Z = ZONES[id](S.flags); Z.ramps = RAMPQ.splice(0); Z.camOcc = CAMOCC.slice(); secretsInject(id); hideInject(id); mtwInject(id); if (window.__nfTest && id === 'mistwood') Z.enemies.push([window.__nfTest, -21.5, 12]); ZG = new THREE.Group(); scene.add(ZG);
+  lockEnd(true); FIN = null; if (FLOW.n) chainBreak(); clearZone(); CMP.t = 0; S.zone = id; if (MAP) MAP.grid = null; if (id === 'mirror' && memFix()) setTimeout(() => { try { save(); } catch (e) {} }, 0); CAMOCC.length = 0; RAMPQ.length = 0; Z = ZONES[id](S.flags); Z.ramps = RAMPQ.splice(0); Z.camOcc = CAMOCC.slice(); secretsInject(id); hideInject(id); mtwInject(id); if (window.__lifeTest && id === 'village') Z.npcs.push({ id: 'jijoT', kind: 'jijo', name: 'Master Jijo', x: -2.6, z: 1.2, yaw: 0.3 }, { id: 'toraT', kind: 'tora', name: 'Tora-Sen', x: 2.6, z: 1.2, yaw: -0.3 }); if (window.__nfTest && id === 'mistwood') Z.enemies.push([window.__nfTest, -21.5, 12]); ZG = new THREE.Group(); scene.add(ZG);
   const st = Z.static.finish(); ZG.add(st);
   // sky, fog, light
   const LKZ = lookOf(id); ZGR = LKZ.grade || null; const d = LKZ.dir || Z.light.dir; SUNDIR.set(d[0], d[1], d[2]).normalize();
@@ -1402,7 +1402,7 @@ function talkFind(name) {
   for (const e of ENT.npcs) if (e.m && (e.kind === kind || (e.name || '').toLowerCase() === n)) return e.m;
   let hit = null; ZG.traverse(o => { if (!hit && o.userData && o.userData.talkKind === kind && o.visible !== false) hit = o; }); return hit;
 }
-function talkMood(t) { if (/(thank|glad|wonderful|well done|good\b|great|hooray|haha|ha!|smile|happy|yes!)/i.test(t)) return 1; if (/(sorry|forgot|forgotten|alone|lost|miss |gone|cry|sad|afraid|\.\.\.)/i.test(t)) return 2; if (/!/.test(t)) return 3; return 0; }
+function talkMood(t) { if (/(thank|glad|wonderful|well done|good\b|good to see|great|hooray|haha|ha!|smile|happy|yes!|warm|proud|love|welcome|so nice)/i.test(t)) return 1; if (/(sorry|forgot|forgotten|alone|lost|miss |gone|cry|sad|afraid|\.\.\.)/i.test(t)) return 2; if (/!/.test(t)) return 3; return 0; }
 function talkFace(m) {
   if (!m) return null; const u = m.userData; if (u.face) return u.face;
   const f = { eyes: [], mouth: u.mouth || null, head: u.head || null, hero: !!u.hero };
@@ -1414,6 +1414,7 @@ function talkFace(m) {
 function talkTick(dt) {
   const T_ = TALK; let page = null;
   if (MODE === 'dialog' && DLG && DLG.pages && DLG.pages[DLG.i]) page = DLG.pages[DLG.i];
+  else if (MODE === 'cine' && CAPW.txt) { const mm = /^([A-Z][A-Z .'-]{1,24}):\s*(.+)$/.exec(CAPW.txt); if (mm) { if (!T_.capPage || T_.capPage[2] !== CAPW.txt) T_.capPage = [mm[1], mm[2], CAPW.txt]; page = T_.capPage; } }
   if (page !== T_.page) { const old = T_.who; T_.page = page; if (old) talkRest(old); T_.who = page ? talkFind(page[0]) : null; T_.t = 0; T_.len = page ? clamp(page[1].length * 0.045, 0.9, 3.4) : 0; T_.mood = page ? talkMood(page[1]) : 0; }
   const m = T_.who; if (!m) return; const f = talkFace(m); if (!f) return; T_.t += dt;
   const speaking = T_.t < T_.len, open = speaking ? clamp(0.25 + 0.75 * Math.abs(Math.sin(T_.t * 13.5)) * (0.6 + 0.4 * Math.sin(T_.t * 4.1)), 0, 1) : 0;
@@ -1426,6 +1427,91 @@ function talkTick(dt) {
   if (f.head && f.head !== (P.model && P.model.userData.head)) f.head.rotation.x = (f.h0 || 0) + (speaking ? Math.sin(T_.t * 6) * 0.035 : 0) + (T_.mood === 2 ? 0.08 : 0);
 }
 function talkRest(m) { const f = m.userData.face; if (!f) return; if (f.mouth) { f.mouth.scale.y = 0.01; f.mouth.visible = false; } f.eyes.forEach(e => { if (f.hero && m === P.model) return; e.scale.copy(e.userData.s0); e.rotation.z = e.userData.r0; }); if (f.head && f.h0 != null && f.head !== (P.model && P.model.userData.head)) f.head.rotation.x = f.h0; }
+/* Version 49.2 (Sean: "Make sure all the characters in the game can have realistic movements and aren't just dumb shells"):
+   every character but Popo (who has his own) gets a little life, in play and in story scenes: eyes that look at Popo or whoever
+   is speaking and glance about, blinks, a head that turns to follow, ears that twitch and settle, slow breathing and weight shifts,
+   and a tail that sways. All of it is added on top of whatever a scene already does, and taken off again at the start of each frame. */
+const LIFE = { list: [], scanT: 0, on: true };
+const _lv = new THREE.Vector3(), _lv2 = new THREE.Vector3(), _lq = new THREE.Quaternion();
+function lifeLum(m) { const c = m && m.color; return c ? c.r * 0.3 + c.g * 0.59 + c.b * 0.11 : 1; }
+function lifeInit(m) {
+  const u = m.userData; if (u.life) return u.life;
+  const L = { m, u, brows: [], bm: 0, hero: !!u.hero, head: u.head || null, body: u.body || null, eyes: [], ears: [], tail: u.tail || null, ph: Math.random() * 20,
+    yaw: 0, pitch: 0, ey: 0, ep: 0, gx: 0, gy: 0, glT: 1 + Math.random() * 3, bl: 2 + Math.random() * 3, blT: 0, blink: 0, dbl: false,
+    earV: [0, 0], earX: [0, 0], twT: 3 + Math.random() * 5, lastYaw: 0, ap: null };
+  if (L.hero) { (u.eyes || []).forEach(e => L.eyes.push({ o: e, parts: e.children.slice(1), base: e.children.slice(1).map(c => c.position.clone()) }));
+    if (u.earL) L.ears.push({ o: u.earL, s: u.earL.userData.side || -1 }); if (u.earR) L.ears.push({ o: u.earR, s: u.earR.userData.side || 1 }); L.brows = (u.brows || []).map(b => ({ o: b, s: b.userData.brow || 1 })); }
+  else {
+    const host = L.head || L.body; let marked = [];
+    if (host) host.traverse(o => { if (o.isMesh && o.userData.eye) marked.push(o); if (o.isMesh && o.userData.ear) L.ears.push({ o, s: o.userData.ear, flat: true }); });
+    // characters built without marked eyes: small dark or bright dots on the front of the head are their eyes
+    if (!marked.length && host) for (const o of host.children) { if (!o.isMesh || !o.geometry || o.geometry.type !== 'SphereGeometry') continue; const sc = Math.max(o.scale.x, o.scale.y, o.scale.z), lum = lifeLum(o.material);
+      const front = L.head ? o.position.z > 0.12 : o.position.z > 0.18 && o.position.y > 1.3; if (sc < 0.07 && front && Math.abs(o.position.x) > 0.03 && (lum < 0.1 || (o.material.isMeshBasicMaterial && lum > 0.9))) marked.push(o); }
+    marked.forEach(o => L.eyes.push({ o, mesh: true, base: o.position.clone(), s0y: o.scale.y }));
+  }
+  u.life = L; return L;
+}
+function lifeScan() {
+  const seen = new Set();
+  const take = o => { const u = o.userData; if (!u || seen.has(o) || o === P.model) return; if (u.talkKind || (u.hero && (u.tora || u.jijo))) { seen.add(o); lifeInit(o); } };
+  if (ZG) ZG.traverse(take); for (const o of scene.children) take(o);
+  LIFE.list = [...seen];
+}
+function lifeShown(o) { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; }
+function lifeUndo() {
+  for (const m of LIFE.list) { const L = m.userData.life, a = L && L.ap; if (!a) continue; L.ap = null;
+    if (L.head) { L.head.rotation.y -= a.hy; L.head.rotation.x -= a.hx; L.head.rotation.z -= a.hz; }
+    L.eyes.forEach((e, i) => { const d = a.eo[i]; if (!d) return; if (e.mesh) { e.o.position.x -= d[0]; e.o.position.y -= d[1]; if (d[2] !== 1) e.o.scale.y /= d[2]; } else { e.parts.forEach(c => { c.position.x -= d[0]; c.position.y -= d[1]; }); if (d[2] !== 1) e.o.scale.y /= d[2]; } });
+    L.ears.forEach((e, i) => { const d = a.er[i]; if (d) { e.o.rotation.z -= d[0]; e.o.rotation.x -= d[1]; } });
+    if (L.tail && a.ty != null) { L.tail.rotation.y -= a.ty; L.tail.rotation.x -= a.tx; }
+    if (a.br) L.brows.forEach((b, i) => { const d = a.br[i]; if (d) { b.o.position.y -= d[0]; b.o.rotation.z -= d[1]; } });
+    if (L.body && a.bs) { L.body.scale.y /= a.bs; L.body.scale.x /= a.bw; L.body.scale.z /= a.bw; L.body.rotation.z -= a.bz; }
+  }
+}
+function lifeApply(dt) {
+  if (!LIFE.on || MODE === 'title' || !ZG) return;
+  LIFE.scanT -= dt; if (LIFE.scanT <= 0) { LIFE.scanT = 1.2; lifeScan(); }
+  dt = Math.min(dt, 0.05); const sp = TALK.who && TALK.who !== P.model ? TALK.who : null, spHead = TALK.who ? (TALK.who.userData.head || TALK.who) : null;
+  const camR = PHONE ? 20 : 28, popoHead = P.model && P.model.userData.head ? P.model.userData.head : P.model;
+  for (const m of LIFE.list) {
+    const L = m.userData.life; if (!L || !m.parent || !lifeShown(m)) continue;
+    m.getWorldPosition(_lv); if (_lv.distanceTo(camera.position) > camR) continue;
+    const t = T + L.ph, a = { hy: 0, hx: 0, hz: 0, eo: [], er: [], ty: null, tx: 0, bs: 0, bw: 1, bz: 0 };
+    // what to look at: the one speaking, else Popo when close, else a glance about now and then
+    let tgt = null; const isSp = TALK.who === m;
+    if (isSp && P.model) tgt = popoHead; else if (TALK.who && spHead) { spHead.getWorldPosition(_lv2); if (_lv2.distanceTo(_lv) < 10) tgt = spHead; }
+    if (!tgt && P.model && Math.hypot(P.x - _lv.x, P.z - _lv.z) < 7) tgt = popoHead;
+    L.glT -= dt; if (L.glT <= 0) { L.glT = 1.6 + Math.random() * 3.4; const away = !tgt || Math.random() < 0.3; L.gx = (Math.random() - 0.5) * (away ? 1.2 : 0.3); L.gy = (Math.random() - 0.5) * (away ? 0.3 : 0.1); L.away = tgt && away; }
+    let ty = L.gx, tp = L.gy;
+    if (tgt) { tgt.getWorldPosition(_lv2); const h = L.head || m; h.getWorldPosition(_lv); _lv2.sub(_lv); (h.parent || m).getWorldQuaternion(_lq); _lv2.applyQuaternion(_lq.invert());
+      const yy = Math.atan2(_lv2.x, _lv2.z), pp = Math.atan2(_lv2.y, Math.hypot(_lv2.x, _lv2.z)); if (Math.abs(yy) < 2.2) { ty = yy + L.gx * (L.away ? 0.7 : 0.3); tp = -pp * 0.8 + L.gy * 0.3; } }
+    const lim = L.hero ? 0.7 : 0.6; ty = clamp(ty, -1.4, 1.4); tp = clamp(tp, -0.5, 0.5);
+    const hy = clamp(ty * 0.7, -lim, lim), hp = clamp(tp * 0.6, -0.22, 0.22);
+    L.yaw += (hy - L.yaw) * Math.min(1, dt * 4.2); L.pitch += (hp - L.pitch) * Math.min(1, dt * 4.2);
+    L.ey += (clamp(ty - L.yaw, -1, 1) - L.ey) * Math.min(1, dt * 14); L.ep += (clamp(tp - L.pitch, -0.5, 0.5) - L.ep) * Math.min(1, dt * 14);
+    const yawV = (L.yaw - L.lastYaw) / Math.max(dt, 1e-3); L.lastYaw = L.yaw;
+    if (L.head) { a.hy = L.yaw; a.hx = L.pitch + Math.sin(t * 1.9) * 0.012; a.hz = Math.sin(t * 0.43) * 0.035; L.head.rotation.y += a.hy; L.head.rotation.x += a.hx; L.head.rotation.z += a.hz; }
+    // blinks (the one talking already blinks with the words)
+    L.blT += dt; if (L.blT > L.bl) { L.blT = 0; L.dbl = Math.random() < 0.18; L.bl = (L.dbl ? 0.3 : 2.2 + Math.random() * 3.8); }
+    const bk = isSp ? 1 : 1 - 0.88 * (L.blT < 0.14 ? Math.sin(L.blT / 0.14 * Math.PI) : 0);
+    L.eyes.forEach((e, i) => { const gx = clamp(L.ey, -1, 1), gy = clamp(L.ep * 2, -1, 1);
+      if (e.mesh) { const dx = gx * 0.02, dy = -gy * 0.011; e.o.position.x += dx; e.o.position.y += dy; if (bk !== 1) e.o.scale.y *= bk; a.eo[i] = [dx, dy, bk]; }
+      else { const dx = gx * 0.028, dy = -gy * 0.016; e.parts.forEach(c => { c.position.x += dx; c.position.y += dy; }); if (bk !== 1) e.o.scale.y *= bk; a.eo[i] = [dx, dy, bk]; } });
+    // ears: drift against a head turn, then settle; a little twitch now and then
+    L.twT -= dt; let kick = -1; if (L.twT <= 0) { L.twT = 3 + Math.random() * 6; kick = Math.random() < 0.5 ? 0 : 1; }
+    L.ears.forEach((e, i) => { const j = Math.min(i, 1); if (kick === j) L.earV[j] += (Math.random() < 0.5 ? 1 : -1) * (e.flat ? 7 : 5);
+      L.earV[j] += (-yawV * 0.06 * (L.hero ? 1 : 0.6) - L.earX[j] * 60) * dt; L.earV[j] *= Math.exp(-dt * 7); L.earX[j] = clamp(L.earX[j] + L.earV[j] * dt, -0.32, 0.32);
+      const z = L.earX[j] * (e.flat ? 0.8 : 1) + Math.sin(t * 1.9 + i) * 0.015, x = L.hero ? -L.pitch * 0.4 + L.earX[j] * 0.25 : 0; e.o.rotation.z += z; e.o.rotation.x += x; a.er[i] = [z, x]; });
+    // brows: lift for a bright or surprised line, knit for a sad one, dip a touch with each blink
+    if (L.brows.length) { const md = isSp ? TALK.mood : 0, tgtB = md === 3 ? 1 : md === 1 ? 0.6 : md === 2 ? -1 : 0; L.bm += (tgtB - L.bm) * Math.min(1, dt * 6); a.br = [];
+      L.brows.forEach((b, i) => { const up = Math.max(0, L.bm) * 0.022 - (1 - bk) * 0.008, rz = L.bm < 0 ? b.s * L.bm * 0.28 : 0; b.o.position.y += up; b.o.rotation.z += rz; a.br[i] = [up, rz]; }); }
+    // tail: a slow sway, quicker when the line is a happy one
+    if (L.tail) { const happy = TALK.mood === 1 && (isSp || tgt === spHead); a.ty = Math.sin(t * (happy ? 6.5 : 1.7)) * (happy ? 0.32 : 0.16); a.tx = Math.sin(t * 1.1) * 0.05; L.tail.rotation.y += a.ty; L.tail.rotation.x += a.tx; }
+    // breathing and a slow shift of weight from foot to foot
+    if (L.body) { a.bs = 1 + Math.sin(t * 1.9) * 0.012; a.bw = 1 - Math.sin(t * 1.9) * 0.005; a.bz = Math.sin(t * 0.37) * 0.02; L.body.scale.y *= a.bs; L.body.scale.x *= a.bw; L.body.scale.z *= a.bw; L.body.rotation.z += a.bz; }
+    L.ap = a;
+  }
+}
 function cinTick(dt, rd) {
   const tf = window.__cxTest; if (tf && MODE === 'play') {
     if (tf === 'ink' && BOSS && BOSS.alive && BOSS.state !== 'intro' && BOSS.state !== 'sleep' && !CIN.inkSet) { CIN.inkSet = 1; BOSS.phase = Math.max(BOSS.phase || 1, 3); BOSS.hp = 1; }
@@ -4073,6 +4159,8 @@ function closeDlg() { try { voiceStop(); } catch (e) {} $('dlg').classList.remov
 $('dlg').addEventListener('click', () => nextDlg());
 function talk(n) {
   const f = S.flags;
+  if (n.id === 'jijoT') return say([['Master Jijo', 'Ah, little one! It warms my old heart to see you.'], ['Master Jijo', 'Some days I still miss the valley as it was, before the quiet came...'], ['Master Jijo', 'Now off you go! The valley needs you!']]);
+  if (n.id === 'toraT') return say([['Tora-Sen', 'Hey, runt. Good to see you, honestly.'], ['Tora-Sen', 'Sometimes I think about the village that never wanted me...'], ['Tora-Sen', 'Race you to the bridge!']]);
   if (talk12(n)) return;
   if (talk13(n)) return; if (talk14(n)) return; if (talk15(n)) return; if (talk16(n)) return; if (talk17(n)) return; if (talk18(n)) return; if (talk19(n)) return; if (talk20(n)) return; if (typeof talk21 === 'function' && talk21(n)) return; if (typeof talk22 === 'function' && talk22(n)) return;
   if (talk11(n)) return;
@@ -5282,7 +5370,7 @@ function updateAnims(dt) {
   ropeTick(dt);
   for (const b of ENT.bridges) if (b.growing) { b.grow = Math.min(1, b.grow + dt * 0.8); b.g.scale.z = Math.max(0.01, b.grow); b.g.position.z = (1 - b.grow) * b.z1 * 1; if (b.grow >= 1) { b.growing = false; b.on = true; b.g.position.z = 0; } }
   for (const d of ENT.drums) { d.glow = Math.max(0, d.glow - dt * 1.5); d.m.userData.sym.scale.setScalar(0.2 + d.glow * 0.15); d.m.userData.d.position.y = 1.1 - d.glow * 0.05; }
-  for (const n of ENT.npcs) { n.t += dt; const b = n.m.userData.body; b.position.y = Math.abs(Math.sin(n.t * 1.6)) * 0.03; if (n.m.userData.head) n.m.userData.head.rotation.y = Math.sin(n.t * 0.7) * 0.3;
+  for (const n of ENT.npcs) { n.t += dt; const b = n.m.userData.body; b.position.y = n.wander ? Math.abs(Math.sin(n.t * 3.2)) * 0.025 : 0; if (n.m.userData.head && !n.m.userData.life) n.m.userData.head.rotation.y = Math.sin(n.t * 0.7) * 0.3;
     if (n.wander) { n.x = n.hx + Math.sin(n.t * 0.35) * n.wander; n.z = n.hz + Math.sin(n.t * 0.22) * 1.2; n.m.position.set(n.x, 0, n.z); n.m.rotation.y = Math.atan2(Math.cos(n.t * 0.35), 0.5); }
     else if (Math.hypot(n.x - P.x, n.z - P.z) < 4 || (n.id === 'elder' && ECALL.hop > 0)) n.m.rotation.y += angDiff(n.m.rotation.y, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 3);
     if (n.id === 'elder' && ECALL.hop > 0) { const h = ECALL.hop; b.position.y += Math.abs(Math.sin((1 - h) * Math.PI * 3)) * 0.22 * h; if (Math.random() < (PHONE ? 0.5 : 0.8)) FX.emit(n.x + (Math.random() - 0.5) * 0.8, 1.6 + Math.random() * 0.6, n.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 1.6 + Math.random() * 1.4, (Math.random() - 0.5) * 0.6, 1.4, 0.32, '#ffd76a', 0.95); } }
@@ -9561,7 +9649,7 @@ function frame(now) {
   padPoll(dt);
   if (window.__audit) { try { window.__audit(MODE, CINE, scene, P.model, S.zone); } catch (e) {} } // test-only hook: the character check reads every scene (unset in the game)
   { const ic = MODE === 'cine' && !!CINE && /^(intro|ch\dintro|home|win\d?|fallsIn)$/.test(CINE.kind); if (ic !== FRAME_IC) { FRAME_IC = ic; document.body.classList.toggle('incine', ic); } }
-  if (!window.__pause) step(dt);
+  if (!window.__pause) { try { lifeUndo(); } catch (e) {} step(dt); try { lifeApply(dt); } catch (e) { LIFE.on = false; } }
   if (window.__camOvr) window.__camOvr(camera, P);
   else if (MODE === 'title') titleCam(dt);
   else { updateCamera(dt); if (Z && Z.camWall) camWallClamp(Z.camWall); }
@@ -21298,8 +21386,7 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   const go = (fl, btn) => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'village', flags: Object.assign({ dayT: 0.62 }, fl), hp: 10, maxhp: 10, coins: 0, ramen: 1, at: null })); } catch (e) {} startSoon(true, btn); };
   const F16 = Object.assign({}, F15, { ch16: 1, c16met: 1, c16tsu: 1, c16mem: 1, kgSeen: 1, c16boss: 1, c16a1: 1, c16a2: 1, c16a3: 1, c16t3: 1, c16win: 1, c16end: 1, finPetal: 1 });
   const F17 = Object.assign({}, F16, { ch17: 1, c17met: 1, c17kaji: 1, c17u1: 1, c17m1: 1, c17u2: 1, c17m2: 1, c17u3: 1, c17m3: 1, c17t3: 1, c17mem: 1, ikSeen: 1, c17boss: 1, c17win: 1, c17end: 1, finTiger: 1 });
-  $('tT15').onclick = () => go(F14, $('tT15')); $('tT16').onclick = () => go(F15, $('tT16'));
-  $('tT17').onclick = () => go(F16, $('tT17')); $('tT18').onclick = () => go(F17, $('tT18'));
+  if ($('tT16')) { $('tT16').onclick = () => go(F15, $('tT16')); $('tT17').onclick = () => go(F16, $('tT17')); $('tT18').onclick = () => go(F17, $('tT18')); }
   if ($('tBoss')) { GFXS.panel = true; gfxPanelBuild(); }
   if ($('tTgx')) { GFXS.panel = true; gfxPanelBuild(); $('tTgx').onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'kagaminoma', flags: Object.assign({ dayT: 0.62 }, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, ktSeen: 1, tip_c18glow: 1 }), hp: 9, maxhp: 9, coins: 0, ramen: 1, at: [0, -7.2] })); } catch (e) {} startSoon(true, $('tTgx')); }; }
   const F18 = Object.assign({}, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, c18boss: 1, c18win: 1, c18end: 1, finTwin: 1 });
@@ -21317,7 +21404,7 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
     [7, 'steps', [0, -11.6, 0], 'c7boss'], [8, 'heronlake', [0, -17.6, 0], 'c8boss'], [9, 'cloudroof', [0, -17.6, 0], 'c9boss'], [10, 'galepeak', [0, -17.6, 0], 'c10boss'], [11, 'bellhall', [0, -14.6, 0], 'c11boss'], [12, 'foxtower', [0, -14.6, 0], 'c12boss'],
     [13, 'bellstair', [0, 15.8, Math.PI], 'c13boss'], [14, 'lamproom', [0, 6.2, Math.PI], 'c14boss'], [15, 'raijinden', [0, -4.8, 0], 'c15boss'], [16, 'ichiboku', [0, -7.2, 0], 'c16boss'], [17, 'tomo', [0, -6.8, 0], 'c17boss'], [18, 'kagaminoma', [0, -7.2, 0], 'c18boss'],
     [19, 'ishigane', [0, -6.8, 0], 'c19boss'], [20, 'tsukiniwa', [0, -7.6, 0], 'c20boss'], [21, 'hajimari', [0, -6.4, 0], 'c21boss'], [22, 'tsukiura', [0, -6.4, 0], 'c22boss']];
-  const bossSave = n => { const b = BR.find(q => q[0] === n); if (!b) return null; const keys = Object.keys(F22), i = keys.indexOf(b[3]), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k]; Object.assign(fl, SEEN); if (n === 7) Object.assign(fl, { c7at: 6, c7max: 6, c7d1: 1, c7d2: 1, c7d3: 1, c7d4: 1, c7d5: 1 }); return { zone: b[1], flags: fl, hp: 10, maxhp: 10, coins: 0, ramen: 2, at: b[2] }; };
+  const bossSave = n => { const b = BR.find(q => q[0] === n); if (!b) return null; const keys = Object.keys(F22), i = keys.indexOf(b[3]), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k]; Object.assign(fl, SEEN); if (n === 7) Object.assign(fl, { c7at: 6, c7max: 6, c7d1: 1, c7d2: 1, c7d3: 1, c7d4: 1, c7d5: 1 }); if (n >= 8) Object.assign(fl, { tbark: 1, tip_tbark: 1, tip_tbark2: 1, tbGift: 1 }); return { zone: b[1], flags: fl, hp: 10, maxhp: 10, coins: 0, ramen: 2, at: b[2] }; };
   // test copy only: try Thunder Bark straight away, in Mistwood by the foes and the grey boulder
   if ($('tTB2')) $('tTB2').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(9); sv.zone = 'sasanami'; sv.at = null; for (const k of ['tbark', 'tip_tbark', 'tip_tbark2', 'tbGift', 'tbUsed', 'tbRem']) delete sv.flags[k]; sv.hp = 10; sv.ramen = 3; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} startSoon(true, $('tTB2')); };
   if ($('tTB3')) $('tTB3').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, -Math.PI / 2]; Object.assign(sv.flags, { tbark: 1, tip_tbark: 1, tip_tbark2: 1 }); delete sv.flags.tbUsed; delete sv.flags.tbRem; delete sv.flags.rock_mwrock; sv.hp = 10; sv.ramen = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__tbRemTest = 1; startSoon(true, $('tTB3')); };
@@ -21332,9 +21419,17 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   if ($('tCX1')) $('tCX1').onclick = () => cxGo('tCX1', bossSave(1), 'ink', 'Ink-brush test: Emberfang is down to one last hit. Strike to see the final blow.');
   if ($('tCX2')) $('tCX2').onclick = () => { const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, Math.PI]; cxGo('tCX2', sv, 'wind', 'Guiding wind test: stand still for a moment, and the wind shows the way to your next goal.'); };
   if ($('tCX3')) $('tCX3').onclick = () => { const sv = bossSave(9); sv.zone = 'sasanami'; sv.at = null; cxGo('tCX3', sv, 'storm', 'Storm test: rain, lightning and rings on the river. Walk to the water to see it mirror the world.'); };
+  if ($('tLF')) $('tLF').onclick = () => { const sv = bossSave(1); sv.zone = 'village'; sv.at = [0, 4.5, Math.PI]; window.__lifeTest = 1; cxGo('tLF', sv, '', 'Lifelike characters test: walk up to Master Jijo, Tora-Sen and the villagers, and talk to them. Watch their eyes, ears, tails and faces.'); };
   if ($('tCX4')) $('tCX4').onclick = () => { const sv = bossSave(1); sv.zone = 'village'; sv.at = null; cxGo('tCX4', sv, 'talk', 'Talking faces test: talk to anyone in the village and watch their face.'); };
   window.__tb = { TBG, TBR, tbGift, tbGiftDue, tbCalm, get T() { return T; }, set T(v) { T = v; } }; window.__cin = { CIN, TALK, MD, lightning, guideWind, inkBlowStart, impactHit, talkFind, talkFace, get WX() { return WX; } };
   window.__bossSave = bossSave; window.__moon = { moonOpen, moonB, chalStart, get CHAL() { return CHAL; }, shrineOpen, scrollShop, hidCount, dailyNow, dailyTick, dailyOpen, wardrobeOpen, sashApply, SASHES, startDodge, eatRamen, openChest: c => openChest(c) };
+  // Version 49.1 (Sean: "a test page for all the chapters so far"): start any chapter, with every chapter before it finished
+  const chapSave = n => { const keys = Object.keys(F22), i = keys.indexOf('ch' + n), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k];
+    if (n >= 9) Object.assign(fl, { tbark: 1, tip_tbark: 1, tip_tbark2: 1, tbGift: 1 });
+    return { zone: 'village', flags: fl, hp: 10, maxhp: 10, coins: (n - 1) * 15, ramen: 2, at: null }; };
+  window.__chapSave = chapSave;
+  const cw = $('tChap'); if (cw) { for (let n = 1; n <= 22; n++) { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = n; e.setAttribute('aria-label', 'Start chapter ' + n);
+    e.onclick = () => { if (!titleLive() || START.pending) return; if (n === 1) { try { localStorage.removeItem(SAVE_KEY); } catch (er) {} startSoon(false, e); return; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(chapSave(n))); } catch (er) {} startSoon(true, e); }; cw.appendChild(e); } }
   const bw = $('tBoss'); if (bw) { BR.forEach(b => { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = b[0]; e.onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(bossSave(b[0]))); } catch (er) {} window.__bossJump = true; startSoon(true, e); }; bw.appendChild(e); }); }
   if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'summit', flags: F2, hp: 10, maxhp: 10, coins: 0, ramen: 1 })); } catch (e) {} startSoon(true, $('tTga')); };

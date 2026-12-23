@@ -321,11 +321,12 @@ export function makeHero(opt) {
     e.add(mesh(new THREE.SphereGeometry(0.046, 24, 18), M.eye, 0, 0, 0.018, 1, 1.05, 0.6));
     e.add(mesh(new THREE.SphereGeometry(0.008, 10, 8), M.glint, -s * 0.008 + 0.012, 0.02, 0.044));
   }
+  const brows = []; // Version 49.2: brows lift and knit with the feeling of a line
   // wispy brows: longer strands that hang over the top of each eye, like his
   if (old) for (const s of [-1, 1]) { const br = whitePart(new THREE.SphereGeometry(0.06, 14, 10), { len: 0.085, dens: [14, 10], droop: 0.03, shells: Math.max(8, SHELLS - 4), lenFn: (x, y, z) => (0.6 + 0.8 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.05, 0.03) });
-    br.position.set(s * 0.14, 0.125, 0.32); br.scale.set(1.7, 0.7, 0.8); br.rotation.z = -s * 0.16; head.add(br); } /* kind old brows: soft, high, drooping gently outward */
+    br.position.set(s * 0.14, 0.125, 0.32); br.scale.set(1.7, 0.7, 0.8); br.rotation.z = -s * 0.16; br.userData.brow = s; brows.push(br); head.add(br); } /* kind old brows: soft, high, drooping gently outward */
   else if (!tora) for (const s of [-1, 1]) { const br = furPart(new THREE.SphereGeometry(0.055, 14, 10), (c, x, y, z) => c.copy(CREAM2).lerp(TANL, 0.18 + 0.2 * hn(x, y, z)), { len: 0.06, dens: [12, 9], droop: 0.025, shells: Math.max(8, SHELLS - 6), lenFn: (x, y, z) => (0.55 + 0.9 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.04, 0.02) });
-    br.position.set(s * 0.13, 0.1, 0.265); br.scale.set(1.35, 0.45, 0.7); br.rotation.z = -s * 0.2; head.add(br); }
+    br.position.set(s * 0.13, 0.1, 0.265); br.scale.set(1.35, 0.45, 0.7); br.rotation.z = -s * 0.2; br.userData.brow = s; brows.push(br); head.add(br); }
   // a messy topknot that sticks up out of the headband
   const top = furPart(new THREE.SphereGeometry(0.15, 22, 14), (c, x, y, z) => c.copy(CREAM2).lerp(HONEY, 0.12 + 0.25 * hn(x, y, z)), { len: 0.13, dens: [22, 14], droop: 0.012, lenFn: (x, y, z) => (0.45 + 1.0 * hn(x, y, z)) * THREE.MathUtils.smoothstep(y, -0.08, 0.06) });
   top.position.set(0, 0.27, 0.03); top.scale.set(1.25, 0.75, 1.15); if (!tora && !jijo) head.add(top);
@@ -397,7 +398,7 @@ export function makeHero(opt) {
   shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.y = 0.025; root.add(shadowDisc);
   root.traverse(o => { if (o.isMesh && o !== shadowDisc) o.castShadow = true; });
   const solid = Object.values(M).concat([bandTM]);
-  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: tora ? [] : [M.band, bandTM], tora, toraMed, jijo, young };
+  root.userData = { body, legL, legR, armL, armR, head, mouth, earL, earR, tail, brows, bt1, bt2, torso, eyes, sashT1, sashT2, fur, mats: solid.concat(fur), shadow: shadowDisc, hero: true, bandMats: tora ? [] : [M.band, bandTM], tora, toraMed, jijo, young };
   if (old) { /* taller, not wider: a longer body under the same head, and the old master's slight stoop */ const up = 0.2; torso.position.y += up; collar.position.y += up; tail.position.y += up; torso.rotation.x = 0.1; head.position.set(0, 0.95 + up, 0.075); }
   return root;
 }
