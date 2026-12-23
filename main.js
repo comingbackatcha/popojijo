@@ -609,7 +609,7 @@ function tbTick(dt) {
 }
 function thunderBark(lv) {
   BRK.cd = 0; bark(); BRK.cd = 2.4; const R = lv > 1 ? 8 : 6.2, cos = Math.cos(0.95), fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), inCone = (x, z, r) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > R + (r || 0)) return false; return d < 1.2 + (r || 0) || (dx * fx + dz * fz) / (d || 1) > cos; };
-  try { SND('thunderBark', { lv }); } catch (e) {} if (lv >= 2) impactHit(P.x + Math.sin(P.yaw) * 2.5, 1, P.z + Math.cos(P.yaw) * 2.5, 1); shake(0.22 + lv * 0.1, 0.35); rumble('boss'); hitstop(0.05); excite(0.8, 1.6); S.flags.tbUsed = (S.flags.tbUsed || 0) + 1;
+  try { SND('thunderBark', { lv }); } catch (e) {} if (lv >= 2) impactHit(P.x + Math.sin(P.yaw) * 2.5, 1, P.z + Math.cos(P.yaw) * 2.5, 1); shake(0.22 + lv * 0.1, 0.35); rumble('boss'); hitstop(0.05); excite(0.8, 1.6); S.flags.tbUsed = (S.flags.tbUsed || 0) + 1; TBR.lastUse = T;
   // the wave: three golden crescents rolling forward and widening, with dust kicked up beneath them
   for (let i = 0; i < 3; i++) { const g = new THREE.Mesh(new THREE.TorusGeometry(1, 0.028 + lv * 0.006, 6, 32, 1.9), new THREE.MeshBasicMaterial({ color: i === 1 ? '#ffd86a' : '#fff2c8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     const hold = new THREE.Group(); g.rotation.x = -Math.PI / 2; hold.add(g); hold.rotation.y = P.yaw - Math.PI / 2 - 0.95; hold.position.set(P.x, 0.3 + i * 0.28, P.z); g.renderOrder = 5; ZG.add(hold);
@@ -623,6 +623,54 @@ function thunderBark(lv) {
   if (!S.flags.tip_tbark2) { S.flags.tip_tbark2 = 1; setTimeout(() => toast('Thunder Bark! It knocks little foes dizzy and cracks stone in front of you.'), 500); }
   return n;
 }
+/* Version 48.9 (Sean: "Do the chapter 8 but also have some reminders every now and then how to use it but not in a annoying way"):
+   every save gets Thunder Bark when Popo reaches Sasanami. Hotaru brings a letter from Master Jijo, who stays home in the valley.
+   Saves already past Chapter 8 get the letter at the next calm moment. The Sasanami hidden treasure keeps its coins and ramen. */
+const TBG = { t: 0, on: false };
+const TBR = { lastUse: -1e9, lastRem: -1e9, t: 0 };
+function tbCalm() {
+  if (MODE !== 'play' || fading || P.dead || P.air || BOAT.on || (typeof CLM !== 'undefined' && CLM.st) || TB.on) return false;
+  if ((BOSS && BOSS.alive) || S.flags.fighting || (typeof CHAL !== 'undefined' && CHAL && CHAL.on) || heroIsTora()) return false;
+  if ($('toast').classList.contains('show')) return false; // wait for any tip on screen to finish first
+  for (const e of ENT.enemies) if (!e.dead && !e.gone && (e.alert || 0) > 0 && Math.hypot(e.x - P.x, e.z - P.z) < 14) return false;
+  return true;
+}
+function tbZoneAge() { if (S.zone !== TBR.zone) { TBR.zone = S.zone; TBR.zoneT = T; } return T - TBR.zoneT; }
+function tbGiftDue() { const f = S.flags; return !f.tbark && !!f.ch8 && (S.zone === 'sasanami' || chapterNow() >= 9); }
+function tbGiftTick(dt) {
+  if (TBG.on || !tbGiftDue()) { TBG.t = 0; return; }
+  if (!tbCalm()) { TBG.t = 0; return; }
+  TBG.t += dt; if (TBG.t < 2.5 || tbZoneAge() < 7) return;
+  tbGift();
+}
+function tbGift() {
+  TBG.on = true; const f = S.flags; f.tbark = 1; f.tip_tbark = 1; f.tbGift = 1; save();
+  try { SND('windBell'); } catch (e) {}
+  // Hotaru's glow swirls in around Popo before the letter
+  for (let i = 0; i < (PHONE ? 22 : 40); i++) { const a = Math.random() * 6.283, r = 0.6 + Math.random() * 1.2; FX.emit(P.x + Math.sin(a) * r, 0.8 + Math.random() * 1.4, P.z + Math.cos(a) * r, -Math.sin(a) * 0.8, 0.5, -Math.cos(a) * 0.8, 1.1, 0.07, '#ffe9a0', 0.9); }
+  try { if (HOT.m) HOT.flare = Math.max(HOT.flare || 0, 1); } catch (e) {}
+  const show = () => { if (MODE !== 'play' || fading) return setTimeout(show, 500); TBG.on = false;
+    say([['Hotaru', 'Hotaru zips in, glowing bright, with a little rolled letter sealed with a red paw print.'],
+      ['A letter from Master Jijo', '"Little one, the road past the valley is long, and the quiet is growing. Here is a lesson I was saving for you: Thunder Bark. Take a deep breath, hold your bark, then let it roll out like thunder. Stone cracks, and little foes reel."'],
+      ['Thunder Bark learned!', 'Hold ' + actText('w') + ' until gold sparks gather around Popo, about half a second, then let go. A quick tap is still a happy bark.']],
+      () => { try { SND('scrollLearn'); } catch (e) {} TBR.lastRem = T; save(); }); };
+  setTimeout(show, 1100);
+}
+/* gentle reminders: only when Thunder Bark would help right here (cracked stone just ahead, or a crowd of foes),
+   only if it hasn't been used for a while, at most one every 7 minutes, and they stop for good once it is used regularly */
+function tbRemTick(dt) {
+  const f = S.flags; if (!f.tbark || (f.tbUsed || 0) >= 10 || (f.tbRem || 0) >= 6) return;
+  TBR.t -= dt; if (TBR.t > 0) return; TBR.t = 1; if (window.__tbRemTest) { window.__tbRemTest = 0; TBR.lastUse = TBR.lastRem = T - 9999; }
+  if (TBR.lastRem < -1e8) TBR.lastRem = T - 240; // a fresh session waits a few minutes first
+  if (T - TBR.lastUse < 300 || T - TBR.lastRem < 420 || !tbCalmish() || tbZoneAge() < 25) return;
+  let why = '';
+  for (const r of ENT.rocks) if (!r.broken && Math.hypot(r.x - P.x, r.z - P.z) < 7) { why = ' It would crack that stone.'; break; }
+  if (!why) { let n = 0; for (const e of ENT.enemies) if (!e.dead && !e.gone && Math.hypot(e.x - P.x, e.z - P.z) < 9) n++; if (n >= 2) why = ' It knocks a whole group of foes dizzy.'; }
+  if (!why) return;
+  TBR.lastRem = T; f.tbRem = (f.tbRem || 0) + 1;
+  toast('Thunder Bark: hold ' + actText('w') + ' until the gold sparks gather, then let go.' + why);
+}
+function tbCalmish() { return MODE === 'play' && !fading && !$('toast').classList.contains('show') && !P.dead && !BOAT.on && !TB.on && !(BOSS && BOSS.alive) && !heroIsTora() && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on); }
 function bark() {
   if (MODE !== 'play' || P.dead || BRK.cd > 0 || (typeof BOAT !== 'undefined' && BOAT.on) || (typeof CLM !== 'undefined' && CLM.st)) return;
   BRK.cd = 1.6; BRK.t = 0.55; BRK.n++; S.flags.barks = (S.flags.barks || 0) + 1; idlePoke(); dailyTick('bark');
@@ -663,7 +711,7 @@ function bark() {
   if (typeof c13Bark === 'function') c13Bark(); if (typeof c14Bark === 'function') c14Bark(); if (typeof c15Bark === 'function') c15Bark(); if (typeof c16Bark === 'function') c16Bark(); if (typeof c17Bark === 'function') c17Bark(); if (typeof c18Bark === 'function') c18Bark(); if (typeof c19Bark === 'function') c19Bark(); if (typeof c20Bark === 'function') c20Bark(); if (typeof c21Bark === 'function') c21Bark(); if (typeof c22Bark === 'function') c22Bark();
   ptSet && ptSet(d => { d.barks = (d.barks || 0) + 1; });
 }
-function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; try { tbTick(dt); } catch (e) { TB.on = false; } }
+function barkTick(dt) { if (BRK.cd > 0) BRK.cd -= dt; if (BRK.t > 0) BRK.t -= dt; try { tbTick(dt); } catch (e) { TB.on = false; }  try { tbGiftTick(dt); tbRemTick(dt); } catch (e) {} }
 
 /* ---- Dig: soft mounds of earth (or snow) glint here and there. Sniff over one and Popo digs it up: coins, a bowl of ramen, or one of twelve lost bones ---- */
 const DIG_ZONES = { village: 3, mistwood: 2, pass: 2, cliffs: 2, fields: 2, falls: 1 }; // twelve mounds, six of them hold a lost bone
@@ -3980,7 +4028,7 @@ function openChest(c) {
   const lid = c.m.userData.lid; ANIMS.push({ t: 0, d: 0.5, f: k => lid.rotation.x = -1.9 * k });
   burst(c.x, 1, c.z, 30, '#ffe08a', 4, 0.5, 0.8, 2);
   setTimeout(() => {
-    let tbNew = false; if (c.item === 'cache') { S.coins += 10; S.ramen++; } else if (c.item === 'hoard') { S.coins += 20; S.ramen++; hud(); if (c.id === 'hid_sasanami' && !S.flags.tbark) { S.flags.tbark = 1; tbNew = true; } } else S.flags[c.item] = 1;
+    let tbNew = false; if (c.item === 'cache') { S.coins += 10; S.ramen++; } else if (c.item === 'hoard') { S.coins += 20; S.ramen++; hud(); } else S.flags[c.item] = 1;
     if (c.item === 'key' && ENT.ladder) ENT.ladder.visible = true;
     try { sfx(c.item === 'hoard' ? 'secret' : 'item'); } catch (e) {}
     const it = ITEMS[c.item], tk = { katana: 'lunge', smoke: 'smoke', shuriken: 'star' }[c.item]; say([['You found: ' + it[0], typeof it[1] === 'function' ? it[1]() : it[1]]], c.item === 'seal' ? sealAmbush : c.item === 'katana' ? katanaLesson : tk ? () => tutStart([tk], tk === 'lunge' ? 30 : 0) : null); hud(); save(); if (c.item === 'seal') refreshGates();
@@ -21257,6 +21305,8 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
     [19, 'ishigane', [0, -6.8, 0], 'c19boss'], [20, 'tsukiniwa', [0, -7.6, 0], 'c20boss'], [21, 'hajimari', [0, -6.4, 0], 'c21boss'], [22, 'tsukiura', [0, -6.4, 0], 'c22boss']];
   const bossSave = n => { const b = BR.find(q => q[0] === n); if (!b) return null; const keys = Object.keys(F22), i = keys.indexOf(b[3]), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k]; Object.assign(fl, SEEN); if (n === 7) Object.assign(fl, { c7at: 6, c7max: 6, c7d1: 1, c7d2: 1, c7d3: 1, c7d4: 1, c7d5: 1 }); return { zone: b[1], flags: fl, hp: 10, maxhp: 10, coins: 0, ramen: 2, at: b[2] }; };
   // test copy only: try Thunder Bark straight away, in Mistwood by the foes and the grey boulder
+  if ($('tTB2')) $('tTB2').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(9); sv.zone = 'sasanami'; sv.at = null; for (const k of ['tbark', 'tip_tbark', 'tip_tbark2', 'tbGift', 'tbUsed', 'tbRem']) delete sv.flags[k]; sv.hp = 10; sv.ramen = 3; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} startSoon(true, $('tTB2')); };
+  if ($('tTB3')) $('tTB3').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, -Math.PI / 2]; Object.assign(sv.flags, { tbark: 1, tip_tbark: 1, tip_tbark2: 1 }); delete sv.flags.tbUsed; delete sv.flags.tbRem; delete sv.flags.rock_mwrock; sv.hp = 10; sv.ramen = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__tbRemTest = 1; startSoon(true, $('tTB3')); };
   if ($('tTB')) $('tTB').onclick = () => { if (!titleLive() || START.pending) return; const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, -Math.PI / 2]; Object.assign(sv.flags, { tbark: 1, tip_tbark: 1 }); delete sv.flags.rock_mwrock; delete sv.flags.chest_mwcache; sv.hp = 10; sv.ramen = 2;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} window.__tbTest = true; startSoon(true, $('tTB')); setTimeout(() => { try { toast('Thunder Bark test: hold Bark (B key, or the dog button), wait for the gold sparkles, then let go. Try it on the grey boulder and the foes.'); } catch (e) {} }, 5000); };
   // Version 48.8: meet each new foe in the Mistwood clearing (Thunder Bark learned, the clearing's wisps gone)
@@ -21269,7 +21319,7 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   if ($('tCX2')) $('tCX2').onclick = () => { const sv = bossSave(1); sv.zone = 'mistwood'; sv.at = [-15.5, 12, Math.PI]; cxGo('tCX2', sv, 'wind', 'Guiding wind test: stand still for a moment, and the wind shows the way to your next goal.'); };
   if ($('tCX3')) $('tCX3').onclick = () => { const sv = bossSave(9); sv.zone = 'sasanami'; sv.at = null; cxGo('tCX3', sv, 'storm', 'Storm test: rain, lightning and rings on the river. Walk to the water to see it mirror the world.'); };
   if ($('tCX4')) $('tCX4').onclick = () => { const sv = bossSave(1); sv.zone = 'village'; sv.at = null; cxGo('tCX4', sv, 'talk', 'Talking faces test: talk to anyone in the village and watch their face.'); };
-  window.__cin = { CIN, TALK, MD, lightning, guideWind, inkBlowStart, impactHit, talkFind, talkFace, get WX() { return WX; } };
+  window.__tb = { TBG, TBR, tbGift, tbGiftDue, tbCalm, get T() { return T; }, set T(v) { T = v; } }; window.__cin = { CIN, TALK, MD, lightning, guideWind, inkBlowStart, impactHit, talkFind, talkFace, get WX() { return WX; } };
   window.__bossSave = bossSave; window.__moon = { moonOpen, moonB, chalStart, get CHAL() { return CHAL; }, shrineOpen, scrollShop, hidCount, dailyNow, dailyTick, dailyOpen, wardrobeOpen, sashApply, SASHES, startDodge, eatRamen, openChest: c => openChest(c) };
   const bw = $('tBoss'); if (bw) { BR.forEach(b => { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = b[0]; e.onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(bossSave(b[0]))); } catch (er) {} window.__bossJump = true; startSoon(true, e); }; bw.appendChild(e); }); }
   if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };
