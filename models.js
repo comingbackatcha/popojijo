@@ -512,13 +512,38 @@ export function makeChest() {
   add(lid, part(G.cyl(12), wood2, 0, 0, 0.35, 0.35, 1.0, 0.35, 0, 0, Math.PI / 2), part(G.box(), gold, 0.42, 0, 0.35, 0.06, 0.72, 0.72), part(G.box(), gold, -0.42, 0, 0.35, 0.06, 0.72, 0.72));
   root.add(blobShadow(0.8)); root.userData = { lid }; return root;
 }
-export function makeDrum(rim) {
+/* Version 49.4 (Sean picked ideas 1, 2 and 3 for the Mistwood drums): brush-painted symbols, a crescent moon, a sun and a star,
+   so the drums, the tablet and the gate all speak the same picture language */
+const _symCache = {};
+export function drumSymTex(kind, col, carved) {
+  const key = kind + col + (carved ? 'c' : ''); if (_symCache[key]) return _symCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const path = () => { x.beginPath();
+    if (kind === 'moon') { x.arc(128, 128, 86, 0.25 * Math.PI, 1.75 * Math.PI, false); x.arc(158, 112, 70, 1.62 * Math.PI, 0.44 * Math.PI, true); x.closePath(); }
+    else if (kind === 'sun') { x.arc(128, 128, 52, 0, Math.PI * 2); }
+    else { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 40 : 98; x.lineTo(128 + Math.cos(a) * r, 136 + Math.sin(a) * r); } x.closePath(); } };
+  const rays = () => { if (kind !== 'sun') return; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; x.moveTo(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70); x.lineTo(128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104); } };
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  // a soft dark ink edge first, then the colour, then a lighter brush sweep inside
+  x.strokeStyle = carved ? 'rgba(30,18,10,0.92)' : 'rgba(26,16,12,0.85)'; x.lineWidth = carved ? 22 : 18; path(); x.stroke(); rays(); x.lineWidth = carved ? 24 : 20; x.stroke();
+  x.fillStyle = col; path(); x.fill(); rays(); x.strokeStyle = col; x.lineWidth = 12; x.stroke();
+  x.globalAlpha = 0.35; x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.beginPath();
+  if (kind === 'moon') x.arc(128, 128, 70, 0.75 * Math.PI, 1.3 * Math.PI); else if (kind === 'sun') x.arc(128, 128, 34, 1.0 * Math.PI, 1.5 * Math.PI); else { x.moveTo(110, 96); x.lineTo(124, 70); } x.stroke(); x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _symCache[key] = t; return t;
+}
+export function drumSymMat(kind, col, carved) { return new THREE.MeshBasicMaterial({ map: drumSymTex(kind, col, carved), transparent: true, depthWrite: false, toneMapped: false }); }
+export function makeDrum(rim, kind) {
   const root = new THREE.Group();
   add(root, part(G.box(), mat('#4a2c1c'), -0.55, 0.55, 0, 0.12, 1.1, 0.12, 0, 0, 0.2), part(G.box(), mat('#4a2c1c'), 0.55, 0.55, 0, 0.12, 1.1, 0.12, 0, 0, -0.2));
   const d = new THREE.Group(); d.position.y = 1.1; d.rotation.x = Math.PI / 2 - 0.25; root.add(d);
-  add(d, part(G.cyl(18), mat('#9c4a2c'), 0, 0, 0, 0.6, 0.8, 0.6), part(G.cyl(18), mat('#efe3c6'), 0, 0.41, 0, 0.56, 0.02, 0.56), part(G.torus(0.08, 24), mat(rim), 0, 0.4, 0, 0.6, 0.6, 0.6, Math.PI / 2));
-  const sym = new THREE.Mesh(G.disc(), own(rim, { emissive: rim })); sym.position.y = 0.43; sym.rotation.x = -Math.PI / 2; sym.scale.setScalar(0.2); d.add(sym);
-  root.add(blobShadow(0.8)); root.userData = { d, sym }; return root;
+  add(d, part(G.cyl(18), mat('#9c4a2c'), 0, 0, 0, 0.6, 0.8, 0.6), part(G.cyl(18), kind ? own('#efe3c6', { emissive: '#2c271d' }) : mat('#efe3c6'), 0, 0.41, 0, 0.56, 0.02, 0.56), part(G.torus(0.08, 24), mat(rim), 0, 0.4, 0, 0.6, 0.6, 0.6, Math.PI / 2));
+  let sym; if (kind) { sym = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), drumSymMat(kind, rim)); sym.userData.s0 = 0.6; sym.scale.setScalar(0.6); }
+  else { sym = new THREE.Mesh(G.disc(), own(rim, { emissive: rim })); sym.scale.setScalar(0.2); }
+  sym.position.y = 0.425; sym.rotation.x = -Math.PI / 2; d.add(sym);
+  // Version 49.4b (Sean: "the drums can be hit from either side"): a second skin, rim and symbol on the back of each puzzle drum
+  let sym2 = null; if (kind) { add(d, part(G.cyl(18), own('#efe3c6', { emissive: '#2c271d' }), 0, -0.41, 0, 0.56, 0.02, 0.56), part(G.torus(0.08, 24), mat(rim), 0, -0.4, 0, 0.6, 0.6, 0.6, Math.PI / 2));
+    sym2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), drumSymMat(kind, rim)); sym2.userData.s0 = 0.6; sym2.scale.setScalar(0.6); sym2.position.y = -0.425; sym2.rotation.set(Math.PI / 2, 0, Math.PI); d.add(sym2); }
+  root.add(blobShadow(0.8)); root.userData = { d, sym, sym2 }; return root;
 }
 export function makeCrystal() {
   const root = new THREE.Group(), m = own('#9fe8ff', { emissive: '#1d6a8a', transparent: true, opacity: 0.9 });
@@ -531,8 +556,58 @@ export function makeRock() {
   add(root, part(G.sph(7), m, 0, 0.8, 0, 1.2, 1.0, 1.1), part(G.sph(6), m2, 0.5, 0.5, 0.4, 0.7, 0.6, 0.6), part(G.box(), mat('#2a2a30'), 0, 0.95, 0.95, 0.06, 0.9, 0.05, 0, 0, 0.4), part(G.box(), mat('#2a2a30'), 0.25, 0.7, 0.98, 0.05, 0.5, 0.05, 0, 0, -0.5));
   return root;
 }
-export function makeSign() {
+/* Version 49.5 (Sean picked "1, 2 and 3" to draw players to the Mistwood tablet): the old tablet is now a mossy standing stone,
+   taller than a sign, with the moon, sun and star carved in and softly lit, so it reads as special from across the clearing */
+export function makeTablet(seq) {
+  const root = new THREE.Group(), st = own('#7d817c'), st2 = mat('#62665f'), st3 = own('#6f736d'), moss = own('#5f7d3c'), moss2 = own('#4c6a31'), moss3 = own('#7a9a48'), face = own('#565a54');
+  // the low slab it stands on, cracked into two, with pebbles around its foot
+  add(root, part(G.box(), st2, -0.33, 0.11, 0, 0.64, 0.22, 0.62, 0, 0.03, 0), part(G.box(), st2, 0.34, 0.1, 0.01, 0.62, 0.2, 0.6, 0, -0.04, 0));
+  [[-0.78, 0.25, 0.1], [0.8, -0.2, 0.08], [0.55, 0.42, 0.06], [-0.6, -0.4, 0.07], [-0.2, 0.5, 0.05]].forEach(([x, z, r]) => add(root, part(G.sph(6), st3, x, r * 0.6, z, r, r * 0.7, r)));
+  // ferns and grass at the foot
+  [[-0.62, 0.36, 0.5], [0.66, 0.34, -0.4], [0.2, -0.38, 0.9], [-0.45, -0.34, 2.2]].forEach(([x, z, ry]) => { for (let i = 0; i < 4; i++) add(root, part(G.box(), i % 2 ? moss2 : moss3, x + Math.sin(i * 1.7) * 0.05, 0.16, z, 0.035, 0.34, 0.012, -0.45 - i * 0.12, ry + i * 1.3, 0)); });
+  const s = new THREE.Group(); s.rotation.z = 0.025; root.add(s);
+  // the stone: a tall slab with a rounded, uneven crown and one chipped shoulder
+  add(s, part(G.box(), st, 0, 1.0, 0, 1.06, 1.62, 0.3), part(G.sph(12), st, -0.06, 1.8, 0, 0.56, 0.22, 0.15), part(G.sph(9), st, 0.32, 1.78, 0, 0.26, 0.16, 0.14),
+    part(G.box(), st3, -0.53, 1.45, 0, 0.05, 0.4, 0.3, 0, 0, 0.12), part(G.box(), st3, 0.53, 0.55, 0.02, 0.04, 0.5, 0.28, 0, 0, -0.05));
+  add(s, part(G.box(), face, 0, 1.16, 0.151, 0.86, 1.0, 0.012)); // the carved face, a shade darker
+  add(s, part(G.box(), mat('#4b4f49'), 0, 1.67, 0.157, 0.9, 0.025, 0.004), part(G.box(), mat('#4b4f49'), 0, 0.65, 0.157, 0.9, 0.025, 0.004)); // its carved frame
+  // weathering: rain streaks down from the crown, and pale lichen spots
+  [[-0.36, 0.5], [-0.1, 0.35], [0.22, 0.55], [0.42, 0.3]].forEach(([x, l]) => add(s, part(G.box(), mat('#5b5e58'), x, 1.78 - l / 2, 0.153, 0.025, l, 0.003)));
+  [[-0.42, 0.42, 0.05, '#b7c08a'], [0.38, 0.9, 0.04, '#c9c79a'], [0.3, 0.35, 0.06, '#a9b47c'], [-0.4, 1.72, 0.035, '#c9c79a'], [0.12, 0.28, 0.03, '#b7c08a']].forEach(([x, y, r, c]) => { const l = new THREE.Mesh(G.disc(), mat(c)); l.position.set(x, y, 0.158); l.scale.set(r, r * 0.8, 1); s.add(l); });
+  // moss on the crown, the shoulders and the foot, with a few strands hanging over the edge
+  add(s, part(G.sph(8), moss, -0.3, 1.9, 0.02, 0.3, 0.1, 0.2), part(G.sph(8), moss2, 0.28, 1.88, -0.02, 0.24, 0.08, 0.18), part(G.sph(7), moss3, 0.02, 1.98, 0, 0.16, 0.05, 0.12),
+    part(G.sph(7), moss, 0.52, 1.5, 0.05, 0.08, 0.26, 0.18), part(G.sph(7), moss2, -0.53, 0.35, 0.08, 0.1, 0.24, 0.18), part(G.sph(7), moss, 0.44, 0.25, 0.12, 0.22, 0.09, 0.15), part(G.sph(7), moss3, -0.15, 0.06, 0.3, 0.32, 0.06, 0.13));
+  [[-0.46, 0.16], [-0.24, 0.1], [0.36, 0.13]].forEach(([x, l]) => add(s, part(G.box(), moss2, x, 1.86 - l / 2, 0.17, 0.03, l, 0.02)));
+  // a twisted straw rope with zigzag paper streamers, as on sacred stones
+  const rope = mat('#d9c48e'), rope2 = mat('#bfa66c'), pap = mat('#f5f1e6');
+  for (let i = 0; i < 9; i++) add(s, part(G.sph(6), i % 2 ? rope2 : rope, -0.5 + i * 0.125, 1.69 - Math.sin(i / 8 * Math.PI) * 0.03, 0.17, 0.075, 0.05, 0.05, 0, 0, 0.5));
+  [-0.27, 0.27].forEach(x => { add(s, part(G.box(), pap, x, 1.6, 0.18, 0.07, 0.07, 0.004), part(G.box(), pap, x + 0.035, 1.53, 0.18, 0.07, 0.07, 0.004), part(G.box(), pap, x, 1.46, 0.18, 0.07, 0.07, 0.004)); });
+  // three carved lines of old writing under the signs
+  add(s, part(G.box(), mat('#373833'), 0, 0.98, 0.159, 0.6, 0.035, 0.004), part(G.box(), mat('#373833'), 0, 0.88, 0.159, 0.5, 0.035, 0.004), part(G.box(), mat('#373833'), 0, 0.78, 0.159, 0.56, 0.035, 0.004));
+  const glows = [], syms = [];
+  (seq || []).forEach(([k, col], i) => { const x = (i - 1) * 0.28, p = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), drumSymMat(k, col, true)); p.position.set(x, 1.3, 0.162); p.userData.tsym = 1; s.add(p); syms.push(p);
+    // a soft light painted flat on the stone face behind each sign (a flat plate, so it never cuts into the stone)
+    const h = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: haloTex(), color: col, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); h.position.set(x, 1.3, 0.158); s.add(h); glows.push(h);
+    if (i < 2) { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.025), new THREE.MeshBasicMaterial({ color: '#2e2f2b' })); a.position.set(x + 0.14, 1.3, 0.163); a.userData.tsym = 1; s.add(a); } });
+  root.add(blobShadow(1.0)); root.userData = { glows, syms, stone: true, cols: (seq || []).map(q => q[1]), lit: [st, st3, moss, moss2, moss3, face] }; return root;
+}
+// Version 49.6: a small forest bird (sparrow-like) that perches on the Mistwood stone and takes off over the drums
+export function makeBird() {
+  const root = new THREE.Group(), b = mat('#5a4a3e'), b2 = mat('#3c322b'), cr = mat('#d8cbb4');
+  const body = new THREE.Group(); root.add(body);
+  add(body, part(G.sph(8), b, 0, 0.07, 0, 0.065, 0.06, 0.1), part(G.sph(8), cr, 0, 0.055, 0.03, 0.05, 0.045, 0.06), part(G.box(), b2, 0, 0.08, -0.11, 0.05, 0.012, 0.07, 0.3, 0, 0));
+  const head = new THREE.Group(); head.position.set(0, 0.12, 0.07); body.add(head);
+  add(head, part(G.sph(8), b, 0, 0, 0, 0.045, 0.042, 0.045), part(G.box(), mat('#d9a441'), 0, -0.005, 0.05, 0.015, 0.012, 0.03), part(G.sph(5), mat('#111111'), 0.03, 0.01, 0.022, 0.009, 0.009, 0.009), part(G.sph(5), mat('#111111'), -0.03, 0.01, 0.022, 0.009, 0.009, 0.009));
+  const wl = new THREE.Group(), wr = new THREE.Group(); wl.position.set(0.05, 0.09, 0); wr.position.set(-0.05, 0.09, 0); body.add(wl, wr);
+  add(wl, part(G.box(), b2, 0.06, 0, -0.01, 0.12, 0.01, 0.08)); add(wr, part(G.box(), b2, -0.06, 0, -0.01, 0.12, 0.01, 0.08));
+  root.userData = { body, head, wl, wr, bird: true }; root.traverse(o => { if (o.isMesh) o.userData.rev = 1; }); return root;
+}
+export function makeSign(seq) {
   const root = new THREE.Group(), w = mat('#7a5534');
+  if (seq) { // Version 49.4: the order, carved and painted on the tablet: moon, then sun, then star
+    const row = new THREE.Group(); row.position.set(0, 1.19, 0.066); root.add(row);
+    seq.forEach(([k, col], i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), drumSymMat(k, col, true)); p.position.x = (i - 1) * 0.29; row.add(p);
+      if (i < 2) { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.03), new THREE.MeshBasicMaterial({ color: '#3a2414' })); a.position.set((i - 0.5) * 0.29, 0, 0.001); row.add(a); const h = new THREE.Mesh(new THREE.CircleGeometry(0.026, 3), new THREE.MeshBasicMaterial({ color: '#3a2414' })); h.position.set((i - 0.5) * 0.29 + 0.04, 0, 0.001); row.add(h); } }); }
   add(root, part(G.box(), w, 0, 0.55, 0, 0.12, 1.1, 0.12), part(G.box(), mat('#a7794c'), 0, 1.05, 0.02, 0.9, 0.55, 0.08), part(G.box(), mat('#5a3d22'), 0, 1.05, 0.07, 0.6, 0.04, 0.01), part(G.box(), mat('#5a3d22'), 0, 0.95, 0.07, 0.5, 0.04, 0.01));
   root.add(blobShadow(0.4)); return root;
 }

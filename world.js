@@ -404,7 +404,7 @@ function mistwood() {
   // three drums: the tablet tells the order
   Z.drums.push({ id: 'sun', x: -6, z: -11, rim: '#e8a33a', n: 2 }, { id: 'star', x: 0, z: -13.5, rim: '#7fe0a0', n: 3 }, { id: 'moon', x: 6, z: -11, rim: '#b8d4ff', n: 1 });
   Z.drums.forEach(d => S.push(circ(d.x, d.z, 0.8, 2)));
-  Z.signs.push({ x: 0, z: -6.4, yaw: 0, tablet: true, text: "Carved in the old stone: 'First the Moon wakes. Then the Sun climbs. Last, the Star falls.' Strike the drums in that order." },
+  Z.signs.push({ x: 0, z: -6.4, yaw: 0, tablet: true, seq: [['moon', '#b8d4ff'], ['sun', '#e8a33a'], ['star', '#7fe0a0']], text: "Carved in the old stone: 'First the Moon wakes. Then the Sun climbs. Last, the Star falls.' Strike the drums in that order." },
     { x: 24, z: 6, yaw: -Math.PI / 2, text: 'Beware the wisps. They cannot see a ninja hidden in smoke... if only you had some.' });
   // the hidden alcove behind a cracked boulder
   S.push(box(-25.5, 8.6, 3.6, 0.5, 4), box(-25.5, 15.4, 3.6, 0.5, 4), box(-22.2, 9.9, 0.5, 1.1, 4), box(-22.2, 14.1, 0.5, 1.1, 4));

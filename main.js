@@ -868,6 +868,10 @@ function v37Pose(u, dt) {
 
 const SAVE_KEY = document.getElementById('tT15') ? 'pj3d-save-test' : 'pj3d-save'; // Version 49.1: the test copy keeps its own save
 function save() { if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: S.zone, flags: S.flags, hp: S.hp, maxhp: S.maxhp, coins: S.coins, ramen: S.ramen, at: P.safe })); } catch (e) {} }
+// Version 49.8: save what happened (flags, hearts, coins) but keep the place Continue starts from, so a scene that plays
+// near the drums never makes Continue drop Popo there
+function saveKeepSpot() { if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return; try { const d = loadSave(), at = d && d.zone === S.zone ? d.at : (Z && Z.spawn ? [Z.spawn[0], Z.spawn[1]] : P.safe);
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: S.zone, flags: S.flags, hp: S.hp, maxhp: S.maxhp, coins: S.coins, ramen: S.ramen, at })); } catch (e) {} }
 function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.zone ? d : null; } catch (e) { return null; } }
 
 let Z = null, ZG = null; // zone data and its scene group
@@ -875,7 +879,7 @@ const P = {
   x: 0, z: 0, y: 0, vx: 0, vz: 0, yaw: Math.PI, r: 0.42, model: null, swing: 0, swingHit: new Set(), lunge: 0, lungeCd: 0, lungeDir: [0, 0], lungeHit: new Set(),
   smoke: 0, smokeCd: 0, starCd: 0, inv: 0, dodge: 0, dodgeCd: 0, dodgeDir: [0, 1], perfect: false, combo: 0, swingK: 1, swingLen: 0.25, lastSwing: -9, queued: false, safe: [0, 18], safeT: 0, offT: 0, falling: 0, knock: [0, 0], walkT: 0, dead: false, parryT: 0, parryAt: -9, counterT: 0
 };
-const ENT = { npcs: [], enemies: [], chests: [], signs: [], drums: [], gates: [], rocks: [], shadows: [], bridges: [], ropes: [], stars: [], shots: [], coins: [], crystal: null, decor: [], threads: [] };
+const ENT = { npcs: [], enemies: [], chests: [], signs: [], drums: [], drumSigns: [], gates: [], rocks: [], shadows: [], bridges: [], ropes: [], stars: [], shots: [], coins: [], crystal: null, decor: [], threads: [] };
 const FILM = { hold: false };
 let MODE = 'title'; // title, intro, play, dialog, cine, pause, dead, end
 /* ---------------- anonymous play notes ----------------
@@ -1149,10 +1153,11 @@ function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const
   if (LKZ.lanterns) makeSkyLanterns();
   // NPCs
   for (const n of Z.npcs) { const m = n.kind === 'jijo' ? jijoModel() : MD.makeVillager(n.kind); m.position.set(n.x, 0, n.z); m.rotation.y = n.yaw; ZG.add(m); ENT.npcs.push(Object.assign({ m, hx: n.x, hz: n.z, t: Math.random() * 9 }, n)); }
-  for (const s of Z.signs) { const m = MD.makeSign(); m.position.set(s.x, 0, s.z); m.rotation.y = s.yaw; if (s.tablet) { m.scale.set(1.3, 1.1, 1.3); } ZG.add(m); ENT.signs.push(Object.assign({ m }, s)); Z.solids.push({ t: 'c', x: s.x, z: s.z, r: 0.25, h: 1.3 }); }
+  for (const s of Z.signs) { const stone = s.tablet && s.seq; const m = stone ? MD.makeTablet(s.seq) : MD.makeSign(s.seq); m.position.set(s.x, 0, s.z); m.rotation.y = s.yaw; if (s.tablet && !stone) { m.scale.set(1.3, 1.1, 1.3); } ZG.add(m); ENT.signs.push(Object.assign({ m }, s)); Z.solids.push({ t: 'c', x: s.x, z: s.z, r: stone ? 0.62 : 0.25, h: stone ? 2 : 1.3 }); }
   for (const c of Z.chests) { const m = MD.makeChest(); m.position.set(c.x, 0, c.z); m.rotation.y = c.yaw; ZG.add(m); const open = !!S.flags['chest_' + c.id]; if (open) m.userData.lid.rotation.x = -1.9; ENT.chests.push(Object.assign({ m, open }, c)); }
-  for (const d of Z.drums) { const m = MD.makeDrum(d.rim); m.position.set(d.x, 0, d.z); m.rotation.y = Math.atan2(-d.x, -6.4 - d.z) + Math.PI; ZG.add(m); ENT.drums.push(Object.assign({ m, glow: 0 }, d)); }
+  for (const d of Z.drums) { const m = MD.makeDrum(d.rim, d.id); m.position.set(d.x, 0, d.z); m.rotation.y = Math.atan2(-d.x, -6.4 - d.z); ZG.add(m); ENT.drums.push(Object.assign({ m, glow: 0 }, d)); }
   for (const g of Z.gates) ENT.gates.push(makeGate(g));
+  try { drumSignsMake(); } catch (e) {} try { revMake(); } catch (e) {}
   for (const r of Z.rocks) { if (S.flags['rock_' + r.id]) continue; const m = MD.makeRock(); m.position.set(r.x, 0, r.z); ZG.add(m); ENT.rocks.push(Object.assign({ m, broken: false }, r)); }
   for (const s of Z.shadows) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const h = MD.halo('#2a1840', 2.2 + Math.random(), 0.9); h.material.blending = THREE.NormalBlending; h.position.set(s.x - s.hw + i / 5 * s.hw * 2, 0.6 + (i % 3) * 0.8, s.z); g.add(h); } const wall = new THREE.Mesh(MD.G.box(), new THREE.MeshBasicMaterial({ color: '#1a0f2a', transparent: true, opacity: 0.75 })); wall.scale.set(s.hw * 2, s.h, s.hd * 2); wall.position.set(s.x, s.h / 2, s.z); g.add(wall); ZG.add(g); ENT.shadows.push(Object.assign({ g, wall }, s)); }
   for (const b of Z.bridges) { const g = new THREE.Group(); const L = b.z1 - b.z0; for (let i = 0; i < Math.ceil(L / 0.6); i++) { const p = MD.part(MD.G.box(), MD.mat('#8a5a3a'), (b.x0 + b.x1) / 2, -0.08, b.z0 + 0.3 + i * 0.6, b.x1 - b.x0, 0.14, 0.5); g.add(p); } for (const x of [b.x0, b.x1]) g.add(MD.part(MD.G.box(), MD.mat('#5a3a2a'), x, 0.6, (b.z0 + b.z1) / 2, 0.06, 0.06, L)); ZG.add(g); const on = !!S.flags[b.flag]; g.visible = on; g.scale.z = on ? 1 : 0.01; ENT.bridges.push(Object.assign({ g, on, grow: on ? 1 : 0 }, b)); }
@@ -4094,6 +4099,234 @@ function threadNear(t, x, z, reach, yaw, cone) {
 
 /* ---------------- puzzles and items ---------------- */
 let drumSeq = [];
+/* Version 49.4: three painted signs above the shrine gate, one for each drum in the tablet's order (moon, sun, star).
+   A right strike lights the next sign with a soft rising bell; a wrong one clears them all. */
+const DSIGN = [['moon', '#b8d4ff', 587.33], ['sun', '#e8a33a', 659.26], ['star', '#7fe0a0', 783.99]];
+function drumSignsMake() {
+  if (!Z.drums || Z.drums.length !== 3) return; const gt = Z.gates.find(g => g.flag === 'drums'); if (!gt) return;
+  const g = new THREE.Group(); g.position.set(gt.x, 0, gt.z + 0.22); ZG.add(g);
+  // a dark wooden board resting on the gate's top beam, with three round brass-rimmed plates
+  // it stands on the courtyard wall caps either side, so it stays put when the bars sink
+  g.add(MD.part(MD.G.box(), MD.mat('#4a2e1e'), 0, 3.05, -0.05, 3.6, 0.8, 0.1));
+  g.add(MD.part(MD.G.box(), MD.mat('#2e1c12'), 0, 3.48, -0.05, 3.85, 0.1, 0.16));
+  g.add(MD.part(MD.G.box(), MD.mat('#2e1c12'), -1.7, 2.55, -0.22, 0.14, 0.3, 0.14), MD.part(MD.G.box(), MD.mat('#2e1c12'), 1.7, 2.55, -0.22, 0.14, 0.3, 0.14));
+  const done = !!S.flags.drums;
+  DSIGN.forEach(([k, col], i) => {
+    const x = (i - 1) * 0.78;
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.345, 32), new THREE.MeshBasicMaterial({ color: '#8a6a3a' })); rim.position.set(x, 3.05, 0.006); rim.userData.dsig = 1; g.add(rim);
+    const bg = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32), new THREE.MeshBasicMaterial({ color: '#1e130c' })); bg.position.set(x, 3.05, 0.004); bg.userData.dsig = 1; g.add(bg);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), MD.drumSymMat(k, col)); p.position.set(x, 3.05, 0.012); p.userData.dsig = 1; g.add(p);
+    const h = MD.halo(col, 1.3, 0); h.position.set(x, 3.05, 0.05); g.add(h);
+    const q = { g, p, h, rim, k, col, lit: done ? 1 : 0, on: done, flash: 0 }; ENT.drumSigns.push(q); drumSignLook(q);
+  });
+  try { gatePayMake(g, gt, done); } catch (e) {}
+}
+/* Version 49.7 (Sean picked all three gate-opening ideas): when the third drum is struck, the drums boom moon, sun, star and a
+   brush-stroke of light runs up the path to the gate; the bars sink while the paper charms under the sign board flutter and
+   petals fall; then stone lanterns inside the courtyard light two by two up to the katana chest, and stay lit. */
+const GPAY = { charms: [], lamps: [], wave: null, petals: 0, flut: 0 };
+function waveTex() {
+  if (GPAY.tex) return GPAY.tex; const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+  // a soft brush stroke: bright at the leading end, thinning into a ragged tail
+  for (let i = 0; i < 90; i++) { const y = Math.random() * 256, w = (8 + 22 * (1 - y / 256)) * (0.6 + Math.random() * 0.5), a = 0.05 + 0.1 * (1 - y / 256);
+    const g = x.createLinearGradient(32 - w, 0, 32 + w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(32 - w, y, w * 2, 3 + Math.random() * 10); }
+  const t = new THREE.CanvasTexture(c); GPAY.tex = t; return t;
+}
+function gatePayMake(g, gt, done) {
+  GPAY.charms = []; GPAY.lamps = []; GPAY.wave = null; GPAY.petals = 0; GPAY.flut = 0;
+  // a straw rope under the sign board, with five zigzag paper charms (shide)
+  const rope = MD.mat('#d9c48e'); for (let i = 0; i < 13; i++) g.add(MD.part(MD.G.sph(6), rope, -1.5 + i * 0.25, 2.66 - Math.sin(i / 12 * Math.PI) * 0.06, 0.08, 0.13, 0.06, 0.06, 0, 0, 0.5));
+  const pap = MD.mat('#f6f2e7');
+  [-1.2, -0.6, 0, 0.6, 1.2].forEach(x => { const c = new THREE.Group(); c.position.set(x, 2.6 - Math.sin((x + 1.5) / 3 * Math.PI) * 0.05, 0.1); g.add(c);
+    c.add(MD.part(MD.G.box(), pap, 0, -0.06, 0, 0.09, 0.1, 0.006), MD.part(MD.G.box(), pap, 0.045, -0.15, 0, 0.09, 0.1, 0.006), MD.part(MD.G.box(), pap, 0, -0.24, 0, 0.09, 0.1, 0.006));
+    c.traverse(o => { if (o.isMesh) o.userData.gp = 1; }); GPAY.charms.push(c); });
+  // stone lanterns (toro) lining the walk from the gate to the katana chest
+  const ch = (Z.chests || []).find(c => c.item === 'katana') || { x: 0, z: -23.2 };
+  [[-1.3, -20.9], [1.3, -20.9], [-1.3, -22.0], [1.3, -22.0], [-1.0, -23.0], [1.0, -23.0]].forEach(([x, z], i) => {
+    const L = new THREE.Group(); L.position.set(ch.x + x, 0, z); ZG.add(L); const st = MD.mat('#7f837d'), paper = MD.own('#efe2c4', { emissive: '#ffb45a', emissiveIntensity: 0 });
+    L.add(MD.part(MD.G.box(), st, 0, 0.06, 0, 0.34, 0.12, 0.34), MD.part(MD.G.cyl(8), st, 0, 0.3, 0, 0.08, 0.38, 0.08), MD.part(MD.G.box(), st, 0, 0.52, 0, 0.3, 0.06, 0.3),
+      MD.part(MD.G.box(), paper, 0, 0.66, 0, 0.22, 0.22, 0.22), MD.part(MD.G.cone(4), st, 0, 0.86, 0, 0.26, 0.16, 0.26, 0, Math.PI / 4, 0), MD.part(MD.G.sph(5), st, 0, 0.97, 0, 0.04, 0.05, 0.04));
+    const h = MD.halo('#ffc070', 0.9, 0); h.position.set(0, 0.66, 0); L.add(h); L.traverse(o => { if (o.isMesh) o.userData.gp = 1; });
+    Z.solids.push({ t: 'c', x: ch.x + x, z, r: 0.2, h: 1 });
+    const lp = { L, paper, h, k: done ? 1 : 0, on: done, x: ch.x + x, z }; GPAY.lamps.push(lp); lampLook(lp); });
+  // the travelling stroke of light (flat on the path, not a ring)
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.2), new THREE.MeshBasicMaterial({ map: waveTex(), color: '#ffd889', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  w.rotation.x = -Math.PI / 2; w.position.set(gt.x, 0.035, -13); w.visible = false; w.userData.gp = 1; ZG.add(w); GPAY.wave = w;
+}
+function lampLook(lp) { lp.paper.emissiveIntensity = 1.6 * lp.k; lp.h.material.opacity = 0.55 * lp.k * (0.92 + 0.08 * Math.sin(T * 7 + lp.x * 3)); }
+function gatePayTick(dt) {
+  for (const lp of GPAY.lamps) { lp.k += ((lp.on ? 1 : 0) - lp.k) * Math.min(1, dt * 3); lampLook(lp); }
+  if (GPAY.flut > 0) { GPAY.flut = Math.max(0, GPAY.flut - dt * 0.35); GPAY.charms.forEach((c, i) => { c.rotation.x = Math.sin(T * 13 + i * 1.7) * 0.6 * GPAY.flut; c.rotation.z = Math.sin(T * 9 + i) * 0.25 * GPAY.flut; }); }
+  if (GPAY.petals > 0) { GPAY.petals -= dt; const gt = Z.gates.find(g => g.flag === 'drums'); if (gt && Math.random() < dt * (PHONE ? 22 : 34)) { const c = Math.random() < 0.6 ? '#ffd3de' : '#fff4f6';
+      DUST.emit(gt.x + (Math.random() - 0.5) * 3.6, 3.3 + Math.random() * 0.8, gt.z + 0.4 + (Math.random() - 0.5) * 1.2, 0.25 + (Math.random() - 0.5) * 0.3, -0.55 - Math.random() * 0.3, (Math.random() - 0.5) * 0.3, 3.2, 0.13 + Math.random() * 0.06, c, 0.95, 0.05, 0.5, 0); } }
+}
+function drumSignLook(q) {
+  const v = q.lit; q.p.material.color.setRGB(0.2 + 0.8 * v, 0.2 + 0.8 * v, 0.2 + 0.8 * v); q.p.material.opacity = 0.5 + 0.5 * v;
+  q.h.material.opacity = v * (0.55 + q.flash * 0.35); q.rim.material.color.set(v > 0.5 ? '#e8c27a' : '#8a6a3a');
+  const sc = 1 + q.flash * 0.12; q.p.scale.setScalar(sc);
+}
+function drumSignsTick(dt) {
+  for (const q of ENT.drumSigns) { const want = q.on ? 1 : 0; q.lit += Math.sign(want - q.lit) * Math.min(Math.abs(want - q.lit), dt * (q.on ? 4 : 2.5)); q.flash = Math.max(0, q.flash - dt * 1.6); drumSignLook(q); }
+}
+function drumSignsSet(n, wrong) {
+  ENT.drumSigns.forEach((q, i) => { const on = i < n; if (on && !q.on) { q.flash = 1; try { burst(q.g.position.x + (i - 1) * 0.78, 3.05, q.g.position.z + 0.1, 10, q.col, 2, 0.3, 0.5, 1); } catch (e) {} } q.on = on; });
+  if (wrong) for (const q of ENT.drumSigns) q.flash = 0;
+}
+/* Version 49.5: the stone tablet draws the eye. Its carved signs breathe softly until it is read; the first time Popo-Jijo
+   comes into the drum clearing the camera glides from the stone to the three drums (once, skippable); and when he passes near
+   the stone before reading it, his ears lift and he turns his head to it with a little sniff. */
+function tabletNow() { return ENT.signs.find(s => s.tablet && s.m && s.m.userData.stone) || null; }
+function tabletTick(dt) {
+  const tb = tabletNow(); if (!tb) return; const read = !!S.flags.readTablet;
+  const ud = tb.m.userData; ud.glows.forEach((h, i) => { const b = 0.5 + 0.5 * Math.sin(T * 1.6 - i * 0.9), f = REV.flare[i] || 0; h.material.opacity = (read ? 0.24 : 0.24 + 0.22 * b) + 0.6 * f; h.scale.setScalar(1 + (read ? 0 : 0.1 * b) + 0.7 * f); if (ud.syms[i]) ud.syms[i].scale.setScalar(1 + 0.22 * f); });
+  // fireflies in the signs' three colours drift up around the stone, more of them until it is read
+  ud.mt = (ud.mt || 0) + dt * (read ? 1.2 : 3.2); const near = Math.hypot(P.x - tb.x, P.z - tb.z) < 26;
+  while (ud.mt >= 1) { ud.mt -= 1; if (!near) continue; const a = Math.random() * 6.283, r = 0.6 + Math.random() * 0.9, c = ud.cols[(Math.random() * ud.cols.length) | 0] || '#fff2c0';
+    FX.emit(tb.x + Math.cos(a) * r, 0.3 + Math.random() * 1.4, tb.z + Math.sin(a) * r * 0.7 + 0.15, Math.cos(a + 1.6) * 0.18, 0.22 + Math.random() * 0.2, Math.sin(a + 1.6) * 0.12, 2.6 + Math.random() * 1.4, 0.07 + Math.random() * 0.05, c, 0.85, -0.02, 0.4, 0); }
+  // the glide: only on the way in, before the puzzle is done, with nothing else going on
+  if (S.flags.drums || S.flags.tabGlide || MODE !== 'play' || fading || BOSS || S.flags.fighting || P.air || P.dead || VISTA.want) return;
+  if (typeof TUT !== 'undefined' && TUT.on) return;
+  // Version 49.8 (Sean: "the game should walk over themselves and then when they are near the camera flies to the drums"):
+  // it plays only once Popo has walked right up to the stone, and only if he walked in from further away this visit,
+  // so loading a game that starts near the drums never sets it off
+  const dT = Math.hypot(P.x - tb.x, P.z - tb.z); if (dT > 9) REV.armed = true;
+  if (!REV.armed || dT > 4.5) return;
+  if (ENT.enemies.some(e => !e.dead && !e.scat && !e.passive && e.alert > 0 && Math.hypot(e.x - P.x, e.z - P.z) < 7)) return; // waits while a foe is after him
+  S.flags.tabGlide = 1; saveKeepSpot(); try { revStart(tb); } catch (e) {} // the once-flag is kept at once, but not Popo's spot by the drums
+  MODE = 'cine'; CINE = { t: 0, kind: 'tabglide', len: 4.0, tb, p0: camera.position.clone() }; cinema(true);
+}
+function tabGlideCam(C) {
+  // 1: settle in front of the stone; 2: rise behind it and look from drum to drum in the stone's own order, moon, then sun, then star
+  const tb = C.tb, e1 = ease(C.t / 0.9), e2 = ease((C.t - 0.9) / 0.6);
+  const fx = tb.x + 0.4, fy = 2.0, fz = tb.z + 3.4, bx = tb.x, by = 3.4, bz = tb.z + 1.6;
+  const cx = lerp(fx, bx, e2), cy = lerp(fy, by, e2), cz = lerp(fz, bz, e2);
+  camera.position.set(lerp(C.p0.x, cx, e1), lerp(C.p0.y, cy, e1), lerp(C.p0.z, cz, e1));
+  const dr = id => { const d = ENT.drums.find(q => q.id === id); return d ? [d.x, 1.15, d.z] : [0, 1.15, -12]; };
+  const pts = [[tb.x, 1.35, tb.z], dr('moon'), dr('sun'), dr('star')], go = [0.75, 1.8, 2.85], PAN = 0.55; // hold on the stone, then each drum in turn
+  let i = 0; while (i < 2 && C.t > go[i + 1]) i++;
+  const k = ease((C.t - go[i]) / PAN), a = pts[i], b = pts[i + 1];
+  camera.lookAt(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); fovOvr = lerp(46, 50, e2) - 2 * Math.sin(Math.PI * clamp(C.t / C.len, 0, 1)); C.focus = null; C.ap = 0.002;
+  // call and answer: as the camera leaves the stone for each drum, that sign on the stone flares with a koto note;
+  // as it settles on the drum, the drum catches the light and answers with a soft bell (together, the gate's melody)
+  C.cv = C.cv || 0; C.lit = C.lit || 0; const ids = ['moon', 'sun', 'star'], notes = [587.33, 659.26, 783.99];
+  if (C.cv < 3 && C.t > go[C.cv] - 0.05) { REV.flare[C.cv] = 1; try { SND('kotoNote', { f: notes[C.cv], v: 0.9 }); } catch (e) {} C.cv++; }
+  if (C.lit < 3 && C.t > go[C.lit] + PAN * 0.8) { const d = ENT.drums.find(q => q.id === ids[C.lit]); if (d) { d.glow = Math.max(d.glow, 0.9); fxLight(d.x, 2.2, d.z + 0.8, d.rim, 14, 1.1);
+      for (let n = 0; n < (PHONE ? 10 : 14); n++) { const an = Math.random() * 6.283; FX.emit(d.x + Math.cos(an) * 0.5, 1.1 + Math.random() * 0.6, d.z + Math.sin(an) * 0.5, Math.cos(an) * 0.25, 0.35 + Math.random() * 0.3, Math.sin(an) * 0.25, 1.6, 0.08, d.rim, 0.9, -0.05, 0.6, 0); } }
+    const f = notes[C.lit]; try { SND('bnote', { f, v: 0.26 }); } catch (e) {} C.lit++; }
+}
+/* Version 49.6 (Sean: "maybe a spotlight or something showcasing the headstone ... like the best games", then "All five"):
+   the first time Popo-Jijo comes into the drum clearing, a gust from his paws runs to the stone, the low mist rolls back from it,
+   the sunbeam through the canopy brightens on it while the rest of the clearing dims a little, and the birds on its crown take
+   off over the drums. Later, walking up to the stone lights its carvings moon, sun, star with soft koto notes (once a visit).
+   Until the puzzle is done a calm sunbeam stays on the stone; afterwards it fades. */
+const REV = { on: false, t: 0, beam: null, beamK: 0, birds: [], flare: [0, 0, 0], dim: 0, dimA: 1, carve: -1, carved: false, mist: 0 };
+function beamMat() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { uOp: { value: 0 }, uCol: { value: new THREE.Color('#ffe6b0') }, uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uOp, uT; uniform vec3 uCol; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main(){ float facing = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
+  float h = vUv.y, fade = smoothstep(0.0, 0.1, h) * (1.0 - smoothstep(0.45, 1.0, h));
+  float shimmer = 0.85 + 0.15 * sin(vUv.x * 37.0 + uT * 0.7) * sin(vUv.x * 11.0 - uT * 0.4);
+  float a = facing * fade * shimmer * uOp; if (a < 0.002) discard; gl_FragColor = vec4(uCol * (0.8 + 0.4 * (1.0 - h)), a); }` });
+}
+function revMake() {
+  REV.armed = false; REV.on = false; REV.beam = null; REV.birds = []; REV.flare = [0, 0, 0]; REV.carve = -1; REV.carved = false; REV.mist = 0;
+  const tb = tabletNow(); if (!tb) return;
+  REV.beamK = S.flags.drums ? 0 : 0.45;
+  if (!S.flags.drums) {
+    // the beam leans the way the sunlight falls, steep enough to reach down through the canopy
+    const dir = new THREE.Vector3(SUNDIR.x * 0.45, 1, SUNDIR.z * 0.45).normalize();
+    const g = new THREE.CylinderGeometry(1.0, 0.72, 11, 24, 1, true); g.translate(0, 5.5, 0);
+    const m = new THREE.Mesh(g, beamMat()); m.userData.rev = 1; m.frustumCulled = false; m.renderOrder = 4;
+    m.position.set(tb.x, 0, tb.z); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); ZG.add(m); REV.beam = { m, dir };
+  }
+  if (!S.flags.tabGlide && !S.flags.drums) [[-0.28, 0.4], [0.06, -0.3], [0.33, 0.9]].forEach(([x, ry], i) => {
+    const b = MD.makeBird(); b.scale.setScalar(1.7); b.position.set(tb.x + x, 1.98 + (i === 1 ? 0.06 : 0), tb.z + 0.02); b.rotation.y = ry; ZG.add(b);
+    REV.birds.push({ b, st: 'perch', t: Math.random() * 3, vx: 0, vy: 0, vz: 0, delay: 0.45 + i * 0.18, side: x }); });
+}
+function revStart(tb) {
+  REV.on = true; REV.t = 0;
+  // 1: a gust from Popo's paws to the stone (the game's own guiding wind, pointed at the stone)
+  try { const g0 = CMP.goal; CMP.goal = { x: tb.x, z: tb.z }; guideWind(true); CMP.goal = g0; CIN.gw.cd = 12; } catch (e) {}
+  // 2: the low mist rolls back from the stone in a slow ring
+  for (let n = 0; n < (PHONE ? 18 : 24); n++) { const a = n / (PHONE ? 18 : 24) * 6.283 + Math.random() * 0.2, r = 0.6 + Math.random() * 0.5, sp = 1.4 + Math.random() * 0.6;
+    smoke(tb.x + Math.cos(a) * r, 0.12 + Math.random() * 0.15, tb.z + Math.sin(a) * r, Math.cos(a) * sp, 0.02, Math.sin(a) * sp, 1.9 + Math.random() * 0.4, 0.7 + Math.random() * 0.3, '#d9dfdb', 0.11, 1.2); }
+}
+function revTick(dt) {
+  const tb = tabletNow(); if (!tb) return; const ud = tb.m.userData, done = !!S.flags.drums, dP = Math.hypot(P.x - tb.x, P.z - tb.z);
+  if (REV.on) REV.t += dt;
+  for (let i = 0; i < 3; i++) REV.flare[i] = Math.max(0, REV.flare[i] - dt * 0.9);
+  // the sunbeam: calm while the puzzle waits, bright during the reveal, gone once the gate is open
+  const reveal = REV.on && REV.t < 4.5;
+  const wantB = done ? 0 : reveal ? 1 : 0.45; REV.beamK += (wantB - REV.beamK) * Math.min(1, dt * (wantB > REV.beamK ? 2.2 : 0.8));
+  if (REV.beam) { const u = REV.beam.m.material.uniforms;
+    // fade it out when the camera comes close to (or inside) the shaft, so it never washes the whole screen
+    const cv = camera.position, d = REV.beam.dir, ox = cv.x - tb.x, oy = cv.y, oz = cv.z - tb.z, along = ox * d.x + oy * d.y + oz * d.z, off = Math.hypot(ox - d.x * along, oy - d.y * along, oz - d.z * along);
+    u.uOp.value = (PHONE ? 0.1 : 0.085) * REV.beamK * clamp((off - 1.4) / 2.2, 0, 1); u.uT.value = T; REV.beam.m.visible = REV.beamK > 0.01;
+    // dust drifting in the light
+    if (REV.beamK > 0.05 && dP < 30 && Math.random() < dt * (PHONE ? 5 : 8) * REV.beamK) { const h = 0.4 + Math.random() * 5, d = REV.beam.dir, r = (0.8 + h / 11 * 0.35) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
+      FX.emit(tb.x + d.x * h + Math.cos(a) * r, d.y * h, tb.z + d.z * h + Math.sin(a) * r, (Math.random() - 0.5) * 0.06, -0.04 + Math.random() * 0.05, (Math.random() - 0.5) * 0.06, 4 + Math.random() * 2, 0.035 + Math.random() * 0.03, '#fff0c8', 0.8, 0, 0.9, 0); } }
+  // the stone catches the light
+  const em = 0.075 * REV.beamK + 0.04 * Math.max(...REV.flare); for (const mt of ud.lit) { mt.emissive.set('#ffe2a8'); mt.emissiveIntensity = em; }
+  // the rest of the clearing a little dimmer: strong in the reveal, gentle while Popo is in the clearing before the puzzle is done
+  const wantD = done ? 0 : reveal ? 0.2 : dP < 14 ? 0.07 : 0; REV.dim += (wantD - REV.dim) * Math.min(1, dt * 1.5);
+  // low mist hugging the stone until the reveal parts it
+  if (!S.flags.tabGlide && !done && dP < 30) { REV.mist += dt * (PHONE ? 1.2 : 1.8); while (REV.mist >= 1) { REV.mist -= 1; const a = Math.random() * 6.283, r = 0.6 + Math.random() * 1.6;
+      smoke(tb.x + Math.cos(a) * r, 0.1 + Math.random() * 0.12, tb.z + Math.sin(a) * r, (Math.random() - 0.5) * 0.08, 0.01, (Math.random() - 0.5) * 0.08, 3.5, 0.7 + Math.random() * 0.4, '#d9dfdb', 0.08, 1.1); } }
+  // birds: little pecks while perched, then off over the drums toward the shrine, and away
+  for (const B of REV.birds) { const u = B.b.userData; B.t += dt;
+    if (B.st === 'perch') { u.head.rotation.x = Math.max(0, Math.sin(B.t * 2.3 + B.side * 9)) ** 8 * 0.7; u.head.rotation.y = Math.sin(B.t * 0.9 + B.side * 5) * 0.5; u.wl.rotation.z = 0.15; u.wr.rotation.z = -0.15;
+      if (REV.on && REV.t > B.delay) { B.st = 'fly'; B.t = 0; const tx = B.side * 9, tz = -21, dx = tx - B.b.position.x, dz = tz - B.b.position.z, L = Math.hypot(dx, dz); B.vx = dx / L * 4.5; B.vz = dz / L * 4.5; B.vy = 2.6; B.b.rotation.y = Math.atan2(dx, dz); if (B.side < 0) try { SND('flutter', { v: 0.8 }); } catch (e) {} } }
+    else if (B.st === 'fly') { const fl = Math.sin(B.t * 32); u.wl.rotation.z = 0.2 + fl * 1.0; u.wr.rotation.z = -0.2 - fl * 1.0; u.body.rotation.x = -0.35 + 0.2 * Math.min(1, B.t);
+      B.vy = Math.max(0.3, B.vy - dt * 0.9); B.b.position.x += B.vx * dt; B.b.position.y += B.vy * dt; B.b.position.z += B.vz * dt; if (B.t > 6) { B.st = 'gone'; ZG.remove(B.b); } } }
+  // walking up to the stone: its carvings light moon, sun, star with soft koto notes, once a visit (not on the visit the reveal played)
+  if (!done && !REV.carved && !REV.on && MODE === 'play' && dP < 3.2) { REV.carved = true; REV.carve = 0; }
+  if (REV.carve >= 0) { REV.carve += dt;
+    for (let i = 0; i < 3; i++) if (REV.carve - dt < i * 0.45 && REV.carve >= i * 0.45) { REV.flare[i] = 1; try { SND('kotoNote', { f: [587.33, 659.26, 783.99][i], v: 0.8 }); } catch (e) {} }
+    if (REV.carve > 1.6) REV.carve = -1; }
+}
+const PN = { k: 0, hy: 0, hx: 0, hz: 0, ez: 0, e: 0, ev: 0, yawT: 0, sniffed: false, off: false };
+function pnUndo() { if (REV.dimA !== 1) { hemi.intensity /= REV.dimA; sun.intensity /= REV.dimA; REV.dimA = 1; } const u = P.model && P.model.userData; if (!u || !u.head) return; u.head.rotation.y -= PN.hy; u.head.rotation.x -= PN.hx; u.head.rotation.z -= PN.hz; if (u.earL) u.earL.rotation.z += PN.ez; if (u.earR) u.earR.rotation.z -= PN.ez; PN.hy = PN.hx = PN.hz = PN.ez = 0; }
+function pnApply(dt) {
+  if (REV.dim > 0.002) { REV.dimA = 1 - REV.dim; hemi.intensity *= REV.dimA; sun.intensity *= REV.dimA; }
+  if (PN.off) return; const u = P.model && P.model.userData; if (!u || !u.head || !u.hero) return;
+  const tb = tabletNow(); let want = 0, yaw = 0;
+  if (tb && !S.flags.readTablet && MODE === 'play' && !P.air && P.swing <= 0 && P.lunge <= 0 && P.dodge <= 0) { const d = Math.hypot(tb.x - P.x, tb.z - P.z);
+    if (d < 4.2 && d > 0.9) { yaw = angDiff(P.model.rotation.y, Math.atan2(tb.x - P.x, tb.z - P.z)); if (Math.abs(yaw) < 2.2) want = 1; } }
+  PN.k += (want - PN.k) * Math.min(1, dt * (want ? 3.5 : 2.5));
+  // the ears spring up with a little bounce past the top, then settle, still soft and floppy
+  PN.ev += ((want ? 0.46 : 0) - PN.e) * 90 * dt - PN.ev * 9 * dt; PN.e += PN.ev * dt;
+  if (want && PN.k > 0.3 && !PN.sniffed) { PN.sniffed = true; SND('sniff', { v: 0.45 }); PN.ev += 4; } if (!want && PN.k < 0.05) PN.sniffed = false;
+  if (PN.k < 0.01 && Math.abs(PN.e) < 0.005) return;
+  if (want) PN.yawT = clamp(yaw, -0.8, 0.8);
+  // a curious dog's head tilt, which slowly sways while he looks
+  const tilt = (0.2 + 0.05 * Math.sin(T * 1.7)) * PN.k * (PN.yawT >= 0 ? -1 : 1);
+  PN.hy = PN.yawT * PN.k; PN.hx = -0.08 * PN.k; PN.hz = tilt; PN.ez = PN.e;
+  u.head.rotation.y += PN.hy; u.head.rotation.x += PN.hx; u.head.rotation.z += PN.hz; if (u.earL) u.earL.rotation.z -= PN.ez; if (u.earR) u.earR.rotation.z += PN.ez;
+}
+function gatePayCam(C) {
+  const gt = Z.gates.find(g => g.flag === 'drums') || { x: 0, z: -20 }, ch = (Z.chests || []).find(c => c.item === 'katana') || { x: 0, z: -23.2 }, t = C.t;
+  // camera: the drums and the path, then the gate, then up over it to the lanterns and the chest
+  const e1 = ease((t - 0.85) / 0.85), e2 = ease((t - 2.7) / 1.3);
+  // from the side the three drums stand in a line, so all of them fit even an upright phone; then through the torii to the gate; then low through the open gate
+  const A = [10.5, 4.0, -8.6], Bp = [0.9, 2.9, -15.6], Cp = [0, 1.95, -18.6];
+  const LA = [-1.5, 1.0, -12.2], LB = [0, 2.3, -20], LC = [ch.x, 0.6, ch.z + 0.1];
+  const lp = (a, b, c) => [0, 1, 2].map(i => lerp(lerp(a[i], b[i], e1), c[i], e2));
+  const p = lp(A, Bp, Cp), l = lp(LA, LB, LC); camera.position.set(p[0], p[1], p[2]); camera.lookAt(l[0], l[1], l[2]); fovOvr = PHONE ? 58 : 50; C.focus = null; C.ap = 0.002;
+  // 1: the drum wave, moon, sun, star, each with the real taiko
+  const ids = ['moon', 'sun', 'star']; C.b = C.b || 0;
+  while (C.b < 3 && t >= 0.1 + C.b * 0.32) { const d = ENT.drums.find(q => q.id === ids[C.b]); if (d) { d.glow = 1; try { SND('drumHit', { f: [466, 392, 330][C.b], v: 0.9 }); } catch (e) {} burst(d.x, 1.3, d.z, 10, d.rim, 3, 0.4, 0.5, 1); shake(0.12, 0.15); } C.b++; }
+  const w = GPAY.wave; if (w) { const k = clamp((t - 0.78) / 0.75, 0, 1); w.visible = k > 0 && k < 1; w.position.z = lerp(-13.4, gt.z + 1.2, ease(k)); w.material.opacity = Math.sin(Math.PI * k) * 0.85;
+    if (w.visible && Math.random() < 0.7) FX.emit(gt.x + (Math.random() - 0.5) * 1.1, 0.12, w.position.z + 1.2, 0, 0.5 + Math.random() * 0.4, 0, 0.9, 0.06, '#ffe2a0', 0.9, -0.1, 0.6, 0); }
+  // 2: the gate: a big boom, the bars sink, the charms flutter, petals fall
+  if (!C.g && t >= 1.5) { C.g = 1; refreshGates(); try { SND('drumBig', { v: 0.85 }); } catch (e) {} shake(0.25, 0.3); GPAY.flut = 1; GPAY.petals = 2.8; fxLight(gt.x, 2.6, gt.z + 1, '#ffe0a0', 18, 1.0); toast('The shrine gate opens!'); }
+  // 3: the lanterns light two by two up to the chest, then the chest glints
+  for (let i = 0; i < 3; i++) if (!C['l' + i] && t >= 3.0 + i * 0.42) { C['l' + i] = 1; for (const q of GPAY.lamps.slice(i * 2, i * 2 + 2)) { q.on = true; burst(q.x, 0.7, q.z, 6, '#ffc070', 1.5, 0.25, 0.4, 1); }
+    try { SND('kotoNote', { f: [392.0, 440.0, 587.33][i], v: 0.7 }); } catch (e) {} }
+  if (!C.c && t >= 4.4) { C.c = 1; fxLight(ch.x, 1.4, ch.z + 0.6, '#ffd98a', 12, 1.2); sparks(ch.x, 0.8, ch.z, 14, '#ffe6a0', 2); try { SND('chime', { rate: 1 }); } catch (e) {} }
+}
 function strikeDrum(d) {
   // Version 47.6d: the shrine drums play the recorded taiko, each with its own voice (moon high, sun middle, star low)
   d.glow = 1; try { SND('drumHit', { f: [0, 466, 392, 330][d.n] || 392, v: 0.95 }); } catch (e) { SND('step'); } rumble('drum');
@@ -4101,8 +4334,9 @@ function strikeDrum(d) {
   if (S.flags.drums) return;
   drumSeq.push(d.n);
   const want = [1, 2, 3].slice(0, drumSeq.length);
-  if (drumSeq.join() !== want.join()) { drumSeq = []; SND('wrong'); toast('The drums fall silent. Start again with the first.'); return; }
-  if (drumSeq.length === 3) { S.flags.drums = 1; refreshGates(); SND('confirm'); setTimeout(() => { try { SND('drumBig', { v: 0.8 }); } catch (e) {} }, 420); cine('drums'); save(); }
+  if (drumSeq.join() !== want.join()) { const had = ENT.drumSigns.some(q => q.on); drumSeq = []; try { drumSignsSet(0, true); } catch (e) {} SND('wrong'); toast(had ? 'The signs above the gate go dark. Start again with the Moon.' : 'The drums fall silent. Start again with the first.'); return; }
+  try { drumSignsSet(drumSeq.length); const nt = DSIGN[drumSeq.length - 1]; setTimeout(() => { try { SND('bnote', { f: nt[2], v: 0.55 }); SND('bnote', { f: nt[2] * 1.5, v: 0.18 }); } catch (e) {} }, 260); } catch (e) {}
+  if (drumSeq.length === 3) { S.flags.drums = 1; SND('confirm'); cine('drums'); save(); }
 }
 function hitCrystal() {
   const c = ENT.crystal; if (!c || c.lit) return; c.lit = true; S.flags[c.flag] = 1; c.m.userData.m.emissive.set('#5fd0ff');
@@ -4913,14 +5147,15 @@ function skyDawn(k) {
 }
 let CINE = null;
 function cine(kind) {
-  if (kind === 'drums') { MODE = 'cine'; CINE = { t: 0, kind, len: 3.2 }; cinema(true); toast('The shrine gate opens!'); }
+  if (kind === 'drums') { MODE = 'cine'; CINE = { t: 0, kind, len: 5.6 }; cinema(true); }
 }
 function cineCamera(dt) {
   const C = CINE; if (C.prevWait) { if (PRESS.has('a') && performance.now() - C.prevWaitAt > 600) { PRESS.delete('a'); prevDone(C); } else return; } CAPW.age += dt; if (C.lastT != null && C.t - C.lastT > 0.5) C.skipAll = true; if (C.hold && !capWaiting()) { C.hold = false; $('cap').classList.remove('wait'); } if (C.pre > 0) { if (!C.preOn) { C.preOn = true; prevShow(C.prev); if (C.prev) C.pre = Math.max(C.pre, capNeed(C.prev) / 1000); C.preUp = 0; } C.pre -= dt; C.preUp += dt; if (C.preUp > 2.5) C.prevRead = true; if (C.pre <= 0) prevShow(null); } else if (C.hold) { if (C.t < C.len && C.t < (C.holdT || 0) + 0.3) C.t += dt * 0.12; } else C.t += dt; C.lastT = C.t; const k = C.t / C.len;
   if (C.kind === 'boat') { if (BOAT.on) boatCamera(dt); if (C.t >= C.len) endCine(); return; }
   if (C6CAM[C.kind]) { C6CAM[C.kind](C, dt); if (C.t >= C.len) endCine(); return; }
   if (C7CAM[C.kind]) { C7CAM[C.kind](C, dt); if (C.t >= C.len) endCine(); return; }
-  if (C.kind === 'drums') { camera.position.set(0 + Math.sin(k) * 3, 4.5, -12 + k * 2); camera.lookAt(0, 1.2, -20); }
+  if (C.kind === 'tabglide') { tabGlideCam(C); if (C.t >= C.len) endCine(); return; }
+  if (C.kind === 'drums') { gatePayCam(C); if (C.t >= C.len) endCine(); return; }
   else if (C.kind === 'boss') {
     // 1: from behind Popo-Jijo, looking up as the dragon drops out of the sun; 2: his roar, close; 3: a low sweep with his name
     const B = BOSS, H = headPos(), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
@@ -5369,7 +5604,8 @@ function updateAnims(dt) {
     if (b.rest && Math.random() < 0.0015 && Math.hypot(P.x - b.x, P.z - b.z) < 16 && MODE === 'play') { b.swing = 0.25; b.glow = 0.8; SND('windBell'); } }
   ropeTick(dt);
   for (const b of ENT.bridges) if (b.growing) { b.grow = Math.min(1, b.grow + dt * 0.8); b.g.scale.z = Math.max(0.01, b.grow); b.g.position.z = (1 - b.grow) * b.z1 * 1; if (b.grow >= 1) { b.growing = false; b.on = true; b.g.position.z = 0; } }
-  for (const d of ENT.drums) { d.glow = Math.max(0, d.glow - dt * 1.5); d.m.userData.sym.scale.setScalar(0.2 + d.glow * 0.15); d.m.userData.d.position.y = 1.1 - d.glow * 0.05; }
+  try { drumSignsTick(dt); } catch (e) {} try { tabletTick(dt); } catch (e) {} try { revTick(dt); } catch (e) {} try { gatePayTick(dt); } catch (e) {}
+  for (const d of ENT.drums) { d.glow = Math.max(0, d.glow - dt * 1.5); for (const sy of [d.m.userData.sym, d.m.userData.sym2]) { if (!sy) continue; const s0 = sy.userData.s0; sy.scale.setScalar(s0 ? s0 * (1 + d.glow * 0.18) : 0.2 + d.glow * 0.15); } d.m.userData.d.position.y = 1.1 - d.glow * 0.05; }
   for (const n of ENT.npcs) { n.t += dt; const b = n.m.userData.body; b.position.y = n.wander ? Math.abs(Math.sin(n.t * 3.2)) * 0.025 : 0; if (n.m.userData.head && !n.m.userData.life) n.m.userData.head.rotation.y = Math.sin(n.t * 0.7) * 0.3;
     if (n.wander) { n.x = n.hx + Math.sin(n.t * 0.35) * n.wander; n.z = n.hz + Math.sin(n.t * 0.22) * 1.2; n.m.position.set(n.x, 0, n.z); n.m.rotation.y = Math.atan2(Math.cos(n.t * 0.35), 0.5); }
     else if (Math.hypot(n.x - P.x, n.z - P.z) < 4 || (n.id === 'elder' && ECALL.hop > 0)) n.m.rotation.y += angDiff(n.m.rotation.y, Math.atan2(P.x - n.x, P.z - n.z)) * Math.min(1, dt * 3);
@@ -6089,7 +6325,33 @@ function applyQuality() {
 $('mGfx').onclick = () => { LK.setLevel(LK.nextLevel()); applyQuality(); $('mGfx').textContent = 'Graphics: ' + LK.LEVEL_NAMES[Q.id]; };
 function closeMenu() { if (AU.paused) { AU.paused = false; audioApply(); } $('menu').classList.remove('show'); $('controls').classList.remove('show'); $('opts').classList.remove('show'); storyClose(); if (MODE === 'pause' && !RECAP.on) MODE = 'play'; }
 $('mResume').onclick = closeMenu; $('mRamen').onclick = () => { closeMenu(); eatRamen(); };
-$('mTitle').onclick = () => { closeMenu(); toTitle(); };
+$('mTitle').onclick = () => { if (!(typeof CHAL !== 'undefined' && CHAL && CHAL.on)) try { save(); } catch (e) {} closeMenu(); toTitle(); };
+/* Version 49.3 (Sean: "There is no way currently to exit off of the game ... ensure it saves where I left off"):
+   Save and quit stores the spot, silences every sound, stops the game drawing and shows a quiet card, so the app can simply be
+   closed. Leaving the app any other way (home, another app, locking the phone) pauses, saves and silences it too.
+   A web app can't close itself on iPhone, so the card says the app can now be closed. */
+const QUIT = { on: false };
+function audioSleep() {
+  try { if (typeof SILENT_EL !== 'undefined' && SILENT_EL && !SILENT_EL.paused) SILENT_EL.pause(); } catch (e) {}
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+  try { if (AU.ctx && AU.ctx.state === 'running') { const r = AU.ctx.suspend(); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
+  try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+}
+function leaveSave() { if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return false; if (MODE === 'play' || MODE === 'pause' || MODE === 'dialog' || MODE === 'photo') { try { save(); } catch (e) {} return true; } return false; }
+function saveQuit() {
+  leaveSave(); try { if (PH.on) photoExit(); } catch (e) {} $('menu').classList.remove('show'); $('controls').classList.remove('show'); $('opts').classList.remove('show');
+  if (MODE === 'play') MODE = 'pause'; AU.paused = true; try { audioApply(); } catch (e) {} audioSleep();
+  QUIT.on = true; $('quitCard').classList.add('show'); document.body.classList.add('quitOn');
+}
+function quitBack() {
+  if (!QUIT.on) return; QUIT.on = false; $('quitCard').classList.remove('show'); document.body.classList.remove('quitOn'); AU.paused = false; wake(); try { audioApply(); } catch (e) {}
+  last = performance.now(); requestAnimationFrame(frame); try { closeMenu(); } catch (e) {} toTitle();
+}
+$('mQuit').onclick = () => saveQuit(); $('quitBack').onclick = () => quitBack();
+// leaving the app any other way: pause, save the spot and silence everything, so nothing keeps playing in the background
+function appHidden() { if (MODE === 'play') { try { openMenu(); } catch (e) {} } leaveSave(); audioSleep(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) appHidden(); });
+window.addEventListener('pagehide', appHidden); document.addEventListener('freeze', appHidden);
 $('mChal').onclick = () => { closeMenu(); if (typeof chalLeave === 'function') chalLeave(); };
 $('mMusic').oninput = e => { AU.music = +e.target.value; audioApply(); audioSavePrefs(); };
 $('mSfx').oninput = e => { AU.sfx = +e.target.value; audioApply(); audioSavePrefs(); };
@@ -6197,7 +6459,7 @@ $('e4Stay').onclick = () => { wake(); $('end4').classList.remove('show'); loadZo
 $('e3Stay').onclick = () => { wake(); $('end3').classList.remove('show'); loadZone('village', [0, 22, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
 $('mAssist').onclick = () => { S.flags.assist = S.flags.assist ? 0 : 1; save(); $('mAssist').textContent = 'Assist: ' + (S.flags.assist ? 'On' : 'Off'); };
 $('e2Stay').onclick = () => { wake(); $('end2').classList.remove('show'); loadZone('summit', [0, -6, Math.PI]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
-$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
+$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1' || CINE.kind === 'tabglide' || CINE.kind === 'drums')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
 
 
 /* ================= Chapter 3: The Moonless Night =================
@@ -9521,7 +9783,7 @@ function step(dt) {
   if (MODE === 'dialog') { const ch = $('dlgChoices').querySelectorAll('button'); if (ch.length) { if (PRESS.has('a')) (document.activeElement && [...ch].includes(document.activeElement) ? document.activeElement : ch[0]).click(); else if (PRESS.has('e') || PRESS.has('b')) ch[ch.length - 1].click(); } else if (PRESS.has('a')) nextDlg(); }
   else if (MODE === 'pause') { if (MAP.open) mapKeys(); else if (PRESS.has('menu')) closeMenu(); }
   else if (MODE === 'photo') { if (PRESS.has('menu')) photoExit(); else if (PRESS.has('a')) photoShot(); }
-  else if (MODE === 'cine') { if (CINE && CINE.prevWait) { if (PRESS.has('a') && performance.now() - CINE.prevWaitAt > 600) { PRESS.delete('a'); prevDone(CINE); } PRESS.delete('a'); } if (PRESS.has('a') && CINE && CINE.hold && capRelease()) PRESS.delete('a'); if (PRESS.has('a') && CINE && CINE.kind === 'intro') CINE.skipped = true; if (PRESS.has('a') && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } }
+  else if (MODE === 'cine') { if (CINE && CINE.prevWait) { if (PRESS.has('a') && performance.now() - CINE.prevWaitAt > 600) { PRESS.delete('a'); prevDone(CINE); } PRESS.delete('a'); } if (PRESS.has('a') && CINE && CINE.hold && capRelease()) PRESS.delete('a'); if (PRESS.has('a') && CINE && CINE.kind === 'intro') CINE.skipped = true; if (PRESS.has('a') && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1' || CINE.kind === 'tabglide' || CINE.kind === 'drums')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } }
   else if (MODE === 'play') {
     for (const a of PRESS) tutNote(a);
     if (PRESS.has('menu')) openMenu();
@@ -9640,6 +9902,7 @@ function uiDayTick(dt) {
   if (on !== UIDAY.on) { UIDAY.on = on; document.body.classList.toggle('ui-day', on); }
 }
 function frame(now) {
+  if (QUIT.on) return; // saved and quit: nothing draws until the player comes back
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (FILM.hold && window.StoryFilm && StoryFilm.on && StoryFilm.time < StoryFilm.END - 1.6) return; // the story film covers the screen: save the phone's power
@@ -9649,7 +9912,7 @@ function frame(now) {
   padPoll(dt);
   if (window.__audit) { try { window.__audit(MODE, CINE, scene, P.model, S.zone); } catch (e) {} } // test-only hook: the character check reads every scene (unset in the game)
   { const ic = MODE === 'cine' && !!CINE && /^(intro|ch\dintro|home|win\d?|fallsIn)$/.test(CINE.kind); if (ic !== FRAME_IC) { FRAME_IC = ic; document.body.classList.toggle('incine', ic); } }
-  if (!window.__pause) { try { lifeUndo(); } catch (e) {} step(dt); try { lifeApply(dt); } catch (e) { LIFE.on = false; } }
+  if (!window.__pause) { try { lifeUndo(); } catch (e) {} try { pnUndo(); } catch (e) {} step(dt); try { lifeApply(dt); } catch (e) { LIFE.on = false; } try { pnApply(dt); } catch (e) { PN.off = true; } }
   if (window.__camOvr) window.__camOvr(camera, P);
   else if (MODE === 'title') titleCam(dt);
   else { updateCamera(dt); if (Z && Z.camWall) camWallClamp(Z.camWall); }
@@ -9899,7 +10162,7 @@ $('tStory').onclick = () => { if (!titleLive()) return; $('sgate').classList.add
 // a returning player has heard the story: the first tap just wakes the sound and opens the title
 FILM.back = !!loadSave(); if (FILM.back) { const sg = $('sgate'); sg.classList.add('back'); sg.setAttribute('aria-label', 'Tap to continue'); sg.querySelector('.go').textContent = 'TAP TO CONTINUE'; sg.querySelector('.nt').textContent = 'Watch the story any time from the title.'; }
 requestAnimationFrame(frame);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !QUIT.on) wake(); });
 // test hooks
 /* ================= Version 32 ================= */
 /* ---- smoother on phones: the still parts of each model are joined into one draw per material ---- */
@@ -9945,7 +10208,7 @@ function mergeStatic(root, refs, skip) {
 }
 function mergeZone() {
   if (!MRG.on || !ZG) return 0;
-  const skip = new Set(); for (const g of ENT.gates) if (g.grp) skip.add(g.grp); for (const s of ENT.shadows) if (s.g) skip.add(s.g); if (BOSS && BOSS.m) skip.add(BOSS.m); if (ENT.ladder) skip.add(ENT.ladder);
+  const skip = new Set(); for (const g of ENT.gates) if (g.grp) skip.add(g.grp); for (const q of ENT.drumSigns) if (q.g) skip.add(q.g); for (const q of ENT.signs) if (q.m && q.m.userData.stone) skip.add(q.m); for (const s of ENT.shadows) if (s.g) skip.add(s.g); if (BOSS && BOSS.m) skip.add(BOSS.m); if (ENT.ladder) skip.add(ENT.ladder);
   const ents = []; for (const k in ENT) ents.push(ENT[k]);
   const refs = mrgRefs(ZG, ents); let n = 0;
   for (const c of ZG.children) { if (skip.has(c)) continue; n += mergeStatic(c, refs, skip); }

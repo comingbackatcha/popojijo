@@ -321,6 +321,9 @@ Object.assign(SFX, {
   // Version 48.6: a hidden treasure found: a soft koto run up the In scale (E F A B E), a warm low pad and one high bell; no flute, no brass, no bends
   secret: (t, D, p) => { const v = _pv(p); pad(t, [hz('E3'), hz('B3'), hz('E4')], 2.2, 0.03 * v, D); [329.63, 349.23, 440.0, 493.88, 659.26].forEach((f, i) => koto(t + i * 0.11, f, 0.1 * v, D, 1.6)); koto(t + 0.62, 523.25, 0.07 * v, D, 1.8); koto(t + 0.62, 659.26, 0.08 * v, D, 2.2); bell(t + 0.75, 1318.5, 0.035 * v, D, 2.6); },
   // a skill scroll learned: two soft koto notes and a bell in D yo
+  // Version 49.6: one soft koto note (the Mistwood stone's carvings), and a little flutter of wings
+  kotoNote: (t, D, p) => { const v = _pv(p); koto(t, (p && p.f) || 440, 0.1 * v, D, 1.6); },
+  flutter: (t, D, p) => { const v = _pv(p); for (let i = 0; i < 7; i++) sweepNoise(t + i * 0.055, D, 900, 2200, 0.045, 0.05 * v * (1 - i * 0.1), 'bandpass', 1.6, 0.03); },
   scrollLearn: (t, D, p) => { const v = _pv(p); [293.66, 440.0, 587.33].forEach((f, i) => koto(t + i * 0.13, f, 0.09 * v, D, 1.4)); bell(t + 0.4, 880.0, 0.04 * v, D, 2.2); },
   vista: (t, D) => { pad(t, [hz('E3'), hz('B3'), hz('F#4'), hz('G#4')], 3.6, 0.035, D); sweepNoise(t, D, 300, 1800, 2.4, 0.04, 'bandpass', 0.6, 0.9); ['E5', 'B5', 'E6', 'F#6', 'B6'].forEach((n, i) => bell(t + 0.5 + i * 0.32, hz(n), 0.035 - i * 0.004, D, 3.2)); },
   // lava: a thick bubble rising and bursting, with a hiss of steam
