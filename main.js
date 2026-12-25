@@ -5982,7 +5982,11 @@ function compassUI(dt) {
     CMP.dEl.style.display = '';
     const txt = (d < 2.5 ? 'Here: ' : '') + g.name + (d >= 2.5 ? ' · ' + Math.round(d) + ' m' : ''); if (CMP.dEl.textContent !== txt) { CMP.dEl.textContent = txt; CMP.dW = 0; }
     // Version 42.3: the label follows the goal's mark but never runs off the edge of the screen
-    { if (!CMP.dW) CMP.dW = CMP.dEl.offsetWidth; const cl = c.getBoundingClientRect().left, m = 6, sx = cl + x, cx = CMP.dW ? Math.min(Math.max(sx, CMP.dW / 2 + m), innerWidth - CMP.dW / 2 - m) : sx; CMP.dEl.style.left = (cx - cl).toFixed(1) + 'px'; }
+    { if (!CMP.dW) CMP.dW = CMP.dEl.offsetWidth; const cl = c.getBoundingClientRect().left, m = 6, sx = cl + x, cx0 = CMP.dW ? Math.min(Math.max(sx, CMP.dW / 2 + m), innerWidth - CMP.dW / 2 - m) : sx;
+      // Version 51.2: the goal label slides along under the compass; where a scroll card sits in a top corner, it stops beside the card instead of under it
+      let cx = cx0; const tu = $('tut'); if (CMP.dW && tu && tu.classList.contains('show') && TUT.on) { const tr = tu.getBoundingClientRect(), db = CMP.dEl.getBoundingClientRect();
+        if (tr.top < db.bottom + 2 && tr.bottom > db.top - 2) { if (tr.right < innerWidth / 2) cx = Math.max(cx, tr.right + CMP.dW / 2 + m); else cx = Math.min(cx, tr.left - CMP.dW / 2 - m); } }
+      CMP.dEl.style.left = (cx - cl).toFixed(1) + 'px'; }
     $('cmpL').style.display = edge && r < 0 ? 'block' : 'none'; $('cmpR').style.display = edge && r > 0 ? 'block' : 'none';
   } else { CMP.gEl.style.display = 'none'; CMP.dEl.style.display = 'none'; $('cmpL').style.display = $('cmpR').style.display = 'none'; }
   // landmarks within about twenty metres, fading in as Popo nears them
@@ -6180,6 +6184,12 @@ function legendUI(dt) {
 
 /* training: teaches by doing, one move at a time; skippable, and each lesson shows only once */
 const TUT = { on: false, i: 0, steps: [], acc: 0, n: 0, px: 0, pz: 0, yaw: 0, okT: 0, life: 0, timeout: 0, shownT: 0, pend: null };
+// Version 51.2: the slim strip a sideways phone gets says only what to press
+const TUTSHORT = {
+  move: () => glyphMove(), look: () => glyphLook(), jump: () => 'Press ' + glyph('j'),
+  claw: () => 'Press ' + glyph('a') + ' three times', dodge: () => 'Press ' + glyph('e') + ' to roll',
+  bark: () => (RES.on ? 'Near Mochi, press ' : 'Press ') + glyph('w'), talk: () => 'Follow the paws, then ' + useG('Talk')
+};
 const TUTS = {
   move: () => ['Move', glyphMove()],
   look: () => ['Look around', glyphLook()],
@@ -6282,13 +6292,39 @@ function tutShow() {
   const k = TUT.steps[TUT.i], [h, body] = TUTS[k](), basic = TUT.steps.length > 1;
   e.querySelector('.th').textContent = basic ? "Jijo's scroll " + (TUT.i + 1) + ' of ' + TUT.steps.length : 'New move';
   const jj = basic && JIJO_SAY[k] && TINK[k]; e.classList.toggle('scroll', !!jj);
-  e.querySelector('.tt').textContent = h; e.querySelector('.tb2').innerHTML = jj ? `<div class="tink"><svg viewBox="0 0 64 64">${TINK[k]}</svg></div><div class="tw"><div class="tsay">“${esc(JIJO_SAY[k])}”</div><div class="tdo">${body}</div></div>` : body;
+  e.querySelector('.tt').textContent = h; e.querySelector('.tb2').innerHTML = jj ? `<div class="tink"><svg viewBox="0 0 64 64">${TINK[k]}</svg></div><div class="tw"><div class="tsay">“${esc(JIJO_SAY[k])}”</div><div class="tdo">${body}</div></div>${TUTSHORT[k] ? '<div class="tshort">' + TUTSHORT[k]() + '</div>' : ''}` : body;
   if (jj && TUT.sayK !== k + TUT.i) { TUT.sayK = k + TUT.i; try { sfx('kotoNote', { f: [392, 440, 523, 587, 659, 523, 440][TUT.i % 7] }); } catch (er) {} }
   e.querySelector('.td').innerHTML = basic ? TUT.steps.map((s, i) => `<i class="${i < TUT.i ? 'ok' : i === TUT.i ? 'cur' : ''}"></i>`).join('') : '';
-  e.classList.toggle('done', TUT.okT > 0); e.classList.add('show');
+  if (TUT.plK !== k + TUT.i) { TUT.plK = k + TUT.i; TUT.moved = false; }
+  e.classList.toggle('done', TUT.okT > 0); e.classList.add('show'); tutPlace();
   document.body.classList.toggle('tut-look', k === 'look' && INPUT.mode === 'touch');
   document.body.classList.toggle('tut-move', k === 'move' && INPUT.mode === 'touch');
 }
+// Version 51.1 (Sean, Dec 25: the Bark scroll covered the Bark button on his iPhone held sideways):
+// the scroll card never sits on a button, the move stick, the compass, the hearts or the path ahead of Popo.
+function tutPlace() {
+  const e = $('tut'); if (!e || !e.classList.contains('show')) return;
+  e.classList.remove('tight', 'slim', 'line'); e.style.left = e.style.top = e.style.right = e.style.transform = '';
+  const vis = el => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return null; const b = el.getBoundingClientRect(); return b.width > 2 && b.height > 2 ? b : null; };
+  const W = innerWidth, H = innerHeight, m = 8, land = W > H;
+  const obs = []; for (const el of document.querySelectorAll('#stick,#bBark,#bSniff,#bRamen,#bMoon,.abtns .pb,#hud .rightTop .ib,#compass,#compass .dist,#hearts')) { const b = vis(el); if (b) obs.push(b); }
+  // Version 51.2 (Sean: the card in the middle blocked the view ahead of Popo): the path in front of Popo is kept clear too
+  // while Popo stands still to read a new scroll, the full scroll may show; once Popo walks or looks around, it rolls up out of the way
+  if (TUT.moved) obs.push(land ? { left: W * 0.34, right: W * 0.66, top: H * 0.24, bottom: H * 0.86 } : { left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.8 });
+  const hits = (l, t, w, h) => l < 0 || t < 0 || l + w > W || t + h > H || obs.some(b => Math.min(l + w, b.right) - Math.max(l, b.left) > 1 && Math.min(t + h, b.bottom) - Math.max(t, b.top) > 1);
+  const under = sel => { let y = 0; for (const el of document.querySelectorAll(sel)) { const b = vis(el); if (b) y = Math.max(y, b.bottom); } return y + m; };
+  const here = () => { const r = e.getBoundingClientRect(); return !hits(r.left, r.top, r.width, r.height); };
+  // first the usual spot: the full scroll, then a smaller card, then a slim strip (just the move's name and what to press)
+  const mode = c => { e.classList.remove('tight', 'slim', 'line'); if (c) e.classList.add(...c.split(' ')); };
+  for (const c of ['', 'tight', 'slim', 'slim line']) { mode(c); if (here()) return; }
+  // then the corners that are left: under the hearts, under the top-right buttons (a one-line strip on the smallest screens)
+  const tl = under('#hearts, #hud>div:first-child'), tr = under('#hud .rightTop .ib');
+  for (const c of ['slim', 'slim line']) { mode(c); const r = e.getBoundingClientRect(), w = r.width, h = r.height;
+    for (const [l, t] of [[12, Math.min(tl, r.top)], [W - w - 12, tr]]) if (!hits(l, t, w, h)) { e.style.left = Math.round(l) + 'px'; e.style.top = Math.round(t) + 'px'; e.style.right = 'auto'; e.style.transform = 'none'; return; } }
+  // nothing is fully clear: the one-line strip in the usual spot, nudged up as far as the hearts allow
+  mode('slim line'); const r = e.getBoundingClientRect(); if (tl < r.top) { e.style.top = Math.round(tl) + 'px'; e.style.transform = 'none'; }
+}
+addEventListener('resize', () => { try { setTimeout(tutPlace, 60); } catch (er) {} });
 function tutNote(a) { if (!TUT.on || TUT.okT > 0) return; const k = TUT.steps[TUT.i], w = TUT_ACT[k]; if (w && w[0] === a) TUT.n++; }
 function tutEnd(skipped) {
   ptTut(TUT.steps, skipped ? (TUT.why || 'skipped') : 'finished', TUT.auto); TUT.why = null; pracGone(); resEnd();
@@ -6301,6 +6337,8 @@ function tutEnd(skipped) {
 function tutUpdate(dt) {
   if (!TUT.on) { if (TUT.pend && MODE === 'play') { const q = TUT.pend; TUT.pend = null; tutStart(q.list, q.timeout); } return; }
   if (MODE !== 'play') return;
+  if (!TUT.moved && ((P.inM || 0) > 0.2 || camManualT > 0)) { TUT.moved = true; TUT.plT = 0; }
+  TUT.plT = (TUT.plT || 0) - dt; if (TUT.plT <= 0) { TUT.plT = 0.5; tutPlace(); } // buttons come and go (Lock shows when a foe appears): keep the card clear of them
   if (!document.body.classList.contains('talking')) TUT.shownT += dt;
   if (TUT.pend && TUT.shownT >= TIPMIN && TUT.okT <= 0) { const q = TUT.pend; TUT.pend = null; TUT.why = 'replaced'; tutEnd(true); tutStart(q.list, q.timeout); return; }
   TUT.life += dt; if (TUT.timeout && TUT.life > TUT.timeout && TUT.shownT >= TIPMIN) { TUT.why = 'timed_out'; return tutEnd(true); }
@@ -6528,7 +6566,7 @@ function hintsUI(dt) {
   const toastOn = $('toast').classList.contains('show');
   while (HN.q.length && HN.q[0].raw && HN.q[0].exp < T) HN.q.shift();
   if (HN.q.length && HN.q[0].raw && !toastOn && performance.now() - toastEndAt > 400) { const q = HN.q.shift(); toast(q.t, q.again); }
-  else if (HN.q.length && !toastOn && HN.wT <= 0 && T >= HN.q[0].at && performance.now() - toastEndAt > 2000) { const q = HN.q.shift(); if (!q.still || q.still()) toast('Tip: ' + q.t, q.again); }
+  else if (HN.q.length && !toastOn && HN.wT <= 0 && T >= HN.q[0].at && performance.now() - toastEndAt > 2000 && !(TUT.on && $('tut').classList.contains('show'))) { const q = HN.q.shift(); if (!q.still || q.still()) toast('Tip: ' + q.t, q.again); }
   // stuck: the same goal for a long while with nothing to fight, and Master Jijo's voice drifts in
   const g = CMP.goal, key = g ? g.name + '|' + (g.away ? S.zone : '') : '';
   if (key !== HN.key) { HN.key = key; HN.idle = 0; HN.said = 0; }
