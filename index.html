@@ -285,6 +285,26 @@ kbd{min-width:22px;height:22px;padding:0 6px;margin:0 1px;border-radius:6px;bord
 #tut .td:empty{display:none}
 #tut .td i{width:18px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
 #tut .td i.ok{background:#7fe08a}#tut .td i.cur{background:#ffd27a}
+#tut.scroll{background:linear-gradient(180deg,rgba(244,232,204,.96),rgba(228,210,172,.95));border-color:#8a5a2a;color:#2a1a10;box-shadow:0 6px 24px rgba(0,0,0,.35),inset 0 0 0 3px rgba(138,90,42,.18)}
+#tut.scroll::before,#tut.scroll::after{content:'';position:absolute;left:-5px;right:-5px;height:6px;border-radius:4px;background:linear-gradient(90deg,#5a3418,#8a5a2a 20%,#8a5a2a 80%,#5a3418)}
+#tut.scroll::before{top:-4px}#tut.scroll::after{bottom:-4px}
+#tut.scroll .th{color:#8a3a1a}#tut.scroll .tt{color:#3a1e0c}
+#tut.scroll .tb2{display:flex;gap:10px;align-items:center}
+#tut .tink{flex:0 0 52px;height:52px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,236,.9),rgba(232,214,178,.4));display:flex;align-items:center;justify-content:center}
+#tut .tink svg{width:44px;height:44px;fill:#1f140c;stroke:#1f140c;stroke-width:0}#tut .tink svg .w{fill:none;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+#tut .tw{flex:1;min-width:0}#tut .tsay{font-style:italic;color:#4a2c14;margin-bottom:2px}
+#tut.scroll .tdo{font-weight:600}#tut.scroll kbd,#tut.scroll .tb{color:#fff3da}
+#tut.scroll #tutSkip{color:#5a3418;border-color:rgba(90,52,24,.5)}
+#tut.scroll.done{border-color:#3e8a4a}#tut.scroll.done .tt::after{color:#2e7a3a}
+#courage{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;z-index:16}
+#courage.on{animation:cwIn 1.7s ease-out forwards}
+#courage .cwm{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f6d58a,#c08a3a 55%,#6a4418);border:4px solid #e8c070;box-shadow:0 0 0 3px rgba(60,30,8,.6),0 8px 30px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+#courage .cwm svg{width:64px;height:64px;fill:#4a2a0c}
+#courage .cwt{font-family:var(--display);font-size:56px;line-height:1;color:#fff4d6;margin-top:-14px;text-shadow:0 0 14px rgba(255,190,80,.9),0 3px 0 #6a3a10}
+#courage .cwn{white-space:nowrap;font-family:var(--display);font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:#ffe2a8;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:4px}
+@keyframes cwIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}26%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1.04)}}
+#bBark.cw{box-shadow:0 0 0 3px #ffd25a,0 0 18px rgba(255,210,90,.8);animation:cwPulse .4s ease-in-out infinite alternate}
+@keyframes cwPulse{to{transform:scale(1.12)}}
 #tut.done{border-color:#7fe08a}
 #tut.done .tt::after{content:' ✓';color:#9ff0a8}
 #tutSkip{position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#e8d8c0;font-size:11px;font-weight:700}
@@ -874,7 +894,7 @@ body.quitOn #hud,body.quitOn #pad,body.quitOn #toast,body.quitOn #menu{visibilit
   <div class="hintline">New here? A short training starts with a New Adventure, and Controls shows every move for touch, keyboard and controller.</div>
   <div class="rotTip"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M20 8.5a9 9 0 0 1 0 7M18.6 15.2l1.4.3.3-1.4"/></svg>Tip: turn your phone sideways for a wider view.</div>
   <div class="a2hs" id="a2hs"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><rect x="4.5" y="10" width="15" height="11" rx="2"/></svg><span>Play it like an app: tap Share, then <b>Add to Home Screen</b>.</span></div>
-  <div class="privline">This version doesn't record your play. <span class="verTag">Version 49.8</span></div>
+  <div class="privline">This version doesn't record your play. <span class="verTag">Version 51.0</span></div>
 </div>
 
 <div id="stam" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="18" class="sb"/><circle cx="22" cy="22" r="18" class="sf"/></svg></div>
@@ -888,7 +908,7 @@ body.quitOn #hud,body.quitOn #pad,body.quitOn #toast,body.quitOn #menu{visibilit
   <div class="row"><label>Sounds</label><input id="mSfx" type="range" min="0" max="1" step="0.05"></div>
   <div class="menuBtns" style="margin-top:14px"><button class="big" id="mResume">Resume</button><button class="big ghost" id="mQuit">Save and quit</button><button class="big ghost" id="mSound">Sound: On</button><button class="big ghost" id="mStory">Story so far</button><button class="big ghost" id="mCtl">Controls</button><button class="big ghost" id="mOpt">Options</button><button class="big ghost" id="mPhoto">Photo mode</button><button class="big ghost" id="mRamen">Eat ramen</button><button class="big ghost" id="mGfx">Graphics: High</button><button class="big ghost" id="mAssist">Assist: Off</button><button class="big ghost" id="mChal" style="display:none">Leave challenge</button><button class="big ghost" id="mTitle">Title screen</button></div>
   
-  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 49.8</div>
+  <div class="privline verTag" style="margin-top:10px;text-align:center">Version 51.0</div>
 </div></div>
 
 <div class="ov" id="quitCard" style="background:rgba(6,5,12,.9);align-items:center;justify-content:center;z-index:60"><div class="card" style="text-align:center;max-width:min(420px,92vw)">
@@ -1139,6 +1159,7 @@ body.quitOn #hud,body.quitOn #pad,body.quitOn #toast,body.quitOn #menu{visibilit
 <script>/* Home Screen version: if the game can't start (no 3D support, a file that won't load), say so on the loading screen instead of waiting forever */
 (function(){var g=document.getElementById('sgate');function fail(m){if(!g||!g.classList.contains('loading')||g.dataset.fail)return;g.dataset.fail='1';var lt=g.querySelector('.lt');if(lt){lt.textContent='Popo-Jijo couldn\u2019t start here. Close it and open it again.';var d=document.createElement('div');d.className='lterr';d.textContent=String(m||'').slice(0,140);lt.parentNode.appendChild(d);}}
 window.__popoFail=fail;window.addEventListener('error',function(e){fail(e&&e.message)});})();</script>
+<div id="courage" aria-hidden="true"><div class="cwm"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="40" rx="11" ry="9"/><circle cx="18" cy="27" r="5"/><circle cx="26" cy="19" r="5.4"/><circle cx="38" cy="19" r="5.4"/><circle cx="46" cy="27" r="5"/></svg></div><div class="cwt">勇</div><div class="cwn">Courage Within</div></div>
 <script type="module" src="main.js" onerror="window.__popoFail&&__popoFail('A game file didn\u2019t load')"></script>
 </body>
 </html>
