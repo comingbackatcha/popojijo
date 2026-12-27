@@ -673,7 +673,7 @@ function tbRemTick(dt) {
 function tbCalmish() { return MODE === 'play' && !fading && !$('toast').classList.contains('show') && !P.dead && !BOAT.on && !TB.on && !(BOSS && BOSS.alive) && !heroIsTora() && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on); }
 function bark() {
   if (MODE !== 'play' || P.dead || BRK.cd > 0 || (typeof BOAT !== 'undefined' && BOAT.on) || (typeof CLM !== 'undefined' && CLM.st)) return;
-  BRK.cd = 1.6; BRK.t = 0.55; BRK.n++; S.flags.barks = (S.flags.barks || 0) + 1; idlePoke(); dailyTick('bark');
+  BRK.cd = 1.6; BRK.t = 0.55; BRK.n++; S.flags.barks = (S.flags.barks || 0) + 1; idlePoke(); dailyTick('bark'); try { wrBark(); } catch (e) {}
   const tora = heroIsTora();
   setTimeout(() => { try { SND('barkRing'); } catch (e) {} }, 60); rumble('clink', 0.6);
   if (tora) { const u = P.model.userData, md = u.toraMed; if (md && md.material) { const mm = md.material; ANIMS.push({ t: 0, d: 0.6, f: k => { mm.emissiveIntensity = 0.6 + 3 * (1 - k); } }); }
@@ -1109,7 +1109,7 @@ function clearZone() {
   for (const k in ENT) if (Array.isArray(ENT[k])) ENT[k].length = 0;
   if (ENT.refl) { try { ENT.refl.dispose(); } catch (e) {} ENT.refl = null; } ENT.crystal = null; ENT.water = null; ENT.lava = null; ENT.ladder = null; ENT.shrine = null; FX.clear(); DUST.clear(); FIRE.clear(); SMOKE.clear(); FXL.intensity = 0; BOSS = null; C4 = null; SO = null; C5 = null; KG = null; SKYL = null; ENT.bell = null; ZAPS.length = 0; if (typeof BOAT !== 'undefined') { rideOff(); BOAT.on = false; BOAT.m = null; BOAT.rib = null; BOAT.sled = false; BOAT.av = null; C6 = null; KZ = null; KZL = null; OB = null; MOON0 = null; hotReset(); camera.up.set(0, 1, 0); } if (STORM.bolt && STORM.bolt.parent) STORM.bolt.parent.remove(STORM.bolt);
 }
-function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const bo = $('bossObj'); if (bo && bo.className) { bo.className = ''; bo.dataset.k = ''; } try { if (typeof HN !== 'undefined' && HN.q) HN.q = HN.q.filter(q => !q.raw); } catch (e) {} } // Version 48.3: a fight's task card never follows Popo to another area
+function loadZone(id, at, opts) { P.cineHide = false; if (id !== S.zone) { const bo = $('bossObj'); if (bo && bo.className) { bo.className = ''; bo.dataset.k = ''; } try { if (typeof HN !== 'undefined' && HN.q) HN.q = HN.q.filter(q => !q.raw); } catch (e) {} try { const w = $('whisper'); if (w && w.classList.contains('show')) { w.classList.remove('show'); if (typeof HN !== 'undefined') HN.wT = 0; } } catch (e) {} try { const rt = $('raceT'); if (rt) rt.classList.remove('show'); if (typeof C10 !== 'undefined' && C10 && C10.race) C10.race = null; } catch (e) {} } // Version 51.6: a race timer never follows Popo out of the Hayate Cliffs // Version 48.3: a fight's task card never follows Popo to another area
   if (id === 'narushima' || id === 'raijinden') { try { if (typeof tkLoad === 'function') tkLoad(); } catch (e) {} } // Version 47.6: fetch the recorded taiko before the first drum
   if (id === 'peak' && (S.flags.boss || (typeof CHAL !== 'undefined' && CHAL && CHAL.on) || !S.flags.shuriken)) S.flags.gemPrac = 1;
   if (S.flags.ch5boss && S.zone === 'village' && id !== 'village') S.flags.fest0 = 1; // the festival ends once Popo heads off again
@@ -1286,6 +1286,478 @@ function inkSealCanvas(sz) {
   x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 160; k++) { x.fillStyle = 'rgba(0,0,0,' + (0.2 + R() * 0.6) + ')'; x.beginPath(); x.arc(R() * sz, R() * sz, sz * (0.002 + R() * 0.009), 0, 6.283); x.fill(); }
   return o;
 }
+/* Version 51.4: festival night sky. On clear nights outdoors, paper sky lanterns drift up from the land around Popo, now and then a shooting
+   star streaks down and lands glowing nearby (pick it up to make a wish: +5 coins), and over the snow chapters soft green lights ripple in the north. */
+const FNS = { on: 0, lan: [], g: null, tex: null, star: null, next: 14, wish: 0, aur: [], told: 0 };
+const FNS_SKIP = new Set(['echoes', 'kseal', 'frostcave', 'bellhall', 'archive', 'raijinden', 'seabed', 'kagaminoma', 'observatory', 'inkvale', 'mirror', 'teahouse', 'foxtower', 'aurora', 'snowpath']);
+function fnsLanTex() {
+  if (FNS.tex) return FNS.tex; const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 52, 2, 32, 52, 32); g.addColorStop(0, 'rgba(255,200,110,0.85)'); g.addColorStop(0.45, 'rgba(255,140,50,0.28)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 96);
+  // the paper body: wider at the top, a warm flame showing through, a dark rim at the open bottom
+  x.beginPath(); x.moveTo(21, 34); x.lineTo(43, 34); x.lineTo(40, 66); x.lineTo(24, 66); x.closePath();
+  const b = x.createLinearGradient(0, 34, 0, 66); b.addColorStop(0, '#ffcf7a'); b.addColorStop(0.7, '#ffb24d'); b.addColorStop(1, '#ff8a2a'); x.fillStyle = b; x.fill();
+  x.fillStyle = 'rgba(120,40,10,0.55)'; x.fillRect(24, 64, 16, 2.5); x.fillStyle = 'rgba(255,250,220,0.9)'; x.beginPath(); x.ellipse(32, 60, 3, 4.5, 0, 0, 6.283); x.fill();
+  FNS.tex = new THREE.CanvasTexture(c); FNS.tex.colorSpace = THREE.SRGBColorSpace; return FNS.tex;
+}
+function fnsInit() {
+  if (FNS.g) return; FNS.g = new THREE.Group(); scene.add(FNS.g);
+  for (let i = 0; i < (PHONE ? 7 : 11); i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fnsLanTex(), transparent: true, depthWrite: false, fog: false, opacity: 0 }));
+    sp.scale.set(1.35, 2.0, 1); sp.renderOrder = 3; FNS.g.add(sp); FNS.lan.push({ sp, t: 0, life: 0, vx: 0, vz: 0, ph: Math.random() * 6 }); }
+  // the shooting star: a thin bright streak with a fading tail, drawn as a stretched quad
+  const sm = new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uA; varying vec2 vU; void main(){ float tail = pow(max(vU.x, 0.0), 2.2); float wy = (vU.y - 0.5) * 7.0, hx = (vU.x - 0.985) * 40.0, hy = (vU.y - 0.5) * 4.0; float w = exp(-wy * wy); float head = exp(-hx * hx) * exp(-hy * hy); vec3 c = mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.97, 0.85), vU.x); gl_FragColor = vec4(c * (tail * w + head * 1.6) * uA, 1.0); }' });
+  FNS.star = { m: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sm), t: 0, on: false, a: new THREE.Vector3(), b: new THREE.Vector3() };
+  FNS.star.m.frustumCulled = false; FNS.star.m.renderOrder = 4; FNS.star.m.visible = false; FNS.g.add(FNS.star.m);
+}
+function fnsLaunch(L) {
+  // somewhere ahead of the camera, out past the near ground, so it rises into the view rather than across Popo
+  const yaw = Math.atan2(camera.position.x - P.x, camera.position.z - P.z) + Math.PI + (Math.random() - 0.5) * 2.0, r = 6 + Math.random() * 16;
+  L.sp.position.set(P.x + Math.sin(yaw) * r, (P.y || 0) + 0.6 + Math.random() * 1.6, P.z + Math.cos(yaw) * r);
+  L.t = L.pre || 0; L.pre = 0; L.life = 24 + Math.random() * 10; L.vx = (Math.random() - 0.5) * 0.3; L.vz = (Math.random() - 0.5) * 0.3; L.vy = 0.16 + Math.random() * 0.12;
+  if (L.t) { L.sp.position.y += L.vy * L.t; }
+}
+function fnsStarTex() {
+  if (FNS.stex) return FNS.stex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 1, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.18, 'rgba(255,236,170,0.8)'); g.addColorStop(0.5, 'rgba(170,200,255,0.18)'); g.addColorStop(1, 'rgba(150,180,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(255,250,225,0.95)';
+  x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 4 : 26; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath(); x.fill();
+  FNS.stex = new THREE.CanvasTexture(c); FNS.stex.colorSpace = THREE.SRGBColorSpace; return FNS.stex;
+}
+function fnsStar() {
+  // find a clear spot on the ground ahead of Popo for it to land
+  const S0 = FNS.star, F = floorsNow(), SL = solidsNow(), fy = Math.atan2(P.x - camera.position.x, P.z - camera.position.z);
+  let L = null; for (let k = 0; k < 24 && !L; k++) { const a = fy + (Math.random() - 0.5) * 1.6, r = 6 + Math.random() * 8, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (onFloor(x, z, F) && !blocked(x, z, 0.7, SL)) L = [x, z]; }
+  if (!L) return false;
+  const gy = rampLift(L[0], L[1]) + 0.55, side = Math.random() < 0.5 ? -1 : 1;
+  S0.b.set(L[0], gy, L[1]); S0.a.set(L[0] + Math.sin(fy) * 30 + Math.cos(fy) * side * 18, gy + 42, L[1] + Math.cos(fy) * 30 - Math.sin(fy) * side * 18);
+  S0.t = 0; S0.on = true; S0.m.visible = true; S0.landed = false;
+  if (!FNS.frag) { FNS.frag = new THREE.Sprite(new THREE.SpriteMaterial({ map: fnsStarTex(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0 })); FNS.frag.renderOrder = 4; FNS.g.add(FNS.frag);
+    const pm = new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    FNS.pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 5, 10, 1, true), pm); FNS.pillar.renderOrder = 3; FNS.g.add(FNS.pillar); }
+  FNS.frag.visible = FNS.pillar.visible = false; FNS.fragT = 0;
+  try { SND('chime', { rate: 1.9, v: 0.12 }); } catch (e) {}
+  return true;
+}
+function fnsLand() {
+  const S0 = FNS.star; S0.landed = true; FNS.fragT = 0.001; FNS.frag.visible = FNS.pillar.visible = true; FNS.frag.position.copy(S0.b); FNS.pillar.position.set(S0.b.x, S0.b.y + 2.0, S0.b.z);
+  try { SND('chime', { rate: 1.5, v: 0.32 }); } catch (e) {}
+  if (!S.flags.fnsTold) { S.flags.fnsTold = 1; toast('A star fell nearby! Pick it up to make a wish.'); }
+}
+function fnsCollect() {
+  FNS.fragT = -1; S.coins += 5; S.flags.wishes = (S.flags.wishes || 0) + 1; hud(); try { SND('chime', { rate: 1.2, v: 0.5 }); SND('reveal', { rate: 1.4, v: 0.35 }); } catch (e) {}
+  toast(S.flags.wishes === 1 ? 'You made a wish on a falling star! +5 coins' : 'Wish made! +5 coins'); try { save(); } catch (e) {}
+}
+function fnsAurora(on, dt) {
+  if (on && !FNS.aur.length) for (let i = 0; i < 3; i++) {
+    const mt = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uK: { value: 0 }, uS: { value: i * 1.9 + 0.4 } }, vertexShader: AUR_VS, fragmentShader: AUR_FS, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(220, 40, 60, 1), mt); m.frustumCulled = false; m.renderOrder = 2; m.userData.i = i; FNS.g.add(m); FNS.aur.push(m); }
+  for (const m of FNS.aur) { const u = m.material.uniforms, i = m.userData.i; u.uT.value = T; u.uK.value += ((on ? 0.75 : 0) - u.uK.value) * Math.min(1, dt * 0.6); m.visible = u.uK.value > 0.01;
+    m.position.set(camera.position.x + (i - 1) * 30, camera.position.y + 46 + i * 8, camera.position.z - 95 - i * 20); m.rotation.x = 0.35; }
+}
+function fnsTick(dt) {
+  fnsInit(); const night = skyMat.uniforms.starAmt.value, clear = !(typeof WX !== 'undefined' && WX && WX.rain > 0.3);
+  const on = MODE === 'play' && Z && !FNS_SKIP.has(S.zone) && night > 0.45 && clear && !window.__fnsOff;
+  FNS.on += ((on ? 1 : 0) - FNS.on) * Math.min(1, dt * 0.5); FNS.g.visible = FNS.on > 0.01;
+  if (FNS.zone !== S.zone) { FNS.zone = S.zone; for (const L of FNS.lan) { L.pre = Math.random() * 16; L.t = L.life; } if (FNS.frag) { FNS.frag.visible = FNS.pillar.visible = false; FNS.fragT = 0; } if (FNS.star) { FNS.star.on = false; FNS.star.m.visible = false; } FNS.next = Math.min(FNS.next, 20); }
+  for (const L of FNS.lan) { const sp = L.sp;
+    if (L.t >= L.life) { if (on) fnsLaunch(L); else { sp.material.opacity = 0; continue; } }
+    L.t += dt; sp.position.x += (L.vx + Math.sin(T * 0.4 + L.ph) * 0.25) * dt; sp.position.z += L.vz * dt; sp.position.y += L.vy * dt;
+    const k = Math.min(1, L.t / 3) * Math.min(1, (L.life - L.t) / 5), fl = 0.86 + 0.14 * Math.sin(T * 9 + L.ph * 7) * Math.sin(T * 5.3 + L.ph);
+    sp.material.opacity = k * fl * FNS.on; }
+  if (on) { FNS.next -= dt; if (FNS.next <= 0 && !(FNS.star && FNS.star.on) && !(FNS.fragT > 0) && !S.flags.fighting && !(BOSS && BOSS.alive)) { FNS.next = fnsStar() ? 40 + Math.random() * 25 : 5; } }
+  const S0 = FNS.star; if (S0 && S0.on) { S0.t += dt; const dur = 1.25, k = Math.min(1, S0.t / dur), e = k * k;
+    const head = S0.a.clone().lerp(S0.b, e), tail = S0.a.clone().lerp(S0.b, Math.max(0, e - 0.2)); const m = S0.m; m.position.copy(head).add(tail).multiplyScalar(0.5);
+    const len = head.distanceTo(tail) + 0.01; m.scale.set(len, Math.min(1.2, len * 0.05), 1); m.lookAt(camera.position);
+    // turn the quad in its own plane so it runs from tail to head as seen from the camera
+    const sh = head.clone().project(camera), st = tail.clone().project(camera); m.rotateZ(Math.atan2((sh.y - st.y), (sh.x - st.x) * (innerWidth / innerHeight)) + Math.PI);
+    m.material.uniforms.uA.value = Math.min(1, S0.t * 6) * (k < 1 ? 1 : Math.max(0, 1 - (S0.t - dur) * 4));
+    if (k >= 1 && !S0.landed) fnsLand();
+    if (S0.t > dur + 0.3) { S0.on = false; m.visible = false; } }
+  if (FNS.fragT > 0 && FNS.frag) { FNS.fragT += dt; const f = FNS.frag, life = 45, k = Math.min(1, FNS.fragT / 0.4) * Math.min(1, (life - FNS.fragT) / 3);
+    f.position.y = S0.b.y + 0.12 * Math.sin(T * 2.4); const pul = 1 + 0.12 * Math.sin(T * 5); f.scale.set(1.7 * pul, 1.7 * pul, 1); f.material.opacity = k; f.material.rotation = T * 0.4;
+    FNS.pillar.material.opacity = 0.22 * k * (0.8 + 0.2 * Math.sin(T * 3));
+    if (MODE === 'play' && Math.hypot(P.x - S0.b.x, P.z - S0.b.z) < 1.1 && Math.abs((P.y || 0) + 0.55 - S0.b.y) < 1.6) fnsCollect();
+    else if (FNS.fragT > life) FNS.fragT = -1; }
+  if (FNS.fragT < 0 && FNS.frag && FNS.frag.visible) { FNS.fragT -= dt; const k = Math.max(0, 1 + FNS.fragT * 3); FNS.frag.material.opacity = k; FNS.frag.scale.multiplyScalar(1 + dt * 4); FNS.pillar.material.opacity = 0.22 * k; if (k <= 0) { FNS.frag.visible = FNS.pillar.visible = false; FNS.fragT = 0; } }
+  const snow = (Z && Z.snow) || S.zone === 'pass' || S.zone === 'summit';
+  fnsAurora(on && snow, dt);
+}
+
+/* Version 51.5 (Sean, Dec 26: "Build all of them"): new moves, each one learned from one of Master Jijo's old scrolls that turns up after a boss.
+   Kurogumo's storm leaves the Paw Thunder Dive, Kage's shadow leaves Shadow Step, the Grey Kite leaves Kite Glide, the paper dragon's fox fire leaves Fox-Fire Shuriken.
+   Saves already past those bosses find the scrolls one at a time, at a calm moment. */
+const NMV = { calm: 0, list: [
+  ['dive', 'ch2boss', 'A scroll of Master Jijo\'s drifted down with the last of Kurogumo\'s storm.'],
+  ['step', 'ch5boss', 'Kage\'s ink dried into words: another of Master Jijo\'s scrolls.'],
+  ['kite', 'c10boss', 'Tied to the Grey Kite\'s last string: one of Master Jijo\'s scrolls.'],
+  ['fox', 'c12boss', 'A paper scale from the dragon unfolds into one of Master Jijo\'s scrolls.']] };
+function mvOn(k) { return !!S.flags['mv_' + k]; }
+function mvTick(dt) {
+  if (NMV.pend || MODE !== 'play' || TUT.on || P.dead || P.air || S.flags.fighting || (BOSS && BOSS.alive) || (typeof CHAL !== 'undefined' && CHAL && CHAL.on) || document.body.classList.contains('talking')) { NMV.calm = 0; return; }
+  const q = NMV.list.find(m => S.flags[m[1]] && !S.flags['mv_' + m[0]]); if (!q) { NMV.calm = 0; return; }
+  NMV.calm += dt; if (NMV.calm < 2.5) return; NMV.calm = 0;
+  S.flags['mv_' + q[0]] = 1; try { save(); } catch (e) {} try { SND('reveal', { rate: 1.2, v: 0.4 }); } catch (e) {}
+  // Version 51.6: a save that is chapters past that boss gets a line that fits where it is, not a word about a fight long ago
+  let ln = q[2]; try { const ch = { dive: 2, step: 5, kite: 10, fox: 12 }[q[0]]; if (chapterNow() > ch + 1) ln = 'Hotaru found one of Master Jijo\'s old scrolls tucked in your pack.'; } catch (e) {}
+  toast(ln); NMV.pend = q[0]; NMV.at = T + 1.2;
+}
+// the scroll card opens once the story line has gone, so the two never sit on top of each other
+function mvPendTick() { if (!NMV.pend || MODE !== 'play' || T < NMV.at) return; const t = $('toast'); if (t && t.classList.contains('show')) return; const k = NMV.pend; NMV.pend = null; try { tutStart([k]); } catch (e) {} }
+/* Paw Thunder Dive: in the air, claw and keep holding Claw. Popo hangs for a breath while gold sparks gather, then drops like lightning;
+   the landing throws a gold shockwave that knocks foes dizzy and breaks cracked stone. A bigger, stronger cousin of the Paw Quake. */
+const DIVE = { st: 0, t: 0, ac: -9 };
+function diveTry() {
+  if (!mvOn('dive') || DIVE.st || !P.air || P.rope || P.wall || BOAT.on || P.quake || (P.y || 0) < 0.45 || !aHeld() || T - DIVE.ac < 0.15 || T - DIVE.ac > 0.6) return;
+  DIVE.st = 1; DIVE.t = 0; P.swing = 0; P.queued = false; P.slash.material.opacity = 0; P.vx *= 0.2; P.vz *= 0.2; P.adash = 0;
+  try { SND('tbCharge', { lv: 1 }); } catch (e) {} rumble('clink', 0.4);
+}
+function diveTick(dt) {
+  if (DIVE.st === 0) { diveTry(); return; }
+  if (!P.air || P.dead || MODE !== 'play') { DIVE.st = 0; P.dive = 0; return; }
+  DIVE.t += dt;
+  if (DIVE.st === 1) { P.vy = Math.max(0.2, 3.2 - DIVE.t * 12); P.vx *= 0.8; P.vz *= 0.8;
+    if (Math.random() < dt * (PHONE ? 45 : 70)) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 0.6; FX.emit(P.x + Math.sin(a) * r, (P.y || 0) + 0.6 + Math.random() * 0.8, P.z + Math.cos(a) * r, -Math.sin(a) * r * 2.2, -0.2, -Math.cos(a) * r * 2.2, 0.35, 0.15, Math.random() < 0.5 ? '#ffd86a' : '#fff2c8', 0.95); }
+    if (DIVE.t > 0.3) { DIVE.st = 2; P.vy = -26; P.dive = 1; try { SND('airdash'); } catch (e) {} voxSay('huff', 0.5, { v: 0.8, rate: 0.95 }); } return; }
+  P.vy = Math.min(P.vy, -26); P.dive = 1;
+}
+function diveHit() {
+  DIVE.st = 0; P.dive = 0; const R = 4.6; S.flags.dove = (S.flags.dove || 0) + 1;
+  try { SND('quake'); SND('thunderBark', { lv: 2 }); } catch (e) {} shake(0.42, 0.4); hitstop(0.07); rumble('boss'); punch(4, 0.008, 0.16); excite(0.8, 1.4);
+  dustRing(P.x, P.z, 2.2); inkRing(P.x, P.z, R); ripple(P.x, 0.4, P.z, 1.5); fxLight(P.x, 0.8, P.z, '#ffd86a', 46, 0.4); impactHit(P.x, 0.6, P.z, 1);
+  // the gold shockwave: two flat rings racing out over the ground
+  for (let i = 0; i < 2; i++) { const g = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: i ? '#fff2c8' : '#ffd86a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    g.rotation.x = -Math.PI / 2; g.position.set(P.x, (P.y || 0) + 0.06 + i * 0.02, P.z); g.renderOrder = 5; ZG.add(g);
+    ANIMS.push({ t: -i * 0.08, d: 0.5, f: k => { const kk = clamp(k, 0, 1), sc = 0.4 + kk * R * 1.05; g.scale.set(sc, sc, sc); g.material.opacity = k <= 0 ? 0 : 0.85 * (1 - kk); if (k >= 1) { ZG.remove(g); g.geometry.dispose(); g.material.dispose(); } } }); }
+  for (let i = 0; i < (PHONE ? 10 : 18); i++) { const a = Math.random() * 6.283; FX.emit(P.x + Math.sin(a) * 0.6, 0.3, P.z + Math.cos(a) * 0.6, Math.sin(a) * 6, 2 + Math.random() * 3, Math.cos(a) * 6, 0.5, 0.1, '#ffd86a', 0.9); }
+  for (const e of ENT.enemies) if (!e.dead && !e.gone && Math.hypot(e.x - P.x, e.z - P.z) < R + (e.r || 0.5)) { e.stunT = Math.max(e.stunT || 0, 2.2); e.alert = Math.max(e.alert || 0, 3); try { hurtEnemy(e, 3, P.x, P.z, 'lunge'); } catch (er) {} }
+  for (const r of ENT.rocks) if (!r.broken && Math.hypot(r.x - P.x, r.z - P.z) < r.r + R * 0.7) breakRock(r);
+  if (BOSS && BOSS.alive && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < R + 1) { try { hitBoss(BOSS.stun > 0 ? 3 : 1, 'lunge'); } catch (er) {} }
+}
+/* Shadow Step: right after a perfect dodge, press Dodge again. Popo melts into ink, reappears behind the foe that swung, and strikes. */
+const STEP = { t: 0 };
+function stepTry() {
+  if (!mvOn('step') || !P.perfect || !(FOCUS.t > 0) || T - P.rollAt > 1.5 || P.air || STEP.t > 0) return false;
+  let tg = null, best = 8.5;
+  for (const e of ENT.enemies) { if (e.dead || e.gone || e.passive || e.practice) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < best) { best = d; tg = { e, x: e.x, z: e.z, r: e.r || 0.5 }; } }
+  if (BOSS && BOSS.alive && BOSS.m && BOSS.m.visible) { const d = Math.hypot(BOSS.x - P.x, BOSS.z - P.z); if (d < 11 && (!tg || d < best + 2)) tg = { b: BOSS, x: BOSS.x, z: BOSS.z, r: BOSS.r || 1.6 }; }
+  if (!tg) return false;
+  const F = floorsNow(), SL = solidsNow(), base = Math.atan2(tg.x - P.x, tg.z - P.z); let to = null;
+  for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) { const a = base + da, d = tg.r + 1.1, x = tg.x + Math.sin(a) * d, z = tg.z + Math.cos(a) * d; if (onFloor(x, z, F) && !blocked(x, z, P.r || 0.4, SL)) { to = [x, z]; break; } }
+  if (!to) return false;
+  const ox = P.x, oz = P.z; STEP.t = 0.3; S.flags.stepped = (S.flags.stepped || 0) + 1;
+  for (let i = 0; i < (PHONE ? 8 : 14); i++) { const a = Math.random() * 6.283; smoke(ox + Math.sin(a) * 0.3, 0.5 + Math.random() * 0.6, oz + Math.cos(a) * 0.3, Math.sin(a) * 1.2, 0.6, Math.cos(a) * 1.2, 0.7, 0.5, '#141018', 0.85, 1.4); }
+  P.x = to[0]; P.z = to[1]; P.yaw = Math.atan2(tg.x - P.x, tg.z - P.z); P.model.rotation.y = P.yaw; P.vx = P.vz = 0; P.dodge = 0; P.inv = Math.max(P.inv || 0, 0.5);
+  for (let i = 0; i < (PHONE ? 8 : 14); i++) { const a = Math.random() * 6.283; smoke(P.x + Math.sin(a) * 0.3, 0.5 + Math.random() * 0.6, P.z + Math.cos(a) * 0.3, Math.sin(a) * 1.2, 0.5, Math.cos(a) * 1.2, 0.6, 0.45, '#141018', 0.8, 1.3); }
+  try { SND('smoke'); } catch (e) {} startSwing(3); punch(5, 0.01, 0.2); rumble('perfect');
+  if (tg.e) { tg.e.stunT = Math.max(tg.e.stunT || 0, 1.2); try { hurtEnemy(tg.e, 2, P.x, P.z, 'lunge'); } catch (er) {} }
+  else if (tg.b) { try { hitBoss(tg.b.stun > 0 ? 2 : 1, 'lunge'); } catch (er) {} }
+  return true;
+}
+
+/* Fox-Fire Shuriken: hold Shuriken until the stars catch fire, then let go. Three pale fox fires curve out and home in on up to three foes.
+   A quick tap still throws one Moon Shuriken as before. */
+const FFX = { h: 0, lv: 0, fires: [], orb: [], tex: null };
+function dHeld() { return !!(KEY.KeyF || KEY.KeyI || BTN.d || GP.prev[3] || TEST.holdD); }
+function ffPress() { if (!mvOn('fox') || !S.flags.shuriken || (C4 && C4.held) || BOAT.on) { throwStar(); return; } FFX.h = 0.0001; FFX.lv = 0; }
+function ffTex() {
+  if (FFX.tex) return FFX.tex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 36, 1, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.22, 'rgba(190,240,255,0.9)'); g.addColorStop(0.5, 'rgba(90,170,255,0.35)'); g.addColorStop(1, 'rgba(60,120,255,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(46, 18, 56, 34, 52, 46); x.bezierCurveTo(48, 58, 16, 58, 12, 46); x.bezierCurveTo(8, 34, 20, 20, 32, 2); x.fill();
+  FFX.tex = new THREE.CanvasTexture(c); FFX.tex.colorSpace = THREE.SRGBColorSpace; return FFX.tex;
+}
+function ffSprite(sz) { sz *= 1.6; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ffTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.scale.set(sz, sz * 1.15, 1); sp.renderOrder = 6; ZG.add(sp); return sp; }
+function ffTick(dt) {
+  if (FFX.h > 0) {
+    if (MODE !== 'play' || P.dead) { FFX.h = 0; ffOrb(0); return; }
+    if (dHeld()) { FFX.h += dt; const lv = FFX.h >= 0.6 ? 2 : FFX.h >= 0.25 ? 1 : 0; if (lv > FFX.lv) { FFX.lv = lv; try { SND(lv > 1 ? 'chime' : 'tbCharge', lv > 1 ? { rate: 1.6, v: 0.35 } : { lv: 1 }); } catch (e) {} rumble('clink', 0.3); } ffOrb(lv); }
+    else { const h = FFX.h; FFX.h = 0; ffOrb(0); if (h >= 0.6) ffFire(); else throwStar(); }
+  }
+  for (let i = FFX.fires.length - 1; i >= 0; i--) { const f = FFX.fires[i]; f.t += dt;
+    const tx = f.tg ? (f.tg.e ? f.tg.e.x : f.tg.x) : f.ex, tz = f.tg ? (f.tg.e ? f.tg.e.z : f.tg.z) : f.ez, ty = f.tg ? f.tg.y : 1;
+    const dx = tx - f.p.x, dy = ty - f.p.y, dz = tz - f.p.z, d = Math.hypot(dx, dy, dz) || 1, steer = Math.min(1, dt * (3 + f.t * 9)), sp = 13 + f.t * 10;
+    f.v.x += (dx / d * sp - f.v.x) * steer; f.v.y += (dy / d * sp - f.v.y) * steer; f.v.z += (dz / d * sp - f.v.z) * steer; f.p.addScaledVector(f.v, dt);
+    f.sp.position.copy(f.p); const fl = 0.85 + 0.15 * Math.sin(T * 30 + i); f.sp.scale.set(0.55 * fl, 0.65 * fl, 1);
+    if (Math.random() < dt * 70) FX.emit(f.p.x, f.p.y, f.p.z, (Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6, 0.35, 0.12, Math.random() < 0.5 ? '#bfefff' : '#7ab8ff', 0.85);
+    if (d < 0.6 || f.t > 1.6) { ffHit(f); ZG.remove(f.sp); f.sp.material.dispose(); FFX.fires.splice(i, 1); } }
+}
+function ffOrb(lv) {
+  // the charge: small fox fires circle Popo's paw, one per level
+  while (FFX.orb.length < 3) { const sp = ffSprite(0.3); sp.visible = false; FFX.orb.push(sp); }
+  const n = lv >= 2 ? 3 : lv >= 1 ? 1 : 0, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+  FFX.orb.forEach((sp, i) => { sp.visible = i < n; if (!sp.visible) return; const a = T * 7 + i * 2.094; sp.position.set(P.x + fx * 0.35 + Math.cos(a) * 0.45, (P.y || 0) + 0.9 + Math.sin(a * 1.3) * 0.12, P.z + fz * 0.35 + Math.sin(a) * 0.45); });
+}
+function ffFire() {
+  const tgs = [];
+  for (const e of ENT.enemies) { if (e.dead || e.gone || e.passive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 16) tgs.push({ e, d, y: e.kind === 'crow' && e.m.userData.body ? e.m.userData.body.position.y : 1 }); }
+  if (BOSS && BOSS.alive && BOSS.m && BOSS.m.visible && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < 18) { const g = bossGemPos(); tgs.push({ boss: true, x: g.x, z: g.z, y: g.y, d: Math.hypot(g.x - P.x, g.z - P.z) - 4 }); }
+  tgs.sort((a, b) => a.d - b.d); S.flags.foxed = (S.flags.foxed || 0) + 1; P.starCd = 0.6;
+  try { SND('flameOn', { v: 0.4 }); SND('shuriken'); } catch (e) {} rumble('star'); punch(3, 0.006, 0.12);
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rx = fz, rz = -fx;
+  for (let i = 0; i < 3; i++) { const side = i - 1, tg = tgs.length ? tgs[i % tgs.length] : null;
+    const p = new THREE.Vector3(P.x + fx * 0.5, (P.y || 0) + 1.0, P.z + fz * 0.5), v = new THREE.Vector3(fx * 6 + rx * side * 9, 3 + (side === 0 ? 3 : 0), fz * 6 + rz * side * 9);
+    FFX.fires.push({ p, v, t: -i * 0.05, sp: ffSprite(0.55), tg, ex: P.x + fx * 12 + rx * side * 3, ez: P.z + fz * 12 + rz * side * 3 }); }
+}
+function ffHit(f) {
+  sparks(f.p.x, f.p.y, f.p.z, PHONE ? 8 : 14, '#bfefff', 4); fxLight(f.p.x, f.p.y, f.p.z, '#8fd0ff', 16, 0.25); try { SND('hit', { rate: 1.4, v: 0.5 }); } catch (e) {}
+  const tg = f.tg; if (!tg) return;
+  if (tg.e && !tg.e.dead) { tg.e.stunT = Math.max(tg.e.stunT || 0, 0.8); try { hurtEnemy(tg.e, 2, P.x, P.z, 'star'); } catch (er) {} }
+  else if (tg.boss && BOSS && BOSS.alive) { try { hitBoss(BOSS.stun > 0 ? 2 : 1, 'star'); } catch (er) {} }
+}
+/* Kite Glide: in the air, hold Jump once Popo is coming down and the Grey Kite's own festival kite opens over him; he floats down slowly
+   and keeps steering. Let go, or land, and it folds away. */
+const KITE = { on: false, m: null, k: 0 };
+function kiteModel() {
+  if (KITE.m) return KITE.m; const g = new THREE.Group();
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#c8322a'; x.beginPath(); x.moveTo(64, 2); x.lineTo(126, 64); x.lineTo(64, 126); x.lineTo(2, 64); x.closePath(); x.fill();
+  x.fillStyle = '#f2c14e'; x.beginPath(); x.moveTo(64, 18); x.lineTo(110, 64); x.lineTo(64, 110); x.lineTo(18, 64); x.closePath(); x.fill();
+  x.fillStyle = '#c8322a'; x.beginPath(); x.ellipse(64, 70, 14, 12, 0, 0, 6.283); x.fill(); for (const [px, py] of [[48, 52], [58, 46], [70, 46], [80, 52]]) { x.beginPath(); x.ellipse(px, py, 5.5, 6.5, 0, 0, 6.283); x.fill(); }
+  x.strokeStyle = '#5a2a14'; x.lineWidth = 3; x.beginPath(); x.moveTo(64, 2); x.lineTo(64, 126); x.moveTo(2, 64); x.lineTo(126, 64); x.stroke();
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }));
+  sail.rotation.x = 0.85; sail.position.set(0, 2.7, -0.7); g.add(sail); // leaning forward over him, so the camera behind sees its painted face
+  const lm = new THREE.LineBasicMaterial({ color: '#efe6d2', transparent: true, opacity: 0.8 });
+  for (const s of [-1, 1]) { const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(s * 0.18, 0.95, 0.12), new THREE.Vector3(s * 0.45, 2.3, -0.45)]); g.add(new THREE.Line(lg, lm)); }
+  // two festival ribbons trailing from the bottom corner
+  const rib = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.9, 1, 6), new THREE.MeshBasicMaterial({ color: '#f2c14e', side: THREE.DoubleSide })); rib.position.set(0.0, 1.9, -1.2); rib.rotation.x = 0.3; g.add(rib); g.userData.rib = rib;
+  g.visible = false; KITE.m = g; return g;
+}
+function kiteTick(dt) {
+  const can = mvOn('kite') && MODE === 'play' && P.air && !P.dead && !P.rope && !P.wall && !BOAT.on && !(typeof CLM !== 'undefined' && CLM.st) && !P.quake && DIVE.st === 0 && (P.y || 0) > (KITE.on ? 0.02 : 0.5) && P.vy < 0.3;
+  KITE.hold = jumpHeld() ? (KITE.hold || 0) + dt : 0;
+  // only a long hold opens it (a quick tap or a short press still jumps exactly as before)
+  const want = can && KITE.hold > (KITE.on ? 0 : 0.22);
+  if (want && !KITE.on) { KITE.on = true; const m = kiteModel(); if (m.parent !== P.model) P.model.add(m); m.visible = true; KITE.k = 0; S.flags.glided = (S.flags.glided || 0) + 1; try { SND('wing'); } catch (e) {} }
+  if (KITE.on && !want) { KITE.on = false; }
+  if (KITE.m) { KITE.k += ((KITE.on ? 1 : 0) - KITE.k) * Math.min(1, dt * 9); KITE.m.scale.setScalar(Math.max(0.01, KITE.k)); KITE.m.visible = KITE.k > 0.03;
+    if (KITE.m.userData.rib) KITE.m.userData.rib.rotation.z = Math.sin(T * 9) * 0.25; }
+  if (KITE.on) { P.vy = Math.max(P.vy, -1.6); if (Math.random() < dt * 6) FX.emit(P.x, (P.y || 0) + 2.0, P.z, (Math.random() - 0.5) * 0.4, -0.3, (Math.random() - 0.5) * 0.4, 0.6, 0.06, '#ffffff', 0.4); }
+}
+
+/* Version 51.6 (Sean, Dec 26: "Build all of them"): Guardian Arts for every freed boss. Each boss Popo frees answers his Ninja Art once
+   it is set free: Popo lifts its keepsake, the guardian's sign blazes over him in gold ink, and its power falls on every foe nearby.
+   Each use calls the next freed guardian in turn (Emberfang keeps his own flight). */
+const GA = {
+  shogun: ['ch2boss', 'Kurogumo', 'Storm Crest', '雷', '#ffe27a', 'bolt', 'thunderBark'],
+  oboro: ['ch3boss', 'Oboro', 'Moon Silk', '糸', '#dfe8ff', 'bind', 'chime'],
+  sora: ['ch4boss', 'Sora', 'Falling Stars', '星', '#fff2b0', 'rain', 'chime'],
+  kage: ['ch5boss', 'Kage', 'Ink Hands', '影', '#2a2236', 'swirl', 'smoke'], // ink: drawn as smoke, not light
+  kaza: ['ch6boss', 'Kazahana', 'Winter Bell', '雪', '#d8f2ff', 'ring', 'chime'],
+  jijo: ['c7boss', 'Master Jijo', 'Red Tassel', '師', '#ff6a4a', 'ring', 'barkBig'],
+  heron: ['c8boss', 'the Grey Heron', 'Feather Volley', '羽', '#f2f2ea', 'volley', 'wing'],
+  kettle: ['c9boss', 'the Kettle', 'Steam Burst', '湯', '#f4f4f4', 'swirl', 'smoke'],
+  gkite: ['c10boss', 'the Grey Kite', 'Wind Gust', '風', '#ffd06a', 'ring', 'wing'],
+  eel: ['c11boss', 'the Eel', 'Bell Wave', '波', '#7ad8ff', 'ring', 'chime'],
+  pdragon: ['c12boss', 'the Paper Dragon', 'Paper Blades', '紙', '#fff6e0', 'volley', 'wing'],
+  gbell: ['c13boss', 'the Grey Bell', 'Great Toll', '鐘', '#ffd98a', 'ring', 'chime'],
+  gmoth: ['c14boss', 'the Moth', 'Sleeping Dust', '灯', '#ffe6a8', 'rain', 'chime'],
+  danmari: ['c15boss', 'Danmari', 'Thunder Drum', '鼓', '#ff9a5a', 'bolt', 'quake'],
+  kogarashi: ['c16boss', 'Kogarashi', 'Leaf Storm', '葉', '#ffb04a', 'swirl', 'wing'],
+  ikari: ['c17boss', 'Ikari', 'Anchor Fall', '錨', '#9ab8d8', 'rain', 'quake'],
+  kagetora: ['c18boss', 'Kage-Tora', 'Mirror Strike', '鏡', '#d8e4ff', 'volley', 'smoke'],
+  aun: ['c19boss', 'A and Un', 'Twin Roar', '双', '#ffcf6a', 'ring', 'barkBig'],
+  nukegara: ['c20boss', 'Nukegara', 'Shell Burst', '殻', '#f0e2c0', 'ring', 'quake'],
+  warazuka: ['c21boss', 'Warazuka', 'Straw Guard', '藁', '#e8c86a', 'rain', 'wing'],
+  wasuremon: ['c22boss', 'Wasuremon', 'Gate of Remembering', '門', '#fff4d0', 'bind', 'chime']
+};
+function gaList() { const out = []; if (gArtOn()) out.push('ember'); for (const k in GA) if (S.flags[GA[k][0]] && !S.flags.gArtOff) out.push(k); return out; }
+function gaGlow() {
+  if (GA._glow) return GA._glow; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.65)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  GA._glow = new THREE.CanvasTexture(c); return GA._glow;
+}
+function gaSign(id) {
+  // the guardian's sign: its character brushed in ink inside a gold ring, the way Master Jijo seals his scrolls
+  const d = GA[id], c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(255,240,200,0.55)'); g.addColorStop(0.7, 'rgba(255,200,90,0.25)'); g.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.lineWidth = 10; x.strokeStyle = '#ffd36a'; x.beginPath(); x.arc(128, 128, 92, 0, 6.283); x.stroke(); x.lineWidth = 3; x.beginPath(); x.arc(128, 128, 104, 0, 6.283); x.stroke();
+  x.fillStyle = 'rgba(250,244,226,0.95)'; x.beginPath(); x.arc(128, 128, 86, 0, 6.283); x.fill();
+  x.fillStyle = '#1b1414'; x.font = 'bold 118px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d[3], 128, 136);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 })); sp.renderOrder = 9; sp.scale.set(1.6, 1.6, 1); return sp;
+}
+function gaStart(id, tg) {
+  const d = GA[id]; S.flags.gaUsed = (S.flags.gaUsed || 0) + 1; S.flags['ga_' + id] = (S.flags['ga_' + id] || 0) + 1;
+  const C = CINE = { t: 0, kind: 'art', guard: id, len: 3.1, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, done: new Set(), objs: [], bossDmg: 0 };
+  C.m = gaSign(id); C.m.position.set(P.x, (P.y || 0) + 1.6, P.z); ZG.add(C.m);
+  try { SND('reveal', { rate: 1.1, v: 0.6 }); SND(d[6], d[6] === 'thunderBark' ? { lv: 2 } : { v: 0.8 }); } catch (e) {} punch(4, 0.008, 0.3); banner('Guardian Art', d[1] + ': ' + d[2]);
+}
+function gaSprite(C, col, sz) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gaGlow(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.scale.set(sz, sz, 1); sp.renderOrder = 7; ZG.add(sp); C.objs.push(sp); return sp; }
+function gaHit(C, t) {
+  if (C.done.has(t)) return; C.done.add(t); const d = GA[C.guard], col = d[4];
+  if (t.boss) { C.bossDmg = 4; const g = bossGemPos(); explode(g.x, g.y, g.z, 0.7); sparks(g.x, g.y, g.z, 30, col, 9); }
+  else if (t.e && !t.e.dead) { t.e.stunT = Math.max(t.e.stunT || 0, d[5] === 'bind' ? 3 : 1.5); hurtEnemy(t.e, 6, C.ox, C.oz, 'art'); explode(t.x, 0.8, t.z, 0.2); sparks(t.x, 1, t.z, PHONE ? 18 : 30, col, 8); sparks(t.x, 1.3, t.z, PHONE ? 8 : 14, '#ffffff', 5); }
+  fxLight(t.x, 1.4, t.z, col, 30, 0.35); HIT('slash', 0.8, 1.2, 'claw');
+}
+function gaFx(C, dt) {
+  // each guardian's power, played over every target in turn
+  const d = GA[C.guard], kind = d[5], col = new THREE.Color(d[4]), u = C.t - 0.75;
+  if (u < 0 || u > 1.5) return;
+  C.tg.forEach((t, i) => { const tt = u - i * 0.16, ty = t.boss ? 2.2 : 0.9; if (tt < 0) return;
+    if (kind === 'bolt') { if (!t.z1) { t.z1 = 1; zap(t.x + (Math.random() - 0.5), 16, t.z + (Math.random() - 0.5), t.x, 0.1, t.z, t.boss ? 0.3 : 0.2, 0.35); shake(0.18, 0.2); gaHit(C, t); } }
+    else if (kind === 'rain') { if (!t.rn) { t.rn = []; for (let k = 0; k < 5; k++) t.rn.push({ sp: gaSprite(C, col, 0.7), ox: (Math.random() - 0.5) * 2, oz: (Math.random() - 0.5) * 2, dl: k * 0.07 }); }
+      for (const r of t.rn) { const k = clamp((tt - r.dl) / 0.4, 0, 1); r.sp.position.set(t.x + r.ox * (1 - k), lerp(10, ty, k * k), t.z + r.oz * (1 - k)); r.sp.material.opacity = k >= 1 ? Math.max(0, 1 - (tt - r.dl - 0.4) * 5) : 1; }
+      if (tt > 0.45) gaHit(C, t); }
+    else if (kind === 'volley') { if (!t.vl) { t.vl = []; for (let k = 0; k < 3; k++) t.vl.push({ sp: gaSprite(C, col, 0.55), a: (k - 1) * 0.6 }); }
+      for (const r of t.vl) { const k = clamp(tt / 0.35, 0, 1), side = Math.sin(k * Math.PI) * r.a * 2.5, dx = t.x - C.ox, dz = t.z - C.oz, L = Math.hypot(dx, dz) || 1; r.sp.position.set(lerp(C.ox, t.x, k) + (dz / L) * side, lerp(1.6, ty, k) + Math.sin(k * Math.PI) * 1.2, lerp(C.oz, t.z, k) - (dx / L) * side); r.sp.material.opacity = k >= 1 ? Math.max(0, 1 - (tt - 0.35) * 6) : 1; }
+      if (tt > 0.35) gaHit(C, t); }
+    else if (kind === 'swirl') { if (Math.random() < dt * (PHONE ? 50 : 90)) { const a = Math.random() * 6.283, r = 0.6 + Math.random() * 0.9, dark = col.r + col.g + col.b < 0.6; if (dark) smoke(t.x + Math.sin(a) * r, 0.2 + Math.random() * 1.6, t.z + Math.cos(a) * r, Math.cos(a) * 2.4, 1.2, -Math.sin(a) * 2.4, 0.8, 0.45, d[4], 0.85, 1.3); else FX.emit(t.x + Math.sin(a) * r, 0.2 + Math.random() * 1.8, t.z + Math.cos(a) * r, Math.cos(a) * 3, 1.5, -Math.sin(a) * 3, 0.6, 0.18, d[4], 0.9); }
+      if (tt > 0.5) gaHit(C, t); }
+    else if (kind === 'bind') { if (!t.ln) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(C.ox, 1.6, C.oz), new THREE.Vector3(t.x, ty, t.z)]); t.ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false })); ZG.add(t.ln); C.objs.push(t.ln); }
+      t.ln.material.opacity = 0.9 * (0.6 + 0.4 * Math.sin(T * 30 + i)) * Math.max(0, 1 - Math.max(0, tt - 1.0) * 3); if (tt > 0.3) gaHit(C, t); }
+  });
+  if (kind === 'ring') { if (!C.ring) { const g = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      g.rotation.x = -Math.PI / 2; g.position.set(C.ox, 0.1, C.oz); ZG.add(g); C.objs.push(g); C.ring = g; shake(0.3, 0.3); }
+    const R = 0.5 + u * 12; C.ring.scale.set(R, R, R); C.ring.material.opacity = Math.max(0, 0.9 * (1 - u / 1.4));
+    for (const t of C.tg) if (Math.hypot(t.x - C.ox, t.z - C.oz) < R) gaHit(C, t); }
+}
+// pick an orbit for the wide shot that no tree or wall stands in (checked once, when the Art starts)
+function gaPick(C) {
+  const n = C.tg.length, cx = C.tg.reduce((a, t) => a + t.x, C.ox) / (n + 1), cz = C.tg.reduce((a, t) => a + t.z, C.oz) / (n + 1), meshes = [];
+  try { (ZG || scene).traverse(o => { if (!(o.isMesh || o.isInstancedMesh) || !o.visible) return; for (let q = o; q; q = q.parent) { if (!q.visible || q === P.model) return; } const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || (m.transparent && m.opacity < 0.6) || m.depthWrite === false) return; meshes.push(o); }); } catch (e) {}
+  const R = new THREE.Raycaster(), O = new THREE.Vector3(cx, 1.2, cz), D = new THREE.Vector3(), base = C.oy + 1.2;
+  const Q = new THREE.Vector3(), cam = new THREE.Vector3();
+  const clear = (a0, r, h) => { for (const k of [0, 0.35, 0.7]) { const a = a0 + k; cam.set(cx + Math.sin(a) * r, h, cz + Math.cos(a) * r); const px = Math.cos(a), pz = -Math.sin(a);
+    for (const [sx, sy] of [[0, 0], [3, 0], [-3, 0], [0, 1.6]]) { Q.set(cx + px * sx, 1.2 + sy, cz + pz * sx); D.subVectors(cam, Q); const L = D.length(); D.multiplyScalar(1 / L); R.set(Q, D); R.near = 0.6; R.far = L + 0.4; if (R.intersectObjects(meshes, false).length) return false; } } return true; };
+  for (const [r, h] of [[7.5 + n * 0.5, 4.8], [6, 4.2], [4.6, 3.4]]) for (const off of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14]) if (clear(base + off, r, h)) { C.orb = [base + off, r, h]; return; }
+  C.orb = [base, 4.6, 3.6];
+}
+function gaCam(C, dt) {
+  if (!C.orb) gaPick(C);
+  const n = C.tg.length, cx = C.tg.reduce((a, t) => a + t.x, C.ox) / (n + 1), cz = C.tg.reduce((a, t) => a + t.z, C.oz) / (n + 1), sg = C.m;
+  P.model.position.set(C.ox, 0, C.oz); P.model.rotation.y = C.oy;
+  if (C.t < 0.75) { const e = ease(C.t / 0.75), a = C.oy + 2.5; camera.position.set(C.ox + Math.sin(a) * (3 - e * 0.5), 0.8 + e * 0.5, C.oz + Math.cos(a) * (3 - e * 0.5)); camera.lookAt(C.ox, 1.4 + e * 0.6, C.oz); fovOvr = 48 - e * 4; FOCUS.k = e;
+    sg.position.set(C.ox, 1.2 + e * 1.3, C.oz); sg.material.opacity = e; const s = 0.6 + e * 1.0; sg.scale.set(s, s, 1); if (Math.random() < dt * 40) FX.emit(C.ox + (Math.random() - 0.5) * 1.2, 1.4 + Math.random() * 1.4, C.oz + (Math.random() - 0.5) * 1.2, 0, 1.2, 0, 0.5, 0.1, '#ffd36a', 0.9); }
+  else if (C.t < 2.25) { const r = C.orb[1], ca = (C.t - 0.75) * 0.45 + C.orb[0]; camera.position.set(cx + Math.sin(ca) * r, C.orb[2], cz + Math.cos(ca) * r); camera.lookAt(cx, 1.0, cz); fovOvr = 54; FOCUS.k = 1;
+    sg.position.set(C.ox, 2.5, C.oz); sg.material.opacity = 1; sg.material.rotation = Math.sin(C.t * 3) * 0.06; }
+  else { const e = ease((C.t - 2.25) / 0.85), a = C.oy + Math.PI + 0.5; camera.position.set(C.ox + Math.sin(a) * (3.4 + e * 2.6), 1.2 + e * 1.1, C.oz + Math.cos(a) * (3.4 + e * 2.6)); camera.lookAt(cx, 1.0, cz); fovOvr = 48; FOCUS.k = 1 - e; sg.material.opacity = 1 - e; }
+  gaFx(C, dt);
+  if (C.t > 2.1) for (const t of C.tg) gaHit(C, t);
+}
+/* the first time a freed boss becomes a guardian, say so once */
+function gaTick(dt) {
+  if (MODE !== 'play' || TUT.on || S.flags.fighting || (BOSS && BOSS.alive) || !S.flags.katana) return;
+  const nw = Object.keys(GA).filter(k => S.flags[GA[k][0]] && !S.flags['gaNew_' + k]); if (!nw.length) return;
+  for (const k of nw) S.flags['gaNew_' + k] = 1;
+  const k = nw[nw.length - 1]; toast(nw.length === 1 ? GA[k][1] + ' will answer your Ninja Art now: ' + GA[k][2] + '!' : 'The bosses you set free answer your Ninja Art now. Each Art calls the next one.');
+}
+
+/* Version 51.4: ink brush trails. Rolls, lunges, air dashes and the Paw Thunder Dive leave a quick sumi-e brush stroke behind Popo
+   that thins and dries away in under half a second (the claw swings already paint their own strokes). Drawn as one ribbon facing the camera. */
+const TRL = { n: 30, pts: [], mesh: null, pos: null, age: null, side: null, along: null, lx: 0, ly: 0, lz: 0 };
+function trlInit() {
+  if (TRL.mesh) return; const n = TRL.n, g = new THREE.BufferGeometry();
+  TRL.pos = new Float32Array(n * 2 * 3); TRL.age = new Float32Array(n * 2); TRL.side = new Float32Array(n * 2); TRL.along = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { TRL.side[i * 2] = 0; TRL.side[i * 2 + 1] = 1; }
+  const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(TRL.pos, 3)); g.setAttribute('aAge', new THREE.BufferAttribute(TRL.age, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(TRL.side, 1)); g.setAttribute('aAlong', new THREE.BufferAttribute(TRL.along, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uSeed: { value: 0 } },
+    vertexShader: 'attribute float aAge, aSide, aAlong; varying float vAge, vSide, vAlong; void main(){ vAge = aAge; vSide = aSide; vAlong = aAlong; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uSeed; varying float vAge, vSide, vAlong;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+      void main(){
+        float e = abs(vSide - 0.5) * 2.0; // 0 in the middle of the stroke, 1 at its edges
+        float bristle = n(vec2(vAlong * 2.2 + uSeed, vSide * 30.0)) * 0.7 + n(vec2(vAlong * 9.0 + uSeed, vSide * 60.0)) * 0.3; // dry-brush streaks along the stroke
+        float body = smoothstep(1.0, 0.5 + bristle * 0.35, e) * smoothstep(0.18 + vAge * 0.5, 0.42 + vAge * 0.5, bristle);
+        float a = body * pow(max(0.0, 1.0 - vAge), 1.2) * 0.9;
+        vec3 ink = mix(vec3(0.004, 0.003, 0.006), vec3(0.03, 0.02, 0.04), bristle);
+        vec3 c = mix(ink, vec3(0.55, 0.5, 0.45), smoothstep(0.85, 0.98, e) * 0.22); // a pale paper edge, so the stroke reads at night too
+        if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+      }` });
+  TRL.mesh = new THREE.Mesh(g, m); TRL.mesh.frustumCulled = false; TRL.mesh.renderOrder = 6; TRL.mesh.visible = false; scene.add(TRL.mesh);
+}
+function trlTick(dt) {
+  trlInit(); const play = MODE === 'play', y = (P.y || 0) + 0.45;
+  const emit = play && !P.dead && !P.boat && (P.lunge > 0 || P.adash > 0 || P.dodge > 0.06 || (P.dive || 0) > 0 || STEP.t > 0);
+  for (const q of TRL.pts) q.t += dt;
+  while (TRL.pts.length && TRL.pts[0].t > 0.42) TRL.pts.shift();
+  if (emit) { const d = Math.hypot(P.x - TRL.lx, y - TRL.ly, P.z - TRL.lz); if (!TRL.pts.length || d > 0.07) { if (!TRL.pts.length) TRL.mesh.material.uniforms.uSeed.value = Math.random() * 40; TRL.pts.push({ x: P.x, y, z: P.z, t: 0, s: (TRL.pts.length ? TRL.pts[TRL.pts.length - 1].s : 0) + d }); TRL.lx = P.x; TRL.ly = y; TRL.lz = P.z; if (TRL.pts.length > TRL.n) TRL.pts.shift(); } }
+  else { TRL.lx = P.x; TRL.ly = y; TRL.lz = P.z; }
+  const L = TRL.pts, k = L.length; TRL.mesh.visible = k > 1; if (k < 2) return;
+  const cp = camera.position;
+  for (let i = 0; i < TRL.n; i++) { const q = L[Math.min(i, k - 1)], a = L[Math.max(0, Math.min(i, k - 1) - 1)], b = L[Math.min(k - 1, Math.min(i, k - 1) + 1)];
+    let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+    let tx = cp.x - q.x, ty = cp.y - q.y, tz = cp.z - q.z; // side = dir x toCamera
+    let sx = dy * tz - dz * ty, sy = dz * tx - dx * tz, sz = dx * ty - dy * tx; const sl = Math.hypot(sx, sy, sz) || 1;
+    const age = Math.min(1, q.t / 0.42), head = Math.min(1, (k - 1 - Math.min(i, k - 1)) / 3 + 0.25), w = 0.21 * (1 - age * 0.75) * Math.min(1, head + 0.2) * (i >= k ? 0 : 1);
+    sx = sx / sl * w; sy = sy / sl * w; sz = sz / sl * w;
+    const o = i * 6; TRL.pos[o] = q.x - sx; TRL.pos[o + 1] = q.y - sy; TRL.pos[o + 2] = q.z - sz; TRL.pos[o + 3] = q.x + sx; TRL.pos[o + 4] = q.y + sy; TRL.pos[o + 5] = q.z + sz;
+    TRL.age[i * 2] = TRL.age[i * 2 + 1] = i >= k ? 1 : age; TRL.along[i * 2] = TRL.along[i * 2 + 1] = q.s; }
+  const g = TRL.mesh.geometry; g.attributes.position.needsUpdate = g.attributes.aAge.needsUpdate = g.attributes.aAlong.needsUpdate = true;
+}
+
+/* Version 51.3: a world that reacts to Popo. Little flocks of birds peck on the open ground and burst up into the sky
+   when Popo runs at them or barks; on snow, Popo leaves a trail of small paw prints that slowly fill in. */
+const WLD = { zone: '', t: 0, birds: [], prints: [], pi: 0, dist: 0, lx: 0, lz: 0, side: 1, tex: null };
+function wrPawTex() { if (WLD.tex) return WLD.tex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#ffffff';
+  x.beginPath(); x.ellipse(32, 40, 13, 11, 0, 0, 6.283); x.fill(); for (const [px, py, r] of [[17, 22, 6], [27, 14, 6.5], [38, 14, 6.5], [48, 22, 6]]) { x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); }
+  WLD.tex = new THREE.CanvasTexture(c); return WLD.tex; }
+function wrClear() { for (const B of WLD.birds) if (B.b.parent) B.b.parent.remove(B.b); for (const q of WLD.prints) if (q.m.parent) q.m.parent.remove(q.m); WLD.birds = []; WLD.prints = []; WLD.pi = 0; }
+function wrFlock() {
+  const F = floorsNow().filter(q => q.t !== 'o'), L = solidsNow(), n = PHONE ? 3 : 4;
+  for (let k = 0; k < 24; k++) { const a = Math.random() * 6.283, d = 7 + Math.random() * 12, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+    if (!onFloor(x, z, F) || blocked(x, z, 1.2, L) || (Z.ramps || []).some(r => Math.hypot((r.x || 0) - x, (r.z || 0) - z) < 4) || ENT.npcs.some(o => Math.hypot(o.x - x, o.z - z) < 2.5)) continue;
+    for (let i = 0; i < n; i++) { const b = MD.makeBird(); b.scale.setScalar(2.1); const bx = x + (Math.random() - 0.5) * 1.6, bz = z + (Math.random() - 0.5) * 1.6; b.position.set(bx, 0, bz); b.rotation.y = Math.random() * 6.283; ZG.add(b);
+      WLD.birds.push({ b, st: 'peck', t: Math.random() * 3, vx: 0, vy: 0, vz: 0, hop: Math.random() * 2 }); }
+    return true; }
+  return false;
+}
+function wrTick(dt) {
+  if (S.zone !== WLD.zone) { wrClear(); WLD.zone = S.zone; WLD.t = 0; WLD.lx = P.x; WLD.lz = P.z; WLD.spawned = 0; }
+  if (MODE === 'title' || !Z || !ZG) return;
+  WLD.t += dt;
+  // birds: only on open ground in the day, never during a fight
+  const open = (typeof DAY !== 'undefined' && DAY.on && DAY.night < 0.5) || S.zone === 'mistwood';
+  if (open && WLD.t > 1.2 && WLD.spawned < 2 && !BOSS && !S.flags.fighting && MODE === 'play' && WLD.birds.filter(B => B.st !== 'gone').length < (PHONE ? 6 : 8)) { if (wrFlock()) WLD.spawned++; WLD.t = WLD.spawned >= 2 ? -20 : 0.6; }
+  if (WLD.t < -1 && WLD.t + dt >= -1) WLD.spawned = 0; // a fresh flock lands a while after the last one flew off
+  const run = (P.inM || 0) > 0.55 || P.dodge > 0 || P.lunge > 0 || P.adash > 0;
+  for (const B of WLD.birds) { if (B.st === 'gone') continue; const u = B.b.userData, p = B.b.position; B.t += dt;
+    if (B.st === 'peck') {
+      u.head.rotation.x = Math.max(0, Math.sin(B.t * 3.1 + B.hop * 7)) ** 6 * 0.9; u.wl.rotation.z = 0.15; u.wr.rotation.z = -0.15;
+      B.hop -= dt; if (B.hop < 0) { B.hop = 1.2 + Math.random() * 2.5; const a = Math.random() * 6.283; B.b.rotation.y = a; p.x += Math.sin(a) * 0.18; p.z += Math.cos(a) * 0.18; }
+      p.y = B.hop > 0 && B.hop < 0.15 ? Math.sin(B.hop / 0.15 * Math.PI) * 0.06 : 0;
+      const d = Math.hypot(P.x - p.x, P.z - p.z);
+      if ((d < (run ? 5.5 : 2.6)) || (B.scare && T > B.scare) || BOSS || S.flags.fighting) { B.st = 'fly'; B.t = 0; const dx = p.x - P.x, dz = p.z - P.z, l = Math.hypot(dx, dz) || 1, sp = 4 + Math.random() * 2;
+        B.vx = dx / l * sp + (Math.random() - 0.5) * 2; B.vz = dz / l * sp + (Math.random() - 0.5) * 2; B.vy = 3 + Math.random() * 1.5; B.b.rotation.y = Math.atan2(B.vx, B.vz);
+        if (!WLD.fl || T - WLD.fl > 0.5) { WLD.fl = T; try { SNDE('flutter', p.x, p.z, { v: 0.6 }); } catch (e) { try { SND('flutter', { v: 0.5 }); } catch (e2) {} } }
+        for (const o of WLD.birds) if (o.st === 'peck' && Math.hypot(o.b.position.x - p.x, o.b.position.z - p.z) < 3) o.scare = T + 0.05 + Math.random() * 0.25; } }
+    else { const fl = Math.sin(B.t * 32); u.wl.rotation.z = 0.2 + fl * 1.0; u.wr.rotation.z = -0.2 - fl * 1.0; u.body.rotation.x = -0.35 + 0.2 * Math.min(1, B.t);
+      B.vy = Math.max(0.6, B.vy - dt * 0.6); p.x += B.vx * dt; p.y += B.vy * dt; p.z += B.vz * dt; if (B.t > 6) { B.st = 'gone'; if (B.b.parent) B.b.parent.remove(B.b); } } }
+  if (WLD.birds.length > 24) WLD.birds = WLD.birds.filter(B => B.st !== 'gone');
+  // paw prints in the snow
+  const snow = Z.snow || S.zone === 'pass';
+  if (snow && MODE === 'play' && !P.air && (P.y || 0) < 0.6 && !P.boat) {
+    WLD.dist += Math.hypot(P.x - WLD.lx, P.z - WLD.lz);
+    if (WLD.dist > 0.34) { WLD.dist = 0; WLD.side = -WLD.side; const yaw = P.yaw, ox = Math.cos(yaw) * 0.09 * WLD.side, oz = -Math.sin(yaw) * 0.09 * WLD.side;
+      let q = WLD.prints[WLD.pi]; if (!q) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: wrPawTex(), color: '#6a7a9a', transparent: true, opacity: 0, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 2; q = WLD.prints[WLD.pi] = { m, t: 0 }; }
+      if (!q.m.parent) ZG.add(q.m); q.t = 0; q.m.position.set(P.x + ox, (P.y || 0) + 0.025, P.z + oz); q.m.rotation.z = yaw + Math.PI; q.m.material.opacity = 0.42;
+      WLD.pi = (WLD.pi + 1) % (PHONE ? 28 : 44); } }
+  WLD.lx = P.x; WLD.lz = P.z;
+  for (const q of WLD.prints) { if (!q.m.parent) continue; q.t += dt; if (q.t > 6) q.m.material.opacity = Math.max(0, 0.42 * (1 - (q.t - 6) / 8)); }
+}
+function wrBark() { for (const B of WLD.birds) if (B.st === 'peck' && Math.hypot(B.b.position.x - P.x, B.b.position.z - P.z) < 9) B.scare = T + Math.random() * 0.2; }
+
+/* Version 51.3 (Sean, Dec 26: "Build all of them"): colour comes back. When a boss falls, the grey drains everything for a moment,
+   then colour spreads out in a ring from where it fell. The place is kept brighter from then on (S.flags.vivid_<zone>). */
+const WAVE = { on: false, t: 0, c: new THREE.Vector2(0.5, 0.5), at: null, zone: '' };
+function waveStart(x, y, z) { WAVE.on = true; WAVE.t = 0; WAVE.at = new THREE.Vector3(x, y, z); WAVE.zone = S.zone; S.flags['vivid_' + S.zone] = 1; }
+function waveTick(rd) {
+  const gu = grade.uniforms; if (!WAVE.on) { if (gu.wK.value) gu.wK.value = 0; return; }
+  WAVE.t += rd; const t = WAVE.t - 1.5; // after the ink-brush final blow
+  if (S.zone !== WAVE.zone || t > 5.2) { WAVE.on = false; gu.wK.value = 0; return; }
+  if (t < 0) { gu.wK.value = 0; return; }
+  if (t < 0.15 && WAVE.at) { const v = WAVE.at.clone().project(camera); WAVE.c.set(clamp((v.x + 1) / 2, 0.1, 0.9), clamp((v.y + 1) / 2, 0.15, 0.85)); }
+  gu.wC.value.copy(WAVE.c);
+  gu.wG.value = clamp(t / 0.5, 0, 1); // the grey settles first
+  const g = clamp((t - 0.45) / 2.6, 0, 1); gu.wR.value = g <= 0 ? 0 : 0.02 + Math.pow(g, 0.8) * 2.3;
+  gu.wK.value = t < 4.2 ? 1 : 1 - (t - 4.2);
+  if (t > 0.45 && !WAVE.snd) { WAVE.snd = true; try { SND('reveal', { rate: 0.85, v: 0.7 }); SND('chime', { rate: 0.7, v: 0.5 }); } catch (e) {} }
+  if (t < 0.45) WAVE.snd = false;
+}
 function inkBlowStart() {
   const I = CIN.ink; if (!I.cv) { const c = document.createElement('canvas'); c.id = 'inkfx'; c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;display:none'; document.body.appendChild(c); I.cv = c; I.x = c.getContext('2d'); }
   const dpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
@@ -1312,7 +1784,8 @@ function impactHit(x, y, z, k) {
   B.c.set(clamp((_cinV.x + 1) / 2, 0.05, 0.95), clamp((_cinV.y + 1) / 2, 0.05, 0.95)); B.k = Math.max(B.k, k || 1); B.s = Math.random() * 40; B.cd = 0.42;
   PUNCH.imp = Math.max(PUNCH.imp, 0.42 * (k || 1)); PUNCH.impH = Math.max(PUNCH.impH, 0.03);
 }
-function burstTick(rd) { const B = CIN.burst, gu = grade.uniforms; B.cd = Math.max(0, B.cd - rd); B.k = Math.max(0, B.k - rd * 5.5); gu.burstK.value = B.k; gu.burstC.value.copy(B.c); gu.burstS.value = B.s; }
+function burstTick(rd) { try { waveTick(rd); } catch (e) {}
+ const B = CIN.burst, gu = grade.uniforms; B.cd = Math.max(0, B.cd - rd); B.k = Math.max(0, B.k - rd * 5.5); gu.burstK.value = B.k; gu.burstC.value.copy(B.c); gu.burstS.value = B.s; }
 // ---------- 2. the guiding wind ----------
 // thin ribbons of wind stream from around Popo toward where he needs to go, with leaves, petals or snow riding them; the grass
 // leans the same way. It comes when Popo stands still for a moment, and now and then on its own while exploring.
@@ -1521,7 +1994,7 @@ function cinTick(dt, rd) {
   const tf = window.__cxTest; if (tf && MODE === 'play') {
     if (tf === 'ink' && BOSS && BOSS.alive && BOSS.state !== 'intro' && BOSS.state !== 'sleep' && !CIN.inkSet) { CIN.inkSet = 1; BOSS.phase = Math.max(BOSS.phase || 1, 3); BOSS.hp = 1; }
     if (tf === 'storm') { WX.kind = 'rain'; WX.rainTo = 1; WX.windTo = 2.1; WX.t = 999; WX.rain = Math.max(WX.rain, 0.9); WX.wind = Math.max(WX.wind, 1.9); } }
-  try { inkBlowTick(rd); burstTick(rd); guideTick(dt); weatherTick(dt); talkTick(dt); } catch (e) { if (!CIN.err) { CIN.err = 1; console.warn('cin', e); } }
+  try { inkBlowTick(rd); burstTick(rd); guideTick(dt); weatherTick(dt); talkTick(dt); try { trlTick(rd); } catch (e3) {} try { mvPendTick(); mvTick(dt); } catch (e5) {} try { diveTick(dt); STEP.t = Math.max(0, STEP.t - dt); ffTick(dt); kiteTick(dt); gaTick(dt); } catch (e6) { if (!DIVE.err) { DIVE.err = 1; console.warn(e6); } } try { fnsTick(rd); } catch (e4) { if (!FNS.err) { FNS.err = 1; console.warn(e4); } } try { wrTick(dt); } catch (e2) { if (!WLD.err) { WLD.err = 1; console.warn(e2); } } } catch (e) { if (!CIN.err) { CIN.err = 1; console.warn('cin', e); } }
 }
 const CIN_BIG = { lunge: 1, cleaveFull: 1, crit: 1, fin: 1, fang: 1 };
 /* ---------------- Version 48.8: three new foes for Chapters 3 to 12 ----------------
@@ -1727,7 +2200,7 @@ function newFoeHit(e, kind, fx, fz) {
   if (e.kind === 'moth') {
     if (kind === 'art' || kind === 'hotaru') { mothScatter(e); return true; }
     e.spread = 1; HIT('clink', 0.5, 1.6, 'clink'); for (let i = 0; i < 10; i++) FX.emit(e.x + (Math.random() - 0.5) * 1.6, 0.8 + Math.random(), e.z + (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 3, 1, (Math.random() - 0.5) * 3, 0.6, 0.5, '#b8a8ff', 0.6);
-    hint('moth', S.flags.hotaru ? 'Claws only scatter the moths for a moment. Press ' + actText('h') + ' and Hotaru\'s light will burst the swarm!' : 'Claws only scatter the moths for a moment. They hate bright light.');
+    hint('moth', S.flags.hotaru && hotOnNow() ? 'Claws only scatter the moths for a moment. Press ' + actText('h') + ' and Hotaru\'s light will burst the swarm!' : S.flags.katana ? 'Claws only scatter the moths for a moment. A Ninja Art with ' + actText('x') + ' bursts the whole swarm.' : 'Claws only scatter the moths for a moment. They hate bright light.');
     return true;
   }
   if (e.kind === 'samurai') {
@@ -1813,7 +2286,7 @@ function mothTick(e, dt, dx, dz, d, hidden) {
     if (e.shy) { [tx, tz] = shyPoint(e, e.hx, e.hz, 7); sp = 2.4; }
     const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez); if (ed > 0.4) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
     if (act && d < 0.95 && e.spread < 0.3) hurtPlayer(1, e.x, e.z);
-    if (act && d < 6 && S.flags.hotaru) tipOnce('moth', 'Moon moths! Claws only scatter them for a moment. Press ' + actText('h') + ' and Hotaru\'s light will burst the swarm.', 0.2);
+    if (act && d < 6 && S.flags.hotaru && hotOnNow()) tipOnce('moth', 'Moon moths! Claws only scatter them for a moment. Press ' + actText('h') + ' and Hotaru\'s light will burst the swarm.', 0.2);
   } else {
     e.scat += dt;
     if (e.scat > 1.3) { e.dead = true; ZG.remove(e.m); dropCoin(e.x, e.z, 2); return; }
@@ -2071,7 +2544,10 @@ function die() {
 function nearest(list, r, filt) { let best = null, bd = r; for (const o of list) { if (filt && !filt(o)) continue; const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < bd) { bd = d; best = o; } } return best; }
 function facingTo(o) { return Math.abs(angDiff(P.yaw, Math.atan2(o.x - P.x, o.z - P.z))) < 1.4; }
 function interactTarget() {
-  return nearest(ENT.npcs, 2.2) || nearest(ENT.chests, 2.2, c => !c.open) || nearest(ENT.uses, 2.2, u => !u.ok || u.ok()) || nearest(ENT.signs, 1.9) || null;
+  // Version 51.6: the closest thing wins, so a scroll or chest right beside someone can still be used (Master Jijo's scroll in Chapter 5 only ever showed Talk)
+  const c = [nearest(ENT.npcs, 2.2), nearest(ENT.chests, 2.2, c => !c.open), nearest(ENT.uses, 2.2, u => !u.ok || u.ok())].filter(Boolean);
+  if (c.length > 1) c.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+  return c[0] || nearest(ENT.signs, 1.9) || null;
 }
 // Version 42 (Sean asked): on a phone the Claw button always claws. Talking, reading, opening, throwing a caught star and the
 // Shadow Swap happen when the gold label above the buttons is tapped (useAction); keys and controllers work as before
@@ -2114,6 +2590,7 @@ function startSwing(k) {
 function artGain(n) { if (!S.flags.katana) return; if (S.flags.upBreath) n *= 1.25; const was = S.art; S.art = Math.min(100, S.art + n); if (was < 100 && S.art >= 100) { if (!S.flags.tut_art && !TUT.on) tutStart(['art'], 0); else hint('artReady', 'Ninja Art ready! Press ' + KY('X') + (gArtOn() ? ' and Emberfang answers.' : ' for Moonfang.')); try { SND('chime'); } catch (e) {} } artUI(); }
 function artUI() { const a = $('artbar'); if (!a) return; a.style.display = S.flags.katana ? '' : 'none'; $('artfill').style.width = S.art + '%'; a.classList.toggle('ready', S.art >= 100); const call = !!S.flags.gArtCall && S.art >= 100; a.classList.toggle('ember', call); { const sp = a.querySelector('span'); if (sp) sp.textContent = call ? (PHONE ? 'CALL EMBERFANG' : 'X: CALL EMBERFANG') : 'NINJA ART'; } const b = $('bX'); if (b) { b.style.display = S.flags.katana ? '' : 'none'; b.classList.toggle('ready', S.art >= 100); b.classList.toggle('ember', call); } }
 function startDodge() {
+  if (stepTry()) return;
   if (P.dodgeCd > 0 || P.dodge > 0 || P.falling > 0 || P.lunge > 0 || FIN || P.air) return;
   const [mx, mz, m] = moveInput(); let dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw);
   if (m > 0.2) { dx = mx / m; dz = mz / m; }
@@ -2223,7 +2700,8 @@ function lockToggle() {
 }
 function lockTick(dt) {
   // the Lock button shows while a foe is near, and a tip comes the first time one is
-  LOCK.chk -= dt; if (LOCK.chk <= 0) { LOCK.chk = 0.3; const near = MODE === 'play' && !BOAT.on && !!lockPick(null, 14); if (near !== LOCK.near) { LOCK.near = near; const b = $('bL'); if (b) b.style.display = near || LOCK.tg ? '' : 'none'; }
+  LOCK.chk -= dt; if (LOCK.chk <= 0) { LOCK.chk = 0.3; const near = MODE === 'play' && !BOAT.on && !!lockPick(null, 14); { const b = $('bL'), te = $('toast'), tipOn = te && te.classList.contains('show') && /lock on to a foe/.test(te.textContent); if (b) { const w = near || LOCK.tg || tipOn ? '' : 'none'; if (b.style.display !== w) b.style.display = w; } } // Version 51.6: the Lock button stays up while its tip is on screen
+    if (near !== LOCK.near) { LOCK.near = near; }
     if (near && !LOCK.told && !S.flags.tip_lock && INPUT.mode !== 'touch' && !TUT.on) { LOCK.told = true; tipOnce('lock', 'Press ' + actText('l') + ' to lock on to a foe. The camera keeps it in view.', 2); }
     if (near && !LOCK.told && !S.flags.tip_lock && INPUT.mode === 'touch' && !TUT.on) { LOCK.told = true; tipOnce('lock', 'Tap the Lock button to lock on to a foe. The camera keeps it in view.', 2); } }
   const o = LOCK.tg; if (!o) return;
@@ -2446,9 +2924,11 @@ function startArt() {
   if (S.art < 100) return hint('artNot', 'Ninja Art charges as you land hits and perfect dodges.');
   const tg = ENT.enemies.filter(e => !e.dead && !e.passive && Math.hypot(e.x - P.x, e.z - P.z) < 14).slice(0, 5).map(e => ({ e, x: e.x, z: e.z, y: 0 }));
   if (BOSS && BOSS.alive && BOSS.m.visible && ['walk', 'breath', 'stomp', 'stunned', 'hover', 'swoop', 'land', 'crash', 'wave', 'sweep', 'raise', 'charge', 'ring', 'open', 'weave', 'puppets', 'reweave', 'down', 'dizzy', 'dazed', 'stuck', 'stalk', 'cast', 'tired', 'rest', 'rise'].includes(BOSS.state) && !BOSS.hidden && Math.hypot(BOSS.x - P.x, BOSS.z - P.z) < 18) tg.push({ boss: true, x: BOSS.x, z: BOSS.z, y: BOSS.y });
-  if (!tg.length) return hint('artNone', gArtOn() ? 'No foes close enough for Emberfang to reach.' : 'No foes close enough for Moonfang.');
-  S.art = 0; artUI(); FOCUS.t = 0; ripple(P.x, 1, P.z, 1.4); MODE = 'cine'; cinema(true);
-  if (gArtOn()) { if (S.flags.gArtCall) { delete S.flags.gArtCall; artUI(); save(); } CINE = { t: 0, kind: 'art', ember: true, len: 3.6, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1, done: new Set() }; ptBump('gArtEmber'); try { SND('barkBig', { v: 0.9 }); } catch (e) {} punch(4, 0.008, 0.3); return; }
+  const gl = gaList(), gid = gl.length ? gl[(S.flags.gaNext || 0) % gl.length] : null;
+  if (!tg.length) return hint('artNone', gid ? 'No foes close enough for your guardian to reach.' : 'No foes close enough for Moonfang.');
+  S.art = 0; artUI(); FOCUS.t = 0; ripple(P.x, 1, P.z, 1.4); MODE = 'cine'; cinema(true); if (gid) S.flags.gaNext = (S.flags.gaNext || 0) + 1;
+  if (gid && gid !== 'ember') { gaStart(gid, tg); return; }
+  if (gid === 'ember') { if (S.flags.gArtCall) { delete S.flags.gArtCall; artUI(); save(); } CINE = { t: 0, kind: 'art', ember: true, len: 3.6, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1, done: new Set() }; ptBump('gArtEmber'); try { SND('barkBig', { v: 0.9 }); } catch (e) {} punch(4, 0.008, 0.3); return; }
   CINE = { t: 0, kind: 'art', len: 2.3, tg, ox: P.x, oz: P.z, oy: P.yaw, hit: false, blink: -1 };
   HIT('lunge', 1, 0.7, 'lunge'); punch(6, 0.01, 0.4); try { SND('smoke'); } catch (e) {}
 }
@@ -2876,7 +3356,7 @@ function airClaw() {
   if (P.quake) return;
   if (P.swing > 0.1) { P.queued = true; return; }
   const k = T - P.lastSwing < 0.6 && P.combo < 3 && P.airCombo ? P.combo + 1 : 1; P.airCombo = true;
-  startSwing(k); P.vy = Math.max(P.vy, k < 3 ? 2.6 : 1.2); S.flags.airClaw = (S.flags.airClaw || 0) + 1;
+  startSwing(k); P.vy = Math.max(P.vy, k < 3 ? 2.6 : 1.2); S.flags.airClaw = (S.flags.airClaw || 0) + 1; DIVE.ac = T;
 }
 // a wall run starts when Popo jumps into a tall wall and keeps pushing; it only runs over solid ground
 function wallCheck(px, pz, rx, rz, L) {
@@ -3041,10 +3521,11 @@ function airTick(dt, F) {
   if (P.y <= 0 && P.vy <= 0) airLand(F);
 }
 function airLand(F) {
-  const q = P.quake, v = -P.vy; P.y = 0; P.air = false; P.vy = 0; P.wall = null; P.adash = 0; P.offT = 0; P.quake = 0; P.quakeQ = 0; P.airCombo = false;
+  const q = P.quake, v = -P.vy; if (DIVE.st === 1) DIVE.st = 0; P.y = 0; P.air = false; P.vy = 0; P.wall = null; P.adash = 0; P.offT = 0; P.quake = 0; P.quakeQ = 0; P.airCombo = false;
   if (!onFloor(P.x, P.z, F)) { if (!leapCatch()) fall(); return; }
   P.coyOK = true; if (P.voidHit) { P.vx = 0; P.vz = 0; P.voidHit = false; }
-  if (q) quakeHit();
+  if (DIVE.st === 2) diveHit();
+  else if (q) quakeHit();
   else { P.landK = clamp(0.35 + v * 0.06, 0.4, 0.9); if (v > 8) dustRing(P.x, P.z, 0.35); rumble('land', clamp(v / 14, 0.25, 0.8)); }
   if (P.jbuf > 0 && !q) startJump();
 }
@@ -4042,7 +4523,7 @@ function fangModel() {
   const m = makeHero(), mats = [];
   m.traverse(o => { if (o.isMesh) { const mm = new THREE.MeshBasicMaterial({ color: '#1c1030', transparent: true, opacity: 0, depthWrite: false }); o.material = mm; o.castShadow = false; mats.push(mm); } });
   const h = MD.halo('#8a5aff', 3.4, 0); h.position.y = 1; m.add(h); const sl = MD.makeSlash('#7a4aff'); sl.material.color.setRGB(0.8, 0.45, 2.2); m.add(sl); sl.position.set(0, 0.8, 0.7);
-  m.userData.fmats = mats; m.userData.fh = h; m.userData.fsl = sl; m.visible = false; scene.add(m); FANG.m = m; return m;
+  m.userData.fmats = mats; m.userData.fh = h; m.userData.fsl = sl; m.userData.variant = 'shadow'; m.visible = false; scene.add(m); FANG.m = m; return m;
 }
 // returns true if the shadow took this hit; it lands for real a moment later
 function fangStrike(tg) {
@@ -4423,7 +4904,7 @@ function talk(n) {
     return say([['Gonta', 'Ramen? Five coins a bowl. Heals two hearts.', [['Buy one (5 coins)', () => { if (S.coins >= 5) { S.coins -= 5; S.ramen++; hud(); save(); try { sfx('ramenGet'); } catch (e) {} toast('Ramen +1'); } else toast('Not enough coins.'); }], ['Not now', () => {}]]]]);
   }
   if (n.id === 'ume') {
-    const tip = !f.elder ? 'Hoo. The elder waits by the canal shrine. Talk to her first.' : !f.katana ? 'Hoo. In the Mistwood, the Moon wakes first. Hoo.' : !f.smoke ? 'Hoo. Across the canal, past the broken bridge, stairs climb to the roofs. Dash the gaps.' : !f.shuriken ? 'Hoo. A shadow wall blocks the high walkway. Smoke can slip through shadow.' : !f.key ? 'Hoo. A crystal on the far roof wakes when struck from afar.' : !f.boss ? 'Hoo. The dragon is armoured. Only the glowing gem can be hurt. Then strike while he reels.' : 'Hoo. A fine dawn.';
+    const tip = f.boss ? 'Hoo. A fine dawn.' : !f.elder ? 'Hoo. The elder waits by the canal shrine. Talk to her first.' : !f.katana ? 'Hoo. In the Mistwood, the Moon wakes first. Hoo.' : !f.smoke ? 'Hoo. Across the canal, past the broken bridge, stairs climb to the roofs. Dash the gaps.' : !f.shuriken ? 'Hoo. A shadow wall blocks the high walkway. Smoke can slip through shadow.' : !f.key ? 'Hoo. A crystal on the far roof wakes when struck from afar.' : !f.boss ? 'Hoo. The dragon is armoured. Only the glowing gem can be hurt. Then strike while he reels.' : 'Hoo. A fine dawn.';
     return say([['Ume the owl', tip]]);
   }
   if (n.id === 'mochi') return say([['Mochi', f.boss ? 'You did it! You are the bravest dog in the whole world!' : 'Popo! When I grow up I want to run across the rooftops just like you!']]);
@@ -4693,6 +5174,7 @@ function bossDie() {
     impactFrame(0.1); try { inkBlowStart(); } catch (e) {} } shake(1, 2); slowmo = 1.5; hitstop(0.3); punch(9, 0.02, 0.85);
   { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon' && B.kind !== 'gbell' && B.kind !== 'gmoth' && B.kind !== 'danmari' && B.kind !== 'kogarashi' && B.kind !== 'ikari' && B.kind !== 'kagetora' && B.kind !== 'aun' && B.kind !== 'nukegara' && B.kind !== 'warazuka' && B.kind !== 'wasuremon') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
+  try { const g = bossGemPos(); waveStart(g.x, g.y, g.z); } catch (e) {}
   ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
   if (B.kind === 'jijo') return jijoDie();
@@ -5425,7 +5907,7 @@ function cineCamera(dt) {
     const i = Math.min(3, Math.floor(C.t / 4.2)), kk = clamp((C.t - i * 4.2) / 4.2, 0, 1), s = shots[i], e = kk * kk * (3 - 2 * kk);
     camera.position.set(lerp(s[0][0], s[1][0], e), lerp(s[0][1], s[1][1], e), lerp(s[0][2], s[1][2], e)); camera.lookAt(s[2][0], s[2][1], s[2][2]); fovOvr = 52; C.focus = null; C.ap = 0.002;
     for (const bt of [1.2, 5.0, 9.2, 13.4]) if (C.t > bt && !(C.b || (C.b = {}))[bt]) { C.b[bt] = 1; stormBolt(null, null, true); skyFlash(0.6); }
-    capt(['Seven peaceful dawns. Then, on the eighth morning, a black storm swallowed the peak of Mount Kumogami.', 'Thunder without rain. Wind that whispers names. The Wind Bell that guards the valley has gone silent.', 'Somewhere above the clouds, a warlord made of storm has woken, hungry for the whole sky.', ''][i]);
+    if (C.pre > 0) capt(''); else capt(['Seven peaceful dawns. Then, on the eighth morning, a black storm swallowed the peak of Mount Kumogami.', 'Thunder without rain. Wind that whispers names. The Wind Bell that guards the valley has gone silent.', 'Somewhere above the clouds, a warlord made of storm has woken, hungry for the whole sky.', ''][i]);
     if (C.t > 12.8 && !C.card) { C.card = true; $('chCard').classList.add('show'); }
   } else if (C.kind === 'ch3intro') { ch3IntroCam(C); if (C.t > 16.6 && C.card) $('chCard').classList.remove('show');
   } else if (C.kind === 'fallsIn') {
@@ -5448,6 +5930,7 @@ function cineCamera(dt) {
   } else if (C.kind === 'ch5intro') { ch5IntroCam(C, dt); if (C.t > 22.6 && C.card) $('chCard').classList.remove('show');
   } else if (C.kind === 'home') { homeCam(C, dt);
   } else if (C.kind === 'gift1') { gift1Cam(C, dt);
+  } else if (C.kind === 'art' && C.guard) { gaCam(C, dt);
   } else if (C.kind === 'art' && C.ember) { gArtEmberCam(C, dt);
   } else if (C.kind === 'art') {
     // crouch and draw, blink through every target, then the cuts land together
@@ -5687,7 +6170,7 @@ function endCine(force) {
   if (C7END[k]) return C7END[k](C);
   if (k === 'zone') { MODE = 'play'; snapCam = false; camPos.copy(camera.position); camLook.set(P.x, 1.85, P.z); hud(); return; }
   if (k === 'gift1') return gift1End(C);
-  if (k === 'art') { if (C.m && C.m.parent) C.m.parent.remove(C.m); MODE = 'play'; FOCUS.k = 0; P.model.position.set(P.x, P.y, P.z); hud(); if (C.bossDmg && BOSS && BOSS.alive) { BOSS.flash = 0; hitBoss(C.bossDmg, 'art'); }
+  if (k === 'art') { if (C.m && C.m.parent) C.m.parent.remove(C.m); if (C.objs) for (const o of C.objs) { if (o.parent) o.parent.remove(o); if (o.material) o.material.dispose(); } MODE = 'play'; FOCUS.k = 0; P.model.position.set(P.x, P.y, P.z); hud(); if (C.bossDmg && BOSS && BOSS.alive) { BOSS.flash = 0; hitBoss(C.bossDmg, 'art'); }
     // Version 48.1: Emberfang's fire knocks the Storm Shogun out of his storm: down on one knee, open to Popo's claws
     if (C.ember && C.bossDmg && BOSS && BOSS.alive && BOSS.kind === 'shogun' && MODE === 'play' && BOSS.state !== 'roar') { const B = BOSS; B.state = 'stunned'; B.stun = 4.5; B.t = 0; B.y = 0; B.flash = 0.3; explode(B.x, 2.4, B.z, 1.2); shake(0.6, 0.6); try { SND('heavyThud', { v: 0.9 }); } catch (e) {} banner('KUROGUMO FALLS', 'Stunned: strike now!'); }
     return; }
@@ -5766,7 +6249,7 @@ function toast(t, again) {
       t = w.t; again = w.again; } }
   toastAgain = !!again;
   if (toastCur !== t || !on) { TVIS.toast = 0; TVIS.held = 0; } toastCur = t;
-  e.textContent = t; e.classList.remove('hold'); e.classList.add('show'); e.dataset.at = performance.now(); clearTimeout(toastT); toastT = setTimeout(toastEnd, tipMs(t)); }
+  e.textContent = t; e.classList.remove('hold'); e.classList.add('show'); e.dataset.at = performance.now(); clearTimeout(toastT); toastT = setTimeout(toastEnd, tipMs(t)); try { if (TUT.on) tutPlace(); } catch (er) {} }
 // Version 47.6h: a tip already on screen steps aside while an area's name sweeps in, and comes back right after
 function sweepHush() { try { const e = $('toast'); if (!e.classList.contains('show') || !toastCur) return; const t = toastCur;
   clearTimeout(toastT); e.classList.remove('show', 'hold'); toastCur = ''; toastEndAt = performance.now();
@@ -5924,19 +6407,20 @@ function cmpGoal() {
   else if (f.ch9 && !f.c9land && f.c8boss) { const g = ch9Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch8 && !f.c8boss && f.c7boss) { const g = ch8Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch7 && !f.c7boss && f.ch6boss) { const g = ch7Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
-  else if (!f.elder) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
-  else if (!f.drums) [zone, x, z, name] = ['mistwood', 0, -12, 'Taiko drums'];
-  else if (!f.katana) [zone, x, z, name] = ['mistwood', 0, -23.2, 'Moon Katana'];
-  else if (!f.smoke) [zone, x, z, name] = ['rooftops', 4.8, -10.6, 'Smoke bomb'];
-  else if (!f.shuriken) [zone, x, z, name] = ['rooftops', 7.5, -33.6, 'Moon Shuriken'];
-  else if (!f.bridge) [zone, x, z, name] = ['rooftops', -4.5, -33.2, 'Crystal'];
-  else if (!f.key) [zone, x, z, name] = ['rooftops', -4.5, -40.6, 'Moon Key'];
+  // Version 51.6: a chapter's own steps only count until its boss is beaten (a save that skipped a step, such as one started from a later chapter, is never sent back)
+  else if (!f.boss && !f.elder) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
+  else if (!f.boss && !f.drums) [zone, x, z, name] = ['mistwood', 0, -12, 'Taiko drums'];
+  else if (!f.boss && !f.katana) [zone, x, z, name] = ['mistwood', 0, -23.2, 'Moon Katana'];
+  else if (!f.boss && !f.smoke) [zone, x, z, name] = ['rooftops', 4.8, -10.6, 'Smoke bomb'];
+  else if (!f.boss && !f.shuriken) [zone, x, z, name] = ['rooftops', 7.5, -33.6, 'Moon Shuriken'];
+  else if (!f.boss && !f.bridge) [zone, x, z, name] = ['rooftops', -4.5, -33.2, 'Crystal'];
+  else if (!f.boss && !f.key) [zone, x, z, name] = ['rooftops', -4.5, -40.6, 'Moon Key'];
   else if (!f.boss) [zone, x, z, name] = !f.gemPrac && S.zone === 'peak' ? ['peak', 0, 19.6, 'Ember seal'] : ['peak', 0, 0, 'Emberfang'];
-  else if (!f.ch2 || !f.ch2road) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
-  else if (!f.kazane) [zone, x, z, name] = ['pass', -8.4, -4.6, 'Kazane'];
-  else if (!f.span1) [zone, x, z, name] = ['pass', 3.6, 16.4, 'Crystal'];
-  else if (!f.span2) [zone, x, z, name] = ['cliffs', 1.8, 8.4, 'Crystal'];
-  else if (!f.seal) [zone, x, z, name] = ['cliffs', 0, 28.6, 'Storm Seal'];
+  else if (!f.ch2boss && (!f.ch2 || !f.ch2road)) [zone, x, z, name] = ['village', 0, -6.2, 'Elder Hoshimi'];
+  else if (!f.ch2boss && !f.kazane) [zone, x, z, name] = ['pass', -8.4, -4.6, 'Kazane'];
+  else if (!f.ch2boss && !f.span1) [zone, x, z, name] = ['pass', 3.6, 16.4, 'Crystal'];
+  else if (!f.ch2boss && !f.span2) [zone, x, z, name] = ['cliffs', 1.8, 8.4, 'Crystal'];
+  else if (!f.ch2boss && !f.seal) [zone, x, z, name] = ['cliffs', 0, 28.6, 'Storm Seal'];
   else if (!f.ch2boss) [zone, x, z, name] = ['summit', 0, 0, 'Kurogumo'];
   else if (f.ch6 && !f.ch6boss && f.ch5boss) { const g = ch6Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
   else if (f.ch5 && !f.ch5boss && f.ch4boss) { const g = ch5Goal(); if (!g) return null; if (!g.zone || g.zone === S.zone) { CMP_FINAL.zone = S.zone; CMP_FINAL.name = g.n; return { x: g.x, z: g.z, name: g.n }; } [zone, x, z, name] = [g.zone, g.x, g.z, g.n]; }
@@ -6065,6 +6549,9 @@ function hintCueTick() {
   want.delete(null); want.delete(undefined);
   for (const b of HINTCUE.on) if (!want.has(b)) b.classList.remove('hintCue');
   for (const b of want) b.classList.add('hintCue');
+  if (window.__btnCheck && MODE === 'play') for (const b of want) { if (!b) continue; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); let why = '';
+    if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || +cs.opacity < 0.2) why = 'hidden'; else { const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (el && !b.contains(el) && !el.contains(b)) why = 'covered by ' + (el.id || ((el.closest('[id]') || {}).id || '') + ' ' + (el.className || el.tagName)); }
+    if (why) { const L = window.__btnMiss = window.__btnMiss || []; const k = b.id + ' ' + why; if (!L.some(q => q.k === k && q.z === S.zone)) L.push({ k, z: S.zone, t: ($('whisper').textContent + ' | ' + $('toast').textContent + ' | ' + $('tut').textContent).replace(/\s+/g, ' ').slice(0, 220) }); } } // test pages only: a line names a button that isn't there to press
   HINTCUE.on = want;
 }
 setInterval(() => { try { hintCueTick(); } catch (e) {} }, 200);
@@ -6076,6 +6563,16 @@ function btagText(a) {
   if (a === 'v') return ['🌙 Moon Twin', 'Tap, move for up to four seconds, tap again: a moon Popo repeats your steps'];
   if (a === 'r') return ['🍜 Ramen', 'Eat a bowl to heal two hearts'];
   return null;
+}
+/* Version 51.6 test: the little button tag never covers the gold action button (Talk, Offer, Use) or a round action button.
+   It first narrows to fit beside them, and if that leaves too little room it moves up above them. */
+function btagClear(e, lefty) {
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const obs = ['prompt', 'bA', 'bJ', 'bE', 'bB', 'bD', 'bC', 'bX', 'bH', 'bL'].map(i => $(i)).filter(q => q && getComputedStyle(q).display !== 'none' && getComputedStyle(q).visibility !== 'hidden' && +getComputedStyle(q).opacity > 0.05).map(q => q.getBoundingClientRect()).filter(q => q.width > 0);
+  for (let k = 0; k < 2; k++) { const er = e.getBoundingClientRect(), bad = obs.filter(q => hit(er, q)); if (!bad.length) return;
+    if (k === 0) { const room = lefty ? er.right - Math.max(...bad.map(q => q.right)) - 8 : Math.min(...bad.map(q => q.left)) - 8 - er.left;
+      if (room >= 150) { e.style.maxWidth = room + 'px'; continue; } }
+    const top = Math.min(...bad.map(q => q.top)); e.style.top = Math.max(8, top - e.offsetHeight - 8) + 'px'; }
 }
 function btagShow(a, secs) {
   if (INPUT.mode !== 'touch') return; const b = a === 's' ? $('bSniff') : a === 'w' ? $('bBark') : a === 'v' ? $('bMoon') : a === 'r' ? $('bRamen') : null, tx = btagText(a);
@@ -6092,8 +6589,10 @@ function btagShow(a, secs) {
     e.style.top = Math.max(8, r.top - h - 8) + 'px'; if (lefty) { e.style.left = 'auto'; e.style.right = (innerWidth - x1) + 'px'; } else { e.style.right = 'auto'; e.style.left = x0 + 'px'; } }
   else { const top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
     e.style.top = top + 'px'; if (lefty) { e.style.left = 'auto'; e.style.right = (innerWidth - r.left + 8) + 'px'; } else { e.style.right = 'auto'; e.style.left = (r.right + 8) + 'px'; } }
+  btagClear(e, lefty);
   BTAG.a = a; BTAG.t = Math.max(BTAG.t, secs);
 }
+window.__btagShow = btagShow;
 setInterval(() => { try { if (!BTAG.el) return; BTAG.t -= 0.2; if (BTAG.t <= 0 || (MODE !== 'play' && MODE !== 'dialog')) BTAG.el.classList.remove('show'); } catch (e) {} }, 200);
 for (const [id, a] of [['bSniff', 's'], ['bBark', 'w'], ['bMoon', 'v'], ['bRamen', 'r']]) {
   const b = $(id); if (!b) continue;
@@ -6188,7 +6687,8 @@ const TUT = { on: false, i: 0, steps: [], acc: 0, n: 0, px: 0, pz: 0, yaw: 0, ok
 const TUTSHORT = {
   move: () => glyphMove(), look: () => glyphLook(), jump: () => 'Press ' + glyph('j'),
   claw: () => 'Press ' + glyph('a') + ' three times', dodge: () => 'Press ' + glyph('e') + ' to roll',
-  bark: () => (RES.on ? 'Near Mochi, press ' : 'Press ') + glyph('w'), talk: () => 'Follow the paws, then ' + useG('Talk')
+  bark: () => (RES.on ? 'Near Mochi, press ' : 'Press ') + glyph('w'), talk: () => 'Follow the paws, then ' + useG('Talk'),
+  dive: () => 'Jump, hold ' + glyph('a'), step: () => 'Perfect dodge, then ' + glyph('e'), kite: () => 'In the air, hold ' + glyph('j'), fox: () => 'Hold ' + glyph('d') + ', let go'
 };
 const TUTS = {
   move: () => ['Move', glyphMove()],
@@ -6204,6 +6704,10 @@ const TUTS = {
   art: () => ['Ninja Art is ready', 'Press ' + glyph('x') + ' near foes for Moonfang'],
   swap: () => ['New move: Shadow Swap', 'Stand so a lantern throws your shadow across the gap. When your ink double glows at the tip, ' + useG('Swap') + ' to swap places with it.'],
   catch: () => ['New move: Star Catch', 'When a falling star\'s ring blazes bright, dodge into it with ' + glyph('e') + '. Then ' + useG('Throw') + ' to throw it.'],
+  dive: () => ['Paw Thunder Dive', 'Jump, then press and hold ' + glyph('a') + ' in the air. Popo drops like lightning'],
+  step: () => ['Shadow Step', 'After a perfect dodge, press ' + glyph('e') + ' again to strike from behind'],
+  kite: () => ['Kite Glide', 'In the air, press and hold ' + glyph('j') + ' to glide on the kite'],
+  fox: () => ['Fox-Fire Shuriken', 'Hold ' + glyph('d') + ' until it glows, then let go: three fox fires find your foes'],
   cleave: () => ['New move: Moon Cleave', (INPUT.mode === 'touch' ? 'Press and hold ' : 'Hold ') + glyph('a') + '. Let go when the moon is full to break the shield.<span class="tmoon"><i></i></span>']
 };
 /* Version 50.0 (Sean: "Teach by doing. Master Jijo guides Popo through moving, jumping, attacking, dodging and barking using short
@@ -6218,7 +6722,11 @@ const JIJO_SAY = {
   claw: 'Strike three times, like rain on a roof.',
   dodge: 'Never stand where the blow will land.',
   bark: 'A brave voice can win a fight. Let them hear you!',
-  talk: 'Elder Hoshimi kept my scrolls safe. Go say hello.'
+  talk: 'Elder Hoshimi kept my scrolls safe. Go say hello.',
+  dive: 'Thunder lives in the fall. Strike the earth the way the storm did.',
+  step: 'When the blow misses, be the shadow behind it.',
+  kite: 'The wind carried the kite home. Let it carry you.',
+  fox: 'Fox fire never flies straight, and it never misses.'
 };
 const TINK = {
   move: '<g transform="translate(-10 -10) scale(1.32)"><ellipse cx="20" cy="50" rx="6.5" ry="5.5"/><circle cx="13" cy="43" r="2.8"/><circle cx="17.5" cy="39" r="3"/><circle cx="22.5" cy="39" r="3"/><circle cx="27" cy="43" r="2.8"/><ellipse cx="42" cy="28" rx="6.5" ry="5.5"/><circle cx="35" cy="21" r="2.8"/><circle cx="39.5" cy="17" r="3"/><circle cx="44.5" cy="17" r="3"/><circle cx="49" cy="21" r="2.8"/></g>',
@@ -6227,8 +6735,13 @@ const TINK = {
   claw: '<path class="w" d="M14 12c10 12 18 26 20 42M26 8c8 13 14 27 15 42M38 8c6 12 10 24 10 38"/>',
   dodge: '<path class="w" d="M44 18A18 18 0 1 0 50 34"/><path d="M50 26l2 12-11-4z"/><path class="w" d="M6 54h52"/>',
   bark: '<path d="M14 26c6-4 12-2 14 4s-2 12-8 12-10-4-10-8 1-6 4-8z"/><path class="w" d="M34 22c4 6 4 14 0 20M42 16c7 9 7 23 0 32M50 10c10 12 10 32 0 44"/>',
-  talk: '<path class="w" d="M10 14h44v28H30l-10 10v-10H10z"/><path class="w" d="M18 24h28M18 32h20"/>'
+  talk: '<path class="w" d="M10 14h44v28H30l-10 10v-10H10z"/><path class="w" d="M18 24h28M18 32h20"/>',
+  dive: '<path class="w" d="M30 6v10M22 10l4 8M38 10l-4 8"/><path d="M28 20l8 0-4 16 8 0-12 18 3-14-7 0z"/><path class="w" d="M6 56c8-4 16-4 26-4s18 0 26 4"/>',
+  step: '<path d="M14 40c2-6 8-8 12-6s6 8 2 12-10 4-13 1-2-5-1-7z"/><path class="w" d="M26 38c8-2 14-8 20-16"/><path d="M44 18c3-2 7 0 7 4s-4 6-7 5-3-6 0-9z"/><path class="w" d="M50 30c4 4 6 10 4 16"/>',
+  kite: '<path class="w" d="M32 6l14 14-14 22-14-22z"/><path class="w" d="M18 20h28M32 6v36"/><path class="w" d="M32 42c-4 6 4 8 0 14s4 6 2 8"/>',
+  fox: '<path class="w" d="M8 50c10-6 16-20 30-22"/><path class="w" d="M10 34c12 0 20-10 30-8"/><path class="w" d="M14 18c10 4 18 4 28 10"/><path d="M42 24l6 4-6 4-2-4z"/><path d="M44 30l6 2-4 6-3-3z"/>'
 };
+const NEWMOVE = { dive: 'dove', step: 'stepped', kite: 'glided', fox: 'foxed' };
 const TUT_ACT = { bark: ['w', 1], claw: ['a', 3], dodge: ['e', 1], lunge: ['b', 1], smoke: ['c', 1], star: ['d', 1], art: ['x', 1] };
 // Version 38: the first training's claw step brings a harmless paper lantern spirit to hit, so the first fight comes inside a minute
 const PRAC = { e: null };
@@ -6245,6 +6758,7 @@ function tutStepStart(k) {
   const basic = TUT.steps.includes('move');
   if (k === 'claw' && basic) pracSpawn();
   if (k === 'jump') TUT.j0 = S.flags.jumps || 0;
+  if (NEWMOVE[k]) TUT.d0 = S.flags[NEWMOVE[k]] || 0;
   if (k === 'bark' && basic) resStart();
   if (k === 'talk' && basic) setTimeout(() => { try { if (TUT.on && MODE === 'play' && S.zone === 'village' && !S.flags.elder) snfShow(); } catch (er) {} }, 700);
 }
@@ -6283,15 +6797,16 @@ function tutStart(list, timeout) {
   list = list.filter(k => !S.flags['tut_' + k]); if (!list.length) return;
   if (TUT.on) { if (TUT.steps.includes('move')) return; if (TUT.shownT < TIPMIN) { TUT.pend = { list, timeout }; return; } TUT.why = 'replaced'; tutEnd(true); }
   TUT.pend = null; // a new move's tip takes over from an unfinished one; never from the first training
-  Object.assign(TUT, { on: true, i: 0, steps: list, timeout: timeout || 0, life: 0, auto: [] }); if (list.includes('move')) ptTutStep(list[0]); tutReset(); tutShow();
+  Object.assign(TUT, { on: true, i: 0, steps: list, timeout: timeout || 0, life: 0, auto: [] }); if (NEWMOVE[list[0]]) TUT.d0 = S.flags[NEWMOVE[list[0]]] || 0; if (list.includes('move')) ptTutStep(list[0]); tutReset(); tutShow();
 }
 function tutHide() { if (TUT.on) { TUT.on = false; tutShow(); document.body.classList.remove('tut-look', 'tut-move'); } }
 function tutReset() { TUT.shownT = 0; TUT.stepT = 0; TUT.acc = 0; TUT.n = 0; TUT.px = P.x; TUT.pz = P.z; TUT.yaw = camYaw; TUT.okT = 0; }
 function tutShow() {
   const e = $('tut'); if (!e) return; if (!TUT.on) { e.classList.remove('show'); return; }
   const k = TUT.steps[TUT.i], [h, body] = TUTS[k](), basic = TUT.steps.length > 1;
-  e.querySelector('.th').textContent = basic ? "Jijo's scroll " + (TUT.i + 1) + ' of ' + TUT.steps.length : 'New move';
-  const jj = basic && JIJO_SAY[k] && TINK[k]; e.classList.toggle('scroll', !!jj);
+  const nm = !basic && NEWMOVE[k];
+  e.querySelector('.th').textContent = basic ? "Jijo's scroll " + (TUT.i + 1) + ' of ' + TUT.steps.length : nm ? "Jijo's scroll · New move" : 'New move';
+  const jj = (basic || nm) && JIJO_SAY[k] && TINK[k]; e.classList.toggle('scroll', !!jj);
   e.querySelector('.tt').textContent = h; e.querySelector('.tb2').innerHTML = jj ? `<div class="tink"><svg viewBox="0 0 64 64">${TINK[k]}</svg></div><div class="tw"><div class="tsay">“${esc(JIJO_SAY[k])}”</div><div class="tdo">${body}</div></div>${TUTSHORT[k] ? '<div class="tshort">' + TUTSHORT[k]() + '</div>' : ''}` : body;
   if (jj && TUT.sayK !== k + TUT.i) { TUT.sayK = k + TUT.i; try { sfx('kotoNote', { f: [392, 440, 523, 587, 659, 523, 440][TUT.i % 7] }); } catch (er) {} }
   e.querySelector('.td').innerHTML = basic ? TUT.steps.map((s, i) => `<i class="${i < TUT.i ? 'ok' : i === TUT.i ? 'cur' : ''}"></i>`).join('') : '';
@@ -6307,7 +6822,7 @@ function tutPlace() {
   e.classList.remove('tight', 'slim', 'line'); e.style.left = e.style.top = e.style.right = e.style.transform = '';
   const vis = el => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return null; const b = el.getBoundingClientRect(); return b.width > 2 && b.height > 2 ? b : null; };
   const W = innerWidth, H = innerHeight, m = 8, land = W > H;
-  const obs = []; for (const el of document.querySelectorAll('#stick,#bBark,#bSniff,#bRamen,#bMoon,.abtns .pb,#hud .rightTop .ib,#compass,#compass .dist,#hearts')) { const b = vis(el); if (b) obs.push(b); }
+  const obs = []; for (const el of document.querySelectorAll('#stick,#bBark,#bSniff,#bRamen,#bMoon,.abtns .pb,#hud .rightTop .ib,#compass,#compass .dist,#hearts,#toast.show')) { const b = vis(el); if (b) obs.push(b); } // Version 51.6: and a message that is showing, so the two never sit on top of each other
   // Version 51.2 (Sean: the card in the middle blocked the view ahead of Popo): the path in front of Popo is kept clear too
   // while Popo stands still to read a new scroll, the full scroll may show; once Popo walks or looks around, it rolls up out of the way
   if (TUT.moved) obs.push(land ? { left: W * 0.34, right: W * 0.66, top: H * 0.24, bottom: H * 0.86 } : { left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.8 });
@@ -6321,8 +6836,17 @@ function tutPlace() {
   const tl = under('#hearts, #hud>div:first-child'), tr = under('#hud .rightTop .ib');
   for (const c of ['slim', 'slim line']) { mode(c); const r = e.getBoundingClientRect(), w = r.width, h = r.height;
     for (const [l, t] of [[12, Math.min(tl, r.top)], [W - w - 12, tr]]) if (!hits(l, t, w, h)) { e.style.left = Math.round(l) + 'px'; e.style.top = Math.round(t) + 'px'; e.style.right = 'auto'; e.style.transform = 'none'; return; } }
-  // nothing is fully clear: the one-line strip in the usual spot, nudged up as far as the hearts allow
-  mode('slim line'); const r = e.getBoundingClientRect(); if (tl < r.top) { e.style.top = Math.round(tl) + 'px'; e.style.transform = 'none'; }
+  // Version 51.6: nothing is fully clear (a phone held sideways with a message up): pick the spot that covers no button at all and as
+  // little of the view and messages as it can. A button the player may need is never the thing that gets covered.
+  const area = (l, t, w, h, L) => L.reduce((s, b) => s + Math.max(0, Math.min(l + w, b.right) - Math.max(l, b.left)) * Math.max(0, Math.min(t + h, b.bottom) - Math.max(t, b.top)), 0);
+  const btns = []; for (const el of document.querySelectorAll('#stick,#bBark,#bSniff,#bRamen,#bMoon,.abtns .pb,#hud .rightTop .ib')) { const b = vis(el); if (b) btns.push(b); }
+  const cmpB = under('#compass, #compass .dist'); let best = null;
+  for (const c of ['slim', 'slim line']) { mode(c); const r = e.getBoundingClientRect(), w = r.width, h = r.height;
+    for (const [l, t] of [[r.left, r.top], [r.left, tl], [12, tl], [W - w - 12, tr], [(W - w) / 2, cmpB], [12, H * 0.3], [W - w - 12, H * 0.3]]) {
+      if (l < 0 || t < 0 || l + w > W || t + h > H) continue; const sc = area(l, t, w, h, btns) * 1000 + area(l, t, w, h, obs);
+      if (!best || sc < best.sc) best = { sc, c, l, t }; } }
+  if (best) { mode(best.c); e.style.left = Math.round(best.l) + 'px'; e.style.top = Math.round(best.t) + 'px'; e.style.right = 'auto'; e.style.transform = 'none'; }
+  else { mode('slim line'); const r = e.getBoundingClientRect(); if (tl < r.top) { e.style.top = Math.round(tl) + 'px'; e.style.transform = 'none'; } }
 }
 addEventListener('resize', () => { try { setTimeout(tutPlace, 60); } catch (er) {} });
 function tutNote(a) { if (!TUT.on || TUT.okT > 0) return; const k = TUT.steps[TUT.i], w = TUT_ACT[k]; if (w && w[0] === a) TUT.n++; }
@@ -6352,6 +6876,10 @@ function tutUpdate(dt) {
   else if (k === 'cleave') ok = !!S.flags.cleave || TUT.n >= 99;
   else if (k === 'catch') ok = !!S.flags.starThrown;
   else if (k === 'swap') ok = !!S.flags.swapped;
+  else if (k === 'dive') ok = (S.flags.dove || 0) > (TUT.d0 || 0);
+  else if (k === 'step') ok = (S.flags.stepped || 0) > (TUT.d0 || 0);
+  else if (k === 'kite') ok = (S.flags.glided || 0) > (TUT.d0 || 0);
+  else if (k === 'fox') ok = (S.flags.foxed || 0) > (TUT.d0 || 0);
   else { const w = TUT_ACT[k]; ok = w && TUT.n >= w[1]; }
   if (ok) { TUT.okT = Math.max(0.9, (TUT.steps.length > 1 ? 2.6 : TIPMIN) - TUT.shownT); tutShow(); try { SND('chime'); } catch (e) {} return; }
   // a step nobody finishes in half a minute quietly moves on, so the card never sits in the way (Version 39: the smoke bomb, star and art tips wait until tried)
@@ -6422,7 +6950,7 @@ function zoneTipStill() { const zn = S.zone; return zn === 'hajimari' || zn === 
 function tipOnce(k, t, delay, still) { if (S.flags['tip_' + k]) return; S.flags['tip_' + k] = 1; HN.q.push({ t, at: T + (delay || 0), still: still || zoneTipStill() }); }
 function whisper(t, who) {
   const e = $('whisper'); if (!e) return;
-  if (HN.wT > 0 && TVIS.whisper < TIPMIN && $('whT').textContent !== t) { if (!HN.wq) HN.wq = []; if (!HN.wq.some(q => q.t === t)) HN.wq.push({ t, who, exp: T + 30 }); return; }
+  if (HN.wT > 0 && TVIS.whisper < TIPMIN && $('whT').textContent !== t) { if (!HN.wq) HN.wq = []; if (!HN.wq.some(q => q.t === t)) HN.wq.push({ t, who, exp: T + 30, z: S.zone }); return; }
   TVIS.whisper = 0; $('whT').textContent = t; e.querySelector('.wn').textContent = who || 'Master Jijo, on the wind'; e.classList.toggle('hot', who === 'Hotaru'); e.classList.toggle('eld', who === 'Elder Hoshimi'); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); HN.wT = Math.max(7, tipMs(t) / 1000); try { SND('chime'); } catch (er) {}
 }
 // true when x,z is on the same piece of floor as Popo-Jijo (an island, in the mirror village)
@@ -6430,17 +6958,17 @@ function sameIsland(x, z) { const F = (Z.floors || []).filter(q => q.t !== 'o');
 function stuckLines(g) {
   const f = S.flags, n = g.name, here = !g.away;
   if (!here) return ['The gold kunai on the compass points the road to ' + n + '.', 'Turn until the gold kunai sits in the middle of the compass, then walk that way. ' + n + ' is ' + Math.round(g.d) + ' m off.'];
-  if (!f.elder) return ['The elder waits by the canal shrine, a few steps north of where you woke.', 'Walk up to Elder Hoshimi and ' + useP('Talk', 'to talk') + '.'];
-  if (!f.drums) return [f.readTablet ? 'Remember the tablet: the Moon wakes first, then the Sun, then the Star.' : 'The old stone tablet before the drums knows their order. Read it.', 'Moon first: the pale blue drum on the right. Then the Sun on the left, then the Star in the middle. Strike each with your claws.'];
-  if (!f.katana) return ['The shrine gate stands open now. Something old waits in the chest beyond it.', 'Walk north through the shrine gate, walk up to the chest and ' + useP('Open', 'to open it') + '.'];
-  if (!f.smoke) return ['The gaps between roofs are only wide to those who walk.', 'Run at the edge and press ' + KY('K', 'B') + ' to dash across. A chest waits a few roofs ahead.'];
-  if (!f.shuriken) return ['Shadow cannot stop a ninja who walks inside smoke.', 'Press ' + KY('L', 'C') + ' to vanish in smoke, then walk straight through the shadow wall.'];
-  if (!f.bridge) return ['That crystal on the far roof wakes for something thrown.', 'Face the crystal across the gap and press ' + KY('F', 'D') + ' to throw a shuriken.'];
-  if (!f.key) return ['The bridge is down. The far roof holds what opens the Moon Gate.', 'Cross the plank bridge and open the chest on the far roof.'];
-  if (f.boss && !f.ch2road) return ['The elder by the canal shrine has more to say.', 'Walk up to Elder Hoshimi and ' + useP('Talk') + '.'];
-  if (!f.kazane) return ['Kazane keeps the little shrine just west of the path.', 'Head west from the path, stand beside Kazane and ' + useP('Talk') + '.'];
-  if (!f.span1) return ['The rope bridge is wound up across the river. Its crystal wakes for a thrown star.', 'Face the crystal on the far bank and press ' + KY('F', 'D') + ' to throw a shuriken.'];
-  if (!f.span2) return ['Another crystal waits by the next gap. Dash across the short gaps with ' + KY('K', 'B') + '.', 'Get a clear line to the crystal and press ' + KY('F', 'D') + ' to wake the second bridge.'];
+  if (!f.boss && !f.elder) return ['The elder waits by the canal shrine, a few steps north of where you woke.', 'Walk up to Elder Hoshimi and ' + useP('Talk', 'to talk') + '.'];
+  if (!f.boss && !f.drums) return [f.readTablet ? 'Remember the tablet: the Moon wakes first, then the Sun, then the Star.' : 'The old stone tablet before the drums knows their order. Read it.', 'Moon first: the pale blue drum on the right. Then the Sun on the left, then the Star in the middle. Strike each with your claws.'];
+  if (!f.boss && !f.katana) return ['The shrine gate stands open now. Something old waits in the chest beyond it.', 'Walk north through the shrine gate, walk up to the chest and ' + useP('Open', 'to open it') + '.'];
+  if (!f.boss && !f.smoke) return ['The gaps between roofs are only wide to those who walk.', 'Run at the edge and press ' + KY('K', 'B') + ' to dash across. A chest waits a few roofs ahead.'];
+  if (!f.boss && !f.shuriken) return ['Shadow cannot stop a ninja who walks inside smoke.', 'Press ' + KY('L', 'C') + ' to vanish in smoke, then walk straight through the shadow wall.'];
+  if (!f.boss && !f.bridge) return ['That crystal on the far roof wakes for something thrown.', 'Face the crystal across the gap and press ' + KY('F', 'D') + ' to throw a shuriken.'];
+  if (!f.boss && !f.key) return ['The bridge is down. The far roof holds what opens the Moon Gate.', 'Cross the plank bridge and open the chest on the far roof.'];
+  if (f.boss && !f.ch2boss && !f.ch2road) return ['The elder by the canal shrine has more to say.', 'Walk up to Elder Hoshimi and ' + useP('Talk') + '.'];
+  if (!f.ch2boss && !f.kazane) return ['Kazane keeps the little shrine just west of the path.', 'Head west from the path, stand beside Kazane and ' + useP('Talk') + '.'];
+  if (!f.ch2boss && !f.span1) return ['The rope bridge is wound up across the river. Its crystal wakes for a thrown star.', 'Face the crystal on the far bank and press ' + KY('F', 'D') + ' to throw a shuriken.'];
+  if (!f.ch2boss && !f.span2) return ['Another crystal waits by the next gap. Dash across the short gaps with ' + KY('K', 'B') + '.', 'Get a clear line to the crystal and press ' + KY('F', 'D') + ' to wake the second bridge.'];
   if (f.ch3 && !f.ch3boss) {
     const z = S.zone;
     if (z === 'village' && !f.pierCut) return ['The black thread on the pier only parts for a full Moon Cleave.', 'Stand by the thread, hold ' + actText('a') + ' until the moon is full, then let go.'];
@@ -6473,7 +7001,7 @@ function hintFirstSight() {
   for (const r of ENT.rocks) if (!r.broken && d(r.x, r.z) < 6) { if (f.katana) tipOnce('rock', 'A cracked boulder. A lunge with ' + KY('K', 'B') + ' can break it, and something may be hidden behind.'); }
   for (const s of ENT.shadows) if (d(s.x, s.z) < 7) { if (f.smoke) tipOnce('shadow', 'A wall of shadow. Press ' + KY('L', 'C') + ' for smoke, then walk through while you are hidden.'); else tipOnce('shadow0', 'A wall of shadow bars the way. Perhaps smoke could slip through...'); }
   const c = ENT.crystal; if (c && !c.lit && f.shuriken && d(c.x, c.z) < 14) tipOnce('crystal', 'A crystal glints across the gap. Face it and press ' + KY('F', 'D') + ' to throw a shuriken.');
-  if ((ENT.leaps || []).some(q => Math.min(d(q.x0, q.z0), d(q.x1, q.z1)) < 5)) tipOnce('leaps', 'Gold rings mark the jumps. Stand on one, point at the ring across the gap, and press ' + actText('b') + '. The dash carries you all the way.', 1.2);
+  if ((!ACT.b.need || f[ACT.b.need]) && (ENT.leaps || []).some(q => Math.min(d(q.x0, q.z0), d(q.x1, q.z1)) < 5)) tipOnce('leaps', 'Gold rings mark the jumps. Stand on one, point at the ring across the gap, and press ' + actText('b') + '. The dash carries you all the way.', 1.2);
   if (S.zone === 'mirror' && MODE === 'play' && HN.wT <= 0) for (const q of Z.memories || []) if (!f[q.id] && !f['memSeen_' + q.id] && d(q.x, q.z) < 11 && sameIsland(q.x, q.z)) { f['memSeen_' + q.id] = 1; whisper(q.id === 'mem1' ? 'Look, under the gold light! A memory lantern. Walk up to it and ' + useP('Read', 'to read it') + '.' : 'Another memory lantern, under the gold beam! Walk up to it and ' + useP('Read') + '.', f.hotaru ? 'Hotaru' : null); }
   if (S.zone === 'rooftops' && f.katana && !f.smoke) tipOnce('roofs', 'Rooftop run: hold a direction and press ' + KY('K', 'B') + ' at a roof\'s edge to dash across the gap.', 2.5);
   if (S.hp <= 4 && S.ramen > 0) tipOnce('ramen', 'Low on hearts. ' + (PHONE ? 'Tap the ramen bowl on the left' : 'Press R') + ' to eat a bowl of ramen.');
@@ -6557,7 +7085,7 @@ function hintsUI(dt) {
   if (HN.wT > 0) { const wh = $('whisper'), bc = document.body.classList, hid = wh.classList.contains('hold') || bc.contains('cinema') || bc.contains('talking');
     if (!hid) { TVIS.whisper += dt; HN.wT -= dt; } else if ((HN.held = (HN.held || 0) + dt) > 20) HN.wT -= dt;
     if (HN.wT <= 0) { wh.classList.remove('show', 'hold'); HN.held = 0; } }
-  if (HN.wT <= 0 && HN.wq && HN.wq.length) { const q = HN.wq.shift(); if (q.exp > T) whisper(q.t, q.who); }
+  if (HN.wT <= 0 && HN.wq && HN.wq.length) { const q = HN.wq.shift(); if (q.exp > T && (!q.z || q.z === S.zone)) whisper(q.t, q.who); } // Version 51.6: a line queued in one area is dropped once Popo has left it
   if (MODE !== 'play') return;
   if (!AU.on && !HN.muteTold) { HN.muteTold = 1; toast('Sound is off. ' + (INPUT.mode === 'touch' ? 'Tap the speaker button at the top' : INPUT.mode === 'pad' ? 'Turn it on in the pause menu' : 'Press N or click the speaker') + ' to turn it back on.'); }
   HN.glT -= dt; if (HN.glT <= 0) { HN.glT = PHONE ? 0.42 : 0.3; hintGlints(); }
@@ -6718,6 +7246,8 @@ $('phPrevX').onclick = e => { e.stopPropagation(); $('phPrev').classList.remove(
 }
 $('bRamen').addEventListener('touchstart', e => { e.preventDefault(); wake(); eatRamen(); }, { passive: false }); $('bRamen').onclick = () => eatRamen();
 function toTitle() {
+  try { const rt = $('raceT'); if (rt) rt.classList.remove('show'); if (typeof C10 !== 'undefined' && C10 && C10.race) C10.race = null; } catch (e) {}
+  try { $('cap').classList.remove('show', 'wait'); CAPW.txt = ''; } catch (e) {} // a scene's last caption never carries over to the title or the next scene
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) chalAbort();
   if (PT.d && MODE !== 'title') ptToTitle();
   try { recapClose(); } catch (e) {}
@@ -6748,9 +7278,9 @@ function hotRescue() {
     const fl = S.flags; if (!fl.ch3 || fl.hotaru) return;
     if (MODE === 'play' && !RECAP.on && !RECAP.pending && !(typeof fading !== 'undefined' && fading) && !TUT.on) {
       ptSet(d => { d.hotRescue = (d.hotRescue || 0) + 1; });
-      if (S.zone === 'village' && !fl.pierCut) hotaruMeet();
+      if (S.zone === 'village' && !fl.pierCut && !fl.ch3boss) hotaruMeet();
       else { fl.hotaru = 1; save(); hotReset(); hud(); setTimeout(() => { if (MODE === 'play') { hotSay('There you are, Popo! I lost you in the dark, but I found you again. Press ' + actText('h') + ' and I\'ll light the way.'); toast('Hotaru is back with you!'); } }, 400); }
-    } else if (++n < 240) setTimeout(f, 500);
+    } else setTimeout(f, 500); // Version 51.6: keeps waiting however long the opening scenes take
   };
   setTimeout(f, 900);
 }
@@ -6815,8 +7345,9 @@ function hotOnNow() {
 }
 function hotReset() { Object.assign(HOT, { mode: 'follow', perch: null, lit: false, lp: null, cb: null, flare: 0, snap: true, introT: 0 }); }
 function hotSay(t) { whisper(t, 'Hotaru'); }
-function hotLine(k, t, delay) { if (HOT.said[k]) return; HOT.said[k] = 1; if (delay) setTimeout(() => { if (MODE === 'play') hotSay(t); else HOT.said[k] = 0; }, delay * 1000); else hotSay(t); }
+function hotLine(k, t, delay) { if (HOT.said[k]) return; HOT.said[k] = 1; const z0 = S.zone; if (delay) setTimeout(() => { if (S.zone !== z0) { HOT.said[k] = 0; return; } /* Version 51.6: never said in another area */ if (MODE === 'play') hotSay(t); else HOT.said[k] = 0; }, delay * 1000); else hotSay(t); }
 function hotUpdate(dt) {
+  if (S.flags.ch3boss && !S.flags.hotaru) { S.flags.hotaru = 1; save(); } // Version 51.6: Hotaru is always with Popo after Chapter 3, so a line that asks for her button always has it
   hotMake(); const H = HOT, on = hotOnNow();
   const b = H.btn || (H.btn = $('bH')); if (b) { const show = on && !!S.flags.hotaru ? '' : 'none'; if (b.style.display !== show) b.style.display = show; }
   H.m.visible = on; if (!on) { H.light.intensity = 0; return; }
@@ -7248,7 +7779,7 @@ const STORY = [
 function storyNow() { const f = S.flags, n = chapterNow(); return STORY.find(c => c.n === n && !f[c.done]) || null; }
 // what to do next, and why, in a few words
 const WHY = [
-  [/^Elder Hoshimi$/, f => !f.elder ? 'talk to Elder Hoshimi and hear what is wrong' : 'tell Elder Hoshimi what you saw'],
+  [/^Elder Hoshimi$/, f => !f.elder && !f.boss ? 'talk to Elder Hoshimi and hear what is wrong' : 'tell Elder Hoshimi what you saw'],
   [/^Taiko drums$/, () => 'beat the taiko drums to wake the Mistwood shrine'],
   [/^Moon Katana$/, () => 'take Master Jijo\'s Moon Katana from the shrine'],
   [/^Smoke bomb$/, f => f.crowScroll ? 'get Master Jijo\'s Smoke Scroll back from the crow' : 'find the Smoke Scroll'],
@@ -7283,10 +7814,11 @@ const WHY = [
   [/^Kazahana$/, () => 'face the winter wolf beside the bell']
 ];
 const CMP_FINAL = { zone: null, name: null };
+const CMP_ON = ['Ember Peak', 'Aurora Peak', 'Kumogami', 'Kagamijima', 'Narushima', 'Tomoshi Isle'], CMP_BARE = ['Tsukikage', 'Harusono', 'Sasanami', 'Kumo no Chaya', 'Heron Lake'];
 function goalWhy() {
   const g = CMP.goal, F = CMP_FINAL; if (!g || !F.name) return '';
   const r = WHY.find(w => w[0].test(F.name)); let t = r ? r[1](S.flags) : 'head for the ' + F.name;
-  if (F.zone && F.zone !== S.zone) { const where = CMP_NAME[F.zone] || F.zone; t += (/^the |^The /.test(where) ? ' in ' : ' in the ') + where; if (g.away && g.name && g.name !== where) t += ', by way of the ' + g.name; }
+  if (F.zone && F.zone !== S.zone) { const where = (CMP_NAME[F.zone] || F.zone).replace(/^The /, 'the '); t += (/^the |^The /.test(where) ? ' in ' : CMP_ON.includes(where) ? ' on ' : CMP_BARE.includes(where) ? (where === 'Heron Lake' ? ' at ' : ' in ') : ' in the ') + where; /* Version 51.6: "on Kumogami", "in Sasanami", not "in the Kumogami" */ if (g.away && g.name && g.name.replace(/^The /, 'the ') !== where) t += ', by way of ' + (/^the |^The /.test(g.name) || CMP_ON.includes(g.name) || CMP_BARE.includes(g.name) ? '' : 'the ') + g.name.replace(/^The /, 'the '); }
   return 'Next: ' + t.charAt(0).toUpperCase() + t.slice(1) + '.';
 }
 const GW = { txt: '', t: 0 };
@@ -8439,10 +8971,10 @@ const towardCentre = (x, z) => Math.atan2(-x, -z);
    hides a treasure behind a cracked stone (a lunge breaks it) and has a travelling Coin Shrine. Spots were picked so that the
    stone closes off only the little nook the treasure sits in. */
 var HIDE = {
-  sasanami: { chest: [6, -28], rock: [6, -25], shrine: [20, 0] }, teahouse: { chest: [-7, -4.4], rock: [-7, -7.4], shrine: [-2.5, -22.9] },
-  kitecliffs: { chest: [-5, -14.5], rock: [-4.5, -17], shrine: [-1, -25.5] }, shiose: { chest: [-14.5, -9.5], rock: [-14.5, -12.5], shrine: [-2, -15] },
+  sasanami: { chest: [6, -28], rock: [6, -25], shrine: [20, 0] }, teahouse: { chest: [-7, -4.4], rock: [-5.22, -5.69], shrine: [-2.5, -22.9] }, // Version 51.6: the stone sat on the west steam vent (Chapter 9) and on the west kite pad (Chapter 10) until broken; both moved off them
+  kitecliffs: { chest: [-5, -14.5], rock: [-3.13, -14.18], shrine: [-1, -25.5] }, shiose: { chest: [-14.5, -9.5], rock: [-14.5, -12.5], shrine: [-2, -15] },
   kamibi: { chest: [22.6, 12.4], rock: [21.1, 13.9], shrine: [-1.9, -21.6] }, archive: { chest: [-7.3, 14.3], rock: [-7.3, 11.3] },
-  tomoshi: { chest: [2.2, 18.4], rock: [0.7, 16.9], shrine: [1.2, -24.6] }, narushima: { shrine: [0.1, -27.5] },
+  tomoshi: { chest: [2.2, 18.4], rock: [0.7, 16.9], shrine: [-3.4, -24.6] }, narushima: { shrine: [3.8, -26.6] },
   harusono: { chest: [12, 12.5], rock: [11.5, 10], shrine: [-1.5, -29] }, chochinmaru: { chest: [-3.65, -9.4], rock: [-2.15, -7.9], shrine: [-2.65, 5.1] },
   kagamijima: { shrine: [-6.2, 17.3] }, tsukikage: { chest: [28, -9.5], rock: [28, -6.5] },
   hajimari: { chest: [10.9, 9.4], rock: [10.9, 6.4], shrine: [-4.1, -1.1] }
@@ -10185,7 +10717,7 @@ function step(dt) {
     if (PRESS.has('e') && (P.air || P.rope)) { if (P.rope) sashLet(); else { if (P.wall) { P.wall = null; P.wallCd = 0.3; } airDash(); } PRESS.delete('e'); IBUF.e = 0; }
     if (PRESS.has('b')) { if (S.flags.katana && (P.lunge > 0 || P.lungeCd > 0)) IBUF.b = 0.15; startLunge(); } else if (IBUF.b > 0) { IBUF.b -= dt; if (P.lunge <= 0 && P.lungeCd <= 0) { IBUF.b = 0; startLunge(); } }
     if (PRESS.has('c')) startSmoke();
-    if (PRESS.has('d')) throwStar();
+    if (PRESS.has('d')) ffPress();
     if (PRESS.has('r')) eatRamen();
     if (PRESS.has('s') && !P.air) { if (!digStart() && typeof snfStart === 'function') snfStart(); }
     if (PRESS.has('e')) { if (P.dodge > 0 || P.dodgeCd > 0 || P.lunge > 0) IBUF.e = 0.15; startDodge(); } else if (IBUF.e > 0) { IBUF.e -= dt; if (P.dodge <= 0 && P.dodgeCd <= 0 && P.lunge <= 0) { IBUF.e = 0; startDodge(); } }
@@ -10216,7 +10748,7 @@ function step(dt) {
   } else if (MODE === 'photo') { PH.t += dt; animatePopo(dt, 0); }
   else if (MODE === 'title') { T += 0; animatePopo(dt, 0); }
   { const wd = CINE && CINE.kind === 'art' ? dt * 0.15 : dt * (1 - FOCUS.k * 0.72); updateAnims(dt); v37Tick(dt); updateZaps(wd); updateSkyLanterns(wd); lantTick(dt); updateStorm(dt); dayTick(dt); mapTick(dt); trialTick(dt); if (typeof snfTick === 'function') { snfTick(dt); wetTick(dt); prtTick(); gustTick(dt); chalTick(dt); } stamUI(); ambientFX(wd); FX.update(wd); hitsTick(wd); DUST.update(wd); FIRE.update(wd); SMOKE.update(wd); }
-  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0) - (C11 ? C11.grey : 0) - (C12 ? C12.grey : 0) - (C13 ? C13.grey : 0) - (C14 ? C14.grey : 0) - (C15 ? C15.grey : 0) - (C16 ? C16.grey : 0) - (C17 ? C17.grey : 0) - (typeof C18 !== 'undefined' && C18 ? C18.grey : 0) - (typeof C19 !== 'undefined' && C19 ? C19.grey : 0) - (typeof C20 !== 'undefined' && C20 ? C20.grey : 0) - (typeof C21 !== 'undefined' && C21 ? C21.grey : 0) - (typeof C22 !== 'undefined' && C22 ? C22.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); if (C14 && C14.gold) grade.uniforms.cool.value.set(0.92 + C14.gold * 0.2, 1.0, 1.08 - C14.gold * 0.32); try { moodApply(dt); } catch (e) {}
+  grade.uniforms.sat.value = (ZGR && ZGR.sat != null ? ZGR.sat * 1.12 : 1.12) + (S.flags['vivid_' + S.zone] ? 0.08 : 0) - FOCUS.k * 0.55 - (C8 ? C8.grey : 0) - (C9 ? C9.grey : 0) - (C10 ? C10.grey : 0) - (C11 ? C11.grey : 0) - (C12 ? C12.grey : 0) - (C13 ? C13.grey : 0) - (C14 ? C14.grey : 0) - (C15 ? C15.grey : 0) - (C16 ? C16.grey : 0) - (C17 ? C17.grey : 0) - (typeof C18 !== 'undefined' && C18 ? C18.grey : 0) - (typeof C19 !== 'undefined' && C19 ? C19.grey : 0) - (typeof C20 !== 'undefined' && C20 ? C20.grey : 0) - (typeof C21 !== 'undefined' && C21 ? C21.grey : 0) - (typeof C22 !== 'undefined' && C22 ? C22.grey : 0); grade.uniforms.vig.value = 0.36 + FOCUS.k * 0.3; grade.uniforms.cool.value.set(0.92 - FOCUS.k * 0.12, 1.0, 1.08 + FOCUS.k * 0.25); if (C14 && C14.gold) grade.uniforms.cool.value.set(0.92 + C14.gold * 0.2, 1.0, 1.08 - C14.gold * 0.32); try { moodApply(dt); } catch (e) {}
   { const pw = ZGR && ZGR.paper ? ZGR.paper * (PHONE ? 0.85 : 1) : 0, pu = grade.uniforms.paper; pu.value += (pw - pu.value) * Math.min(1, dt * 2.5); if (Math.abs(pw - pu.value) < 0.002) pu.value = pw; grade.uniforms.aspect.value = innerWidth / Math.max(1, innerHeight); }
   if (FXLS.t > 0) { FXLS.t -= dt; FXL.intensity = FXLS.i * Math.max(0, FXLS.t / FXLS.len) * (0.85 + Math.random() * 0.3); } else FXL.intensity = 0;
 }
@@ -10302,7 +10834,7 @@ function frame(now) {
   balUI();
   sky.position.copy(camera.position);
   // lens: a cutscene can set its own focal length; big hits widen it for a moment
-  { const want = (fovOvr != null ? fovOvr : BASEFOV) + PUNCH.fov; if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
+  { const want = (fovOvr != null ? fovOvr : BASEFOV) + PUNCH.fov + (MODE === 'cine' && innerWidth > innerHeight && innerHeight < 520 ? 8 : 0) /* Version 51.6 test: a phone held sideways sees story shots a little wider, so no head is cut off by the frame */; if (Math.abs(camera.fov - want) > 0.01) { camera.fov = want; camera.updateProjectionMatrix(); }
     const rd = clamp((now - (frame.rl || now)) / 1000, 0, 0.05); frame.rl = Math.max(now, frame.rl || 0); // Version 47.6h: a frame time that steps backwards can no longer blow the lens wide open (a blank screen)
     PUNCH.fov = Math.max(0, PUNCH.fov - rd * 22); PUNCH.ca = Math.max(0, PUNCH.ca - rd * 0.03); PUNCH.flash = Math.max(0, PUNCH.flash - rd * 2.6);
     grade.uniforms.ca.value = 0.0012 + PUNCH.ca; grade.uniforms.flash.value = PUNCH.flash;
@@ -15957,7 +16489,7 @@ C7CAM.tease2 = tease2Cam; C7END.tease2 = tease2End;
 window.__gC8 = { get C8() { return C8; }, ch8Goal, startCh8, c8Bark, c8Restore, c8NagiWake, c8AllLit, heronCrash, heronGem, hitBoss8, heronRaftBark, get BOSS() { return BOSS; }, talk8, c8SkimTick };
 window.__gC7 = { get C7() { return C7; }, ch7Goal, startCh7, c7Clear, jijoOpen, bark, c7Bark, jijoBlow, jijoCast, hitBoss7, parryOpen, die, hurtPlayer, get BOSS() { return BOSS; }, STEPS };
 
-window.__g = { kageHands, soraCometStart, get SO2() { return SO; }, KEEPS, KS, storyOpen, obCageStart, obCageEnd, sgParried, sgRematch, sgGlint, efTele, efPerfect, efRematch, RES, TELE, COURAGE, courageTry, courageOpen, resStart, tutStepStart, tutShow, LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
+window.__g = { WAVE, WLD, TRL, FNS, fnsStar, skyMat, DAY, DIVE, STEP, NMV, hurtPlayer, FOCUS, FFX, KITE, GA, gaList, startArt, makeEnemy, ZG, camPitchSet: v => { camPitch = v; },  kageHands, soraCometStart, get SO2() { return SO; }, KEEPS, KS, storyOpen, obCageStart, obCageEnd, sgParried, sgRematch, sgGlint, efTele, efPerfect, efRematch, RES, TELE, COURAGE, courageTry, courageOpen, resStart, tutStepStart, tutShow, LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
 window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; }, FFLY, PUD, DIG, BRK, MOON, MOOD, bark, digStart, digZone, moonCounter, moonStart, dashPetals, chapterNow, perfectDodge, get FOCUS() { return FOCUS; }, DUST, FX, get ZG() { return ZG; }, get Z() { return Z; } };
 window.__g.V47H = { zoneRayK, sweepPick, sweepBest, circK };
 window.__g.DUST = DUST; window.__g.V478 = { FURNIGHT, surfAt, get AIRF() { return AIRF; }, hitReact, groundKick, sandAt, get DUSTLIVE() { let c = 0; for (let i = 0; i < DUST.n; i++) if (DUST.life[i] > 0) c++; return c; } };
@@ -21925,6 +22457,7 @@ window.__chars = {
 };
 window.__gC22 = { get T() { return T; }, get C22() { return C22; }, C22S, ch22Goal, startCh22, c22LandingDone, c22Memories, setupWasuremon, wmBark, wmKneel, hitBoss22 };
 
+try { Object.defineProperty(window.__g, 'C4', { get: () => C4 }); Object.defineProperty(window.__g, 'CLM', { get: () => CLM }); Object.defineProperty(window.__g, 'STM', { get: () => STM }); } catch (e) {} // test pages: puzzle proofs read these
 window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.C11 = window.__gC11; window.__g.C12 = window.__gC12; window.__g.C13 = window.__gC13; window.__g.C14 = window.__gC14; window.__g.C15 = window.__gC15; window.__g.C16 = window.__gC16; window.__g.C17 = window.__gC17; window.__g.C18 = window.__gC18; window.__g.C19 = window.__gC19; window.__g.C20 = window.__gC20; window.__g.C21 = window.__gC21; window.__g.C22 = window.__gC22; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
@@ -22082,8 +22615,8 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   const F16 = Object.assign({}, F15, { ch16: 1, c16met: 1, c16tsu: 1, c16mem: 1, kgSeen: 1, c16boss: 1, c16a1: 1, c16a2: 1, c16a3: 1, c16t3: 1, c16win: 1, c16end: 1, finPetal: 1 });
   const F17 = Object.assign({}, F16, { ch17: 1, c17met: 1, c17kaji: 1, c17u1: 1, c17m1: 1, c17u2: 1, c17m2: 1, c17u3: 1, c17m3: 1, c17t3: 1, c17mem: 1, ikSeen: 1, c17boss: 1, c17win: 1, c17end: 1, finTiger: 1 });
   if ($('tT16')) { $('tT16').onclick = () => go(F15, $('tT16')); $('tT17').onclick = () => go(F16, $('tT17')); $('tT18').onclick = () => go(F17, $('tT18')); }
-  if ($('tBoss')) { GFXS.panel = true; gfxPanelBuild(); }
-  if ($('tTgx')) { GFXS.panel = true; gfxPanelBuild(); $('tTgx').onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'kagaminoma', flags: Object.assign({ dayT: 0.62 }, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, ktSeen: 1, tip_c18glow: 1 }), hp: 9, maxhp: 9, coins: 0, ramen: 1, at: [0, -7.2] })); } catch (e) {} startSoon(true, $('tTgx')); }; }
+  // Version 51.6: the graphics switches (from the 48.3 review) no longer show in fights on the test page; held sideways they sat on Bark, Sniff and Ramen
+  if ($('tTgx')) { gfxPanelBuild(); $('tTgx').onclick = () => { if (!titleLive() || START.pending) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'kagaminoma', flags: Object.assign({ dayT: 0.62 }, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, ktSeen: 1, tip_c18glow: 1 }), hp: 9, maxhp: 9, coins: 0, ramen: 1, at: [0, -7.2] })); } catch (e) {} startSoon(true, $('tTgx')); }; }
   const F18 = Object.assign({}, F17, { ch18: 1, c18met: 1, c18tora: 1, c18s0: 1, c18s1: 1, c18s2: 1, c18s3: 1, c18s4: 1, c18s5: 1, c18a1: 1, c18a2: 1, c18a3: 1, c18a4: 1, c18a5: 1, c18c1: 1, c18c3: 1, c18open: 1, c18offer: 1, c18boss: 1, c18win: 1, c18end: 1, finTwin: 1 });
   if ($('tT19')) $('tT19').onclick = () => go(F18, $('tT19'));
   const F19 = Object.assign({}, F18, { ch19: 1, c19met: 1, c19tora: 1, c19at: 0, c19max: 5, c19d0: 1, c19w1: 1, c19d1: 1, c19w2: 1, c19d2: 1, c19c3: 1, c19w3: 1, c19d3: 1, c19c4: 1, c19w4: 1, c19d4: 1, c19w5: 1, c19d5: 1, c19bell: 1, c19boss: 1, c19win: 1, c19end: 1, finBell: 1 });
@@ -22121,6 +22654,7 @@ const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1
   // Version 49.1 (Sean: "a test page for all the chapters so far"): start any chapter, with every chapter before it finished
   const chapSave = n => { const keys = Object.keys(F22), i = keys.indexOf('ch' + n), fl = { dayT: 0.62 }; for (const k of keys.slice(0, i)) fl[k] = F22[k];
     if (n >= 9) Object.assign(fl, { tbark: 1, tip_tbark: 1, tip_tbark2: 1, tbGift: 1 });
+    if (n >= 4) Object.assign(fl, { hotaru: 1, pierCut: 1 }); // Version 51.6: Hotaru joined in Chapter 3, so every later chapter start has her
     return { zone: 'village', flags: fl, hp: 10, maxhp: 10, coins: (n - 1) * 15, ramen: 2, at: null }; };
   window.__chapSave = chapSave;
   const cw = $('tChap'); if (cw) { for (let n = 1; n <= 22; n++) { const e = document.createElement('button'); e.className = 'big ghost'; e.textContent = n; e.setAttribute('aria-label', 'Start chapter ' + n);

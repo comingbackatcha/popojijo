@@ -510,9 +510,9 @@ export function shaft(color, w, h, opacity) {
 
 /* ---------- colour grade, vignette and grain (after tone mapping) ---------- */
 export const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 }, inkK: { value: 0 }, burstK: { value: 0 }, burstS: { value: 0 }, burstC: { value: new THREE.Vector2(0.5, 0.5) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 }, inkK: { value: 0 }, burstK: { value: 0 }, burstS: { value: 0 }, burstC: { value: new THREE.Vector2(0.5, 0.5) }, wK: { value: 0 }, wR: { value: 0 }, wG: { value: 0 }, wC: { value: new THREE.Vector2(0.5, 0.5) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat, inkK, burstK, burstS; uniform vec2 burstC; uniform vec3 warm, cool; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat, inkK, burstK, burstS, wK, wR, wG; uniform vec2 burstC, wC; uniform vec3 warm, cool; varying vec2 vUv;
 
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // Version 42.3: sine-free
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -569,6 +569,16 @@ void main(){
     float il = dot(c, vec3(0.299, 0.587, 0.114));
     vec3 ink = mix(vec3(0.07, 0.05, 0.06), vec3(1.0, 0.95, 0.84), smoothstep(0.34, 0.5, il));
     c = mix(c, ink, clamp(impact, 0.0, 1.0) * 0.85);
+  }
+  // Version 51.3: colour comes back. After a boss falls the place goes grey for a breath, then a ring of colour spreads out
+  // from where it fell, with a soft gold edge, and everything inside the ring is brighter and richer than before
+  if (wK > 0.001) {
+    vec2 q = vec2((vUv.x - wC.x) * aspect, vUv.y - wC.y); float rr = length(q);
+    float inside = 1.0 - smoothstep(wR - 0.05, wR, rr), rdr = (rr - wR) / 0.03, rim = exp(-rdr * rdr) * step(0.001, wR); // squared by hand: pow() of a negative number is not a number on iPhones
+    float wl = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 grey = mix(c, vec3(wl) * vec3(0.95, 0.96, 1.0), wG), rich = mix(vec3(wl), c, 1.28) * 1.04;
+    c = mix(c, mix(grey, rich, inside), wK);
+    c += vec3(1.0, 0.84, 0.5) * rim * 0.42 * wK;
   }
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`
