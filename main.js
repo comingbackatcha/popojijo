@@ -15,6 +15,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as LK from './look.js';
 import * as EP from './epic.js';
 import { MistPass } from './vol.js';
+import { DepthTap, AtmosPass } from './atmos.js'; // Version 51.8 test
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
 const PAW_SVG = '<svg class="paw" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="display:block"><g fill="#ffdc9a" stroke="#6b3f1c" stroke-width="1.2"><path d="M12 11.6c2.9 0 6 3.1 6 5.9 0 2.2-1.9 3-3.4 2.6-1-.3-1.7-.7-2.6-.7s-1.6.4-2.6.7c-1.5.4-3.4-.4-3.4-2.6 0-2.8 3.1-5.9 6-5.9z"/><ellipse cx="5.2" cy="10.4" rx="2.1" ry="2.7" transform="rotate(-22 5.2 10.4)"/><ellipse cx="9.3" cy="5.9" rx="2.2" ry="2.9" transform="rotate(-8 9.3 5.9)"/><ellipse cx="14.7" cy="5.9" rx="2.2" ry="2.9" transform="rotate(8 14.7 5.9)"/><ellipse cx="18.8" cy="10.4" rx="2.1" ry="2.7" transform="rotate(22 18.8 10.4)"/></g></svg>'; // Version 47.6g: a warm drawn paw, because the phone's own paw emoji is dark grey and made the button look switched off
 
@@ -60,6 +61,7 @@ const LAMPS = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('
 // post: ambient occlusion, bloom on glows, depth of field in cutscenes, then tone mapping and a film grade
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: Q.msaa }));
 composer.addPass(new RenderPass(scene, camera));
+const dtap = new DepthTap(); composer.addPass(dtap); // Version 51.8 test: notes the scene's depth for the depth-and-shading pass
 // the picture keeps its depth, so the mist knows how far away each thing is
 composer.renderTarget1.depthTexture = new THREE.DepthTexture(); composer.renderTarget2.depthTexture = new THREE.DepthTexture();
 // real mist lit through the sun's shadows (Mistwood and the Falls)
@@ -74,7 +76,21 @@ if (!PHONE) { try { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   const gr = gtao.render.bind(gtao), hid = [];
   gtao.render = (...a) => { scene.traverseVisible(o => { const m = o.material; if (o.isSprite || o.isPoints || o.userData.noAO || (m && (m.alphaTest > 0 || (m.transparent && !m.depthWrite) || m.blending === THREE.AdditiveBlending))) hid.push(o); }); hid.forEach(o => o.visible = false); gr(...a); hid.forEach(o => o.visible = true); hid.length = 0; };
   } catch (e) { gtao = null; } }
-// sun rays through trees, smoke and the dragon's wings, with a lens flare (off on Battery saver)
+// Version 51.8 test: soft contact shading (where the heavier occlusion is off), low mist pooling far below, warm air toward the sun
+const atmos = new AtmosPass(camera, sun, dtap); composer.addPass(atmos);
+const ATM = { y: null, off: false, mul: [1, 1, 1] };
+function atmosTick(dt) {
+  const L = typeof MLOOK !== 'undefined' && MLOOK || {}, on = !ATM.off && Q.id !== 'fast' && Z && MODE !== 'title';
+  atmos.enabled = !!on; if (!on) return;
+  atmos.ao = (gtao && gtao.enabled ? 0 : 0.85) * ATM.mul[0];
+  const g = (P.gl || 0) + (P.air ? 0 : (P.y || 0)); ATM.y = ATM.y == null || Math.abs(g - ATM.y) > 6 ? g : ATM.y + (g - ATM.y) * Math.min(1, dt * 1.5);
+  const air = L.air == null ? 1 : L.air, u = atmos.uni;
+  atmos.mist = (mist.enabled || Z.under ? 0 : 0.85 * air) * ATM.mul[1]; u.mistY.value = ATM.y; u.mistFall.value = 0.35;
+  if (scene.fog) u.mistCol.value.copy(scene.fog.color).lerp(_atmW, 0.12);
+  const sd = u.sunDir.value, up = clamp((sd.y + 0.05) / 0.25, 0, 1);
+  atmos.sun = (Z.under ? 0 : 0.6 * air * up) * ATM.mul[2]; u.sunCol.value.copy(sun.color).multiplyScalar(clamp(sun.intensity / 3, 0, 1.3) * 0.32);
+}
+const _atmW = new THREE.Color(1, 1, 1);
 const rays = new EP.GodRaysPass(); composer.addPass(rays);
 const RAYQ = { high: [0.5, 40], balanced: [0.34, 24], fast: null };
 function raysQuality() { const r = RAYQ[Q.id]; rays.enabled = !!r; if (r) rays.setQuality(r[0], r[1]); }
@@ -696,7 +712,7 @@ function bark() {
     e.alert = Math.max(e.alert, 3); e.flash = 0.15; /* Version 47.8 */ e.hr = 0.8; e.hrBig = 0; e.hrx = kx; e.hrz = kz;
     if (e.kind === 'samurai') { if (e.st !== 'stagger') { e.st = 'stagger'; e.stT = 0.25; e.kx = kx * 2.5; e.kz = kz * 2.5; } }
     else if (e.kind === 'fox') { e.st = 'rest'; e.stT = -0.4; e.hitDone = true; e.kx = kx * 6; e.kz = kz * 6; }
-    else if (e.kind === 'crow' || e.kind === 'wisp') { e.dive = 0; e.cd = Math.max(e.cd || 0, 2.2); e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
+    else if (e.kind === 'crow' || e.kind === 'wisp') { e.dive = 0; e.wind = 0; e.cd = Math.max(e.cd || 0, 2.2); e.stunT = Math.max(e.stunT || 0, 1.2); e.kx = kx * 6; e.kz = kz * 6; }
     else if (NFK[e.kind]) nfBarked(e, kx, kz);
   }
   // Version 47.6g: Popo-Jijo's real bark (Sean's recording). Three or more foes at once get the big bark: three barks in a row
@@ -1997,7 +2013,7 @@ function cinTick(dt, rd) {
   const tf = window.__cxTest; if (tf && MODE === 'play') {
     if (tf === 'ink' && BOSS && BOSS.alive && BOSS.state !== 'intro' && BOSS.state !== 'sleep' && !CIN.inkSet) { CIN.inkSet = 1; BOSS.phase = Math.max(BOSS.phase || 1, 3); BOSS.hp = 1; }
     if (tf === 'storm') { WX.kind = 'rain'; WX.rainTo = 1; WX.windTo = 2.1; WX.t = 999; WX.rain = Math.max(WX.rain, 0.9); WX.wind = Math.max(WX.wind, 1.9); } }
-  try { inkBlowTick(rd); burstTick(rd); guideTick(dt); weatherTick(dt); talkTick(dt); try { trlTick(rd); } catch (e3) {} try { mvPendTick(); mvTick(dt); } catch (e5) {} try { diveTick(dt); STEP.t = Math.max(0, STEP.t - dt); ffTick(dt); kiteTick(dt); gaTick(dt); } catch (e6) { if (!DIVE.err) { DIVE.err = 1; console.warn(e6); } } try { fnsTick(rd); } catch (e4) { if (!FNS.err) { FNS.err = 1; console.warn(e4); } } try { wrTick(dt); } catch (e2) { if (!WLD.err) { WLD.err = 1; console.warn(e2); } } } catch (e) { if (!CIN.err) { CIN.err = 1; console.warn('cin', e); } }
+  try { inkBlowTick(rd); burstTick(rd); guideTick(dt); weatherTick(dt); talkTick(dt); try { dcReact(dt); } catch (e7) {} try { trlTick(rd); } catch (e3) {} try { mvPendTick(); mvTick(dt); } catch (e5) {} try { diveTick(dt); STEP.t = Math.max(0, STEP.t - dt); ffTick(dt); kiteTick(dt); gaTick(dt); } catch (e6) { if (!DIVE.err) { DIVE.err = 1; console.warn(e6); } } try { fnsTick(rd); } catch (e4) { if (!FNS.err) { FNS.err = 1; console.warn(e4); } } try { wrTick(dt); } catch (e2) { if (!WLD.err) { WLD.err = 1; console.warn(e2); } } } catch (e) { if (!CIN.err) { CIN.err = 1; console.warn('cin', e); } }
 }
 const CIN_BIG = { lunge: 1, cleaveFull: 1, crit: 1, fin: 1, fang: 1 };
 /* ---------------- Version 48.8: three new foes for Chapters 3 to 12 ----------------
@@ -2447,8 +2463,14 @@ function updateEnemies(dt) {
       if (d < e.r + P.r + 0.1 && !e.shy) hurtPlayer(1, e.x, e.z, e);
     } else if (e.kind === 'crow') {
       const ud = e.m.userData;
-      if (e.shy && e.dive > 0) { e.dive = 0; e.cd = Math.max(e.cd, 1.2); }
-      if (e.dive > 0) {
+      if (e.shy && (e.dive > 0 || e.wind > 0)) { e.dive = 0; e.wind = 0; e.cd = Math.max(e.cd, 1.2); }
+      // Version 51.8 test: a crow winds up before it dives: it stops circling, rises with its wings held high and caws, then drops at Popo
+      if (e.wind > 0) {
+        e.wind -= dt; const k = 1 - Math.max(0, e.wind) / 0.42; ud.body.position.y = lerp(ud.body.position.y, 2.25, dt * 5); e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
+        ud.wl.rotation.z = lerp(0.4, 1.25, k); ud.wr.rotation.z = -lerp(0.4, 1.25, k); ud.body.rotation.x = -0.35 * k;
+        if (e.wind <= 0) { ud.body.rotation.x = 0; if (hidden || e.alert <= 0) e.cd = 1; else { e.dive = 0.7; const k2 = 1 / (d || 1); e.dvx = dx * k2 * 9; e.dvz = dz * k2 * 9; } }
+      }
+      else if (e.dive > 0) {
         e.dive -= dt; e.x += e.dvx * dt; e.z += e.dvz * dt; ud.body.position.y = lerp(ud.body.position.y, 0.7, dt * 6);
         if (d < 0.9) hurtPlayer(1, e.x, e.z, e);
         if (e.dive <= 0) e.cd = 2.2 + Math.random();
@@ -2457,10 +2479,10 @@ function updateEnemies(dt) {
         if (e.shy) [cx, cz] = shyPoint(e, e.hx, e.hz, 7.5);
         const tx = cx + Math.cos(a) * R, tz = cz + Math.sin(a) * R;
         e.x = lerp(e.x, tx, dt * 1.8); e.z = lerp(e.z, tz, dt * 1.8); ud.body.position.y = lerp(ud.body.position.y, 1.8 + Math.sin(e.t * 3) * 0.2, dt * 3);
-        if (e.alert > 0 && !hidden && !e.shy && e.cd <= 0 && d < 6) { e.dive = 0.7; const k = 1 / (d || 1); e.dvx = dx * k * 9; e.dvz = dz * k * 9; SNDE('crow', e.x, e.z, null, { y: 1.8 }); }
+        if (e.alert > 0 && !hidden && !e.shy && e.cd <= 0 && d < 6) { e.wind = 0.42; e.cd = 99; SNDE('crow', e.x, e.z, null, { y: 1.8 }); }
       }
-      const fl = Math.sin(e.t * (e.dive > 0 ? 9 : 14)) * 0.7; ud.wl.rotation.z = fl; ud.wr.rotation.z = -fl;
-      e.m.rotation.y = e.dive > 0 ? Math.atan2(e.dvx, e.dvz) : Math.atan2(e.x - (e.px || e.x), e.z - (e.pz || e.z)) || e.m.rotation.y; e.px = e.x; e.pz = e.z;
+      if (!(e.wind > 0)) { if (ud.body.rotation.x) ud.body.rotation.x *= 0.8; const fl = Math.sin(e.t * (e.dive > 0 ? 9 : 14)) * 0.7; ud.wl.rotation.z = fl; ud.wr.rotation.z = -fl; }
+      if (!(e.wind > 0)) e.m.rotation.y = e.dive > 0 ? Math.atan2(e.dvx, e.dvz) : Math.atan2(e.x - (e.px || e.x), e.z - (e.pz || e.z)) || e.m.rotation.y; e.px = e.x; e.pz = e.z;
       ud.shadow.position.y = -ud.body.position.y + 0.03 + ud.body.position.y; // shadow stays on the ground
     } else if (e.kind === 'lantern') {
       const ud = e.m.userData; const want = Math.atan2(dx, dz);
@@ -2629,7 +2651,7 @@ function parry(src) {
     const e = src, d = Math.hypot(ex - P.x, ez - P.z) || 1, kx = (ex - P.x) / d, kz = (ez - P.z) / d; e.flash = 0.2; e.alert = Math.max(e.alert, 4);
     if (e.kind === 'samurai') { e.st = 'stagger'; e.stT = 0; e.kx = kx * 4; e.kz = kz * 4; SNDE('gate', e.x, e.z); }
     else if (e.kind === 'fox') { e.st = 'rest'; e.stT = -0.7; e.hitDone = true; e.kx = kx * 8; e.kz = kz * 8; }
-    else if (e.kind === 'crow') { e.dive = 0; e.cd = 2.8; e.stunT = 1.5; e.kx = kx * 8; e.kz = kz * 8; }
+    else if (e.kind === 'crow') { e.dive = 0; e.wind = 0; e.cd = 2.8; e.stunT = 1.5; e.kx = kx * 8; e.kz = kz * 8; }
     else { e.stunT = 1.3; e.kx = kx * 11; e.kz = kz * 11; }
   }
   if (!src.shot && src.kind) balHit(src, 2);
@@ -3311,6 +3333,7 @@ function voiceTick(dt) {
   if (VOX.ex > 0.4 && VOX.next <= 0) { SND('pant', { n: VOX.ex > 0.7 ? 4 : 3, v: 0.55 + VOX.ex * 0.45, gap: VOX.ex > 0.7 ? 0.16 : 0.2 }); VOX.next = 1.6 + Math.random() * 0.6; VOX.ex -= 0.05; }
 }
 function startJump(v) {
+  LIV.push = LIV_PUSH; LIV.land = 0; // Version 51.8 test: the legs push off before they tuck
   P.jumpT = T; P.voidD = 0; P.voidHit = false; P.air = true; P.vy = (v || JUMP.v) * (C11 && C11.under ? 0.74 : 1); P.cutDone = false; P.adUsed = false; P.quake = 0; P.quakeQ = 0; P.offT = 0; P.coyOK = false; P.jbuf = 0;
   if (P.swing > 0) { P.swing = 0; P.queued = false; P.slash.material.opacity = 0; }
   SND('jump'); if (Math.random() < 0.45) voxSay('hup', 1.3); rumble('dodge', 0.5); for (let i = 0; i < (PHONE ? 5 : 9); i++) { const a = Math.random() * 6.283; DUST.emit(P.x + Math.sin(a) * 0.3, 0.08, P.z + Math.cos(a) * 0.3, Math.sin(a) * 1.4, 0.4, Math.cos(a) * 1.4, 0.45, 0.35, '#e8dcc8', 0.45, 0, 2, 0.8); }
@@ -3872,7 +3895,7 @@ function updatePlayer(dt) {
     // a moment of grace at an edge: a jump pressed just after stepping off still counts
     if (P.offT > 0.06 && !leapCatch()) { if (P.jbuf > 0 && canJump()) startJump(); else if (!P.coyOK || P.offT > JUMP.coyote) fall(); }
   }
-  if (P.landK) { if (P.falling <= 0 && onFloor(P.x, P.z, F)) pawDown(P.landK, true); P.landK = 0; }
+  if (P.landK) { if (P.falling <= 0 && onFloor(P.x, P.z, F)) { pawDown(P.landK, true); LIV.land = P.landK; LIV.landT = 0; } P.landK = 0; } // Version 51.8 test: the landing settles into the body too
   if (!STM.on && blocked(P.x, P.z, P.r, L)) { P.stuckT = (P.stuckT || 0) + dt; if (P.stuckT > 0.25) { unstick(); P.stuckT = 0; } } else P.stuckT = 0;
   // swing
   if (P.swing > 0) { P.swing -= dt; const L = P.swingLen; if (P.swing > 0.08) clawHits(); P.slash.material.opacity = Math.max(0, P.swing / L) * 0.85; P.slash.position.set(P.x + Math.sin(P.yaw) * 0.6, (P.y || 0) + 0.75, P.z + Math.cos(P.yaw) * 0.6); P.slash.rotation.z = P.yaw - Math.PI / 2 + 0.4 - (L - P.swing) / L * (P.swingK === 3 ? 6.283 : 1.5);
@@ -3941,8 +3964,40 @@ function animatePopo(dt, spd) {
   if (typeof snfPose === 'function') snfPose(u);
   if (typeof wetPose === 'function') wetPose(u);
   cutePose(u, dt, spd);
+  livePose(u, dt, spd, run);
   earsTick(u, dt, spd, run);
   popoGuard(dt);
+}
+/* ---- Version 51.8 test: living animation. Weight and follow-through, without any bounce added to the walk:
+   the legs push off on a jump, the body settles on a landing, Popo leans into a turn with the head leading it and the tail
+   swinging out a beat behind, and leans back to skid to a stop from a run. The floppy ears already swing on their own springs,
+   and they now feel the lean too. Everything here is added on top of the pose each frame and never moves Popo himself. ---- */
+const LIV_PUSH = 0.13, LIV_LAND = 0.24;
+const LIV = { yaw0: null, wr: 0, lean: 0, leanV: 0, head: 0, spd0: 0, acc: 0, skid: 0, push: 0, land: 0, landT: 9, off: false };
+function livePose(u, dt, spd, run) {
+  const L = LIV;
+  if (!dt || dt <= 0) return;
+  if (L.off || PH.on || MODE === 'title' || MODE === 'photo') { L.lean = L.leanV = L.head = L.skid = L.push = 0; L.land = 0; L.yaw0 = null; return; } // these poses set the body themselves
+  const live = (MODE === 'play' || MODE === 'dialog') && !PH.on && !(typeof BOAT !== 'undefined' && BOAT.on) && P.falling <= 0 && !P.dead;
+  // how fast Popo is turning (a sudden jump in facing, like a respawn or a story scene placing him, counts as no turn)
+  const dy = L.yaw0 == null ? 0 : angDiff(L.yaw0, P.yaw); L.yaw0 = P.yaw;
+  const wr = Math.abs(dy) > 1.2 || !live ? 0 : clamp(dy / dt, -9, 9); L.wr += (wr - L.wr) * Math.min(1, dt * 10);
+  // speeding up and slowing down
+  const a = live ? clamp((spd - L.spd0) / dt, -60, 60) : 0; L.spd0 = spd; L.acc += (a - L.acc) * Math.min(1, dt * 12);
+  if (live && !P.air && L.acc < -14 && run < 0.5 && L.skid <= 0 && P.lunge <= 0 && P.dodge <= 0 && P.swing <= 0) L.skid = 0.26;
+  // the lean into a turn: a soft spring, so it swings in and settles instead of snapping
+  const lt = live && P.lunge <= 0 && P.dodge <= 0 && !P.wall && !P.rope ? clamp(L.wr * run * 0.045 * (P.air ? 0.5 : 1), -0.17, 0.17) : 0;
+  L.leanV += ((lt - L.lean) * 90 - L.leanV * 14) * dt; L.lean += L.leanV * dt; if (Math.abs(L.lean) < 1e-4 && Math.abs(L.leanV) < 1e-3) { L.lean = 0; L.leanV = 0; }
+  const ht = live ? clamp(L.wr * 0.055, -0.3, 0.3) * (0.4 + 0.6 * run) : 0; L.head += (ht - L.head) * Math.min(1, dt * 9);
+  u.body.rotation.z += L.lean; u.head.rotation.y += L.head;
+  if (DCAM.nod > 0 && DCAM.nodWho !== P.model && MODE === 'dialog') { const k = Math.sin(Math.PI * DCAM.nod / 0.9); if (DCAM.nodMood === 1) u.head.rotation.x += 0.16 * Math.sin(DCAM.nod * 14) * k; else u.head.rotation.z += 0.14 * k; }
+  if (u.tail) u.tail.rotation.y -= L.lean * 1.8;
+  // skid: lean back with the front paws out for a moment
+  if (L.skid > 0) { L.skid -= dt; const k = Math.sin(Math.PI * clamp(1 - L.skid / 0.26, 0, 1)); u.body.rotation.x -= 0.2 * k; u.armL.rotation.x -= 0.5 * k; u.armR.rotation.x -= 0.5 * k; u.head.rotation.x += 0.06 * k; }
+  // jump push-off: for the first moment in the air the legs stretch back and the chest lifts, then the tuck takes over
+  if (L.push > 0) { L.push -= dt; if (P.air && live && !P.quake && !P.wall && !P.rope && P.adash <= 0 && P.swing <= 0) { const k = clamp(L.push / LIV_PUSH, 0, 1); u.legL.rotation.x = lerp(u.legL.rotation.x, 0.75, k); u.legR.rotation.x = lerp(u.legR.rotation.x, 0.6, k); u.armL.rotation.x = lerp(u.armL.rotation.x, -1.6, k); u.armR.rotation.x = lerp(u.armR.rotation.x, -1.4, k); u.body.rotation.x = lerp(u.body.rotation.x, -0.28, k); } }
+  // landing: the body sinks and the head dips, harder after a bigger fall, then rises back
+  if (L.land > 0 && L.landT < LIV_LAND) { L.landT += dt; if (live && !P.air) { const k = Math.sin(Math.PI * clamp(L.landT / LIV_LAND, 0, 1)) * clamp(L.land, 0, 1); u.body.position.y -= 0.075 * k; u.body.rotation.x += 0.1 * k; u.head.rotation.x += 0.1 * k; u.legL.rotation.x -= 0.35 * k; u.legR.rotation.x -= 0.35 * k; u.armL.rotation.z -= 0.18 * k; u.armR.rotation.z += 0.18 * k; } }
 }
 /* ---- Chapter 5's cute moments: a sneeze now and then after a big sniff, and the zoomies after a big win
    (a boss beaten, a chest opened): a joyful little lap round and round on the spot with a yip and a skid. ---- */
@@ -5697,10 +5752,108 @@ function updateCamera(dt) {
       const bd = Math.hypot(BOSS.x - tx, BOSS.z - tz); want.addScaledVector(want.clone().sub(new THREE.Vector3(tx, ty, tz)).normalize(), Math.min(1.5, Math.max(0, bd - 10) * 0.08 + Math.max(0, by - 3) * 0.4) * kk); }
     camPos.lerp(want, Math.min(1, dt * 8)); camLook.lerp(new THREE.Vector3(lx, ly, lz), Math.min(1, dt * 12)); }
   camera.position.copy(camPos);
+  if (dcamTick(dt)) { camera.position.lerp(DCAM.pos, DCAM.k); _dL.copy(camLook).lerp(DCAM.look, DCAM.k); camera.lookAt(_dL); return; } // Version 51.8 test: story talks are framed like film
   if (shakeT > 0) { shakeT -= dt; const a = shakeAmt * Math.min(1, shakeT * 3); camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a; } else shakeAmt = 0;
   camera.lookAt(camLook);
 }
 
+/* ================= Version 51.8 test: story talks shot like film =================
+   When Popo talks with someone standing near him, the camera leaves the play view for real shots: over Popo's shoulder onto
+   whoever speaks, over their shoulder back onto Popo when he answers, or a two-shot when someone else has the line. The shot
+   stays on one side of the pair, so nobody seems to jump across the screen, and drifts slowly in while a line plays. The
+   face sits clear of the words box, and the background softens. A listener nods at a happy line and tilts at a sad one.
+   Popo is never moved; if no clean shot fits (a wall in the way, the pair too far apart), the play view simply stays. */
+const DCAM = { k: 0, on: false, dlg: null, mate: null, side: 0, spk: undefined, t: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), wantP: new THREE.Vector3(), wantL: new THREE.Vector3(), tgt: null, shot: '', first: true, nod: 0, nodM: null, nodPrev: 0, nodMood: 0, lastPage: null };
+const _dF = new THREE.Vector3(), _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dL = new THREE.Vector3(), _dT = new THREE.Vector3(), _dBox = new THREE.Box3();
+function dcHead(m, out) {
+  const u = m.userData || {};
+  if (m === P.model) { u.head.getWorldPosition(out); out.y += 0.08; return out; }
+  if (u.head && u.head.getWorldPosition) { u.head.getWorldPosition(out); return out; }
+  if (u._dcHY == null) { m.updateMatrixWorld(true); _dBox.setFromObject(m); u._dcHY = Math.max(0.6, _dBox.max.y - m.getWorldPosition(_dT).y - 0.22); }
+  m.getWorldPosition(out); out.y += u._dcHY; return out;
+}
+function dcClear(x0, y0, z0, x1, y1, z1) { // is the camera free, and is nothing between it and the speaker's face or body?
+  const SL = solidsNow(); if (blocked(x1, z1, 0.3, SL)) return false;
+  const by = y0 - 0.5;
+  for (const s of Z.solids) {
+    const box = s.t === 'c' ? (s.r < 4 && (s.h || 0) >= 0.5 ? { x: s.x, z: s.z, hw: s.r * 0.8, hd: s.r * 0.8, h: s.h, y0: s.y0 } : null) : s.t === 'b' && (s.h || 0) >= 0.5 ? s : null;
+    if (!box || Math.abs(box.x - x0) > box.hw + 9 || Math.abs(box.z - z0) > box.hd + 9) continue;
+    if (box.h >= 1.2 && rayBox(x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, box) < 0.97) return false;
+    if (rayBox(x0, by, z0, x1 - x0, y1 - by, z1 - z0, box) < 0.97) return false;
+  }
+  return true;
+}
+function dcMate() {
+  if (!DLG || !DLG.pages) return null;
+  for (const pg of DLG.pages) { if (!pg || !pg[0] || /popo/i.test(pg[0]) && !/master|grandfather|jijo of/i.test(pg[0])) continue; const m = talkFind(pg[0]); if (m && m !== P.model) return m; }
+  return null;
+}
+// a shot: a close shot of whoever speaks, from in front of their face and turned a little to one side of the pair, framed
+// for the phone's shape, with the face set in the clear band between the words box and the buttons
+function dcFwd(m, out) { if (m === P.model) return out.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); m.getWorldDirection(out); out.y = 0; if (out.lengthSq() < 1e-4) out.set(0, 0, 1); return out.normalize(); }
+function dcShot(spkM, H, ang, out, look) {
+  const f = dcFwd(spkM, _dF), ca = Math.cos(ang), sa = Math.sin(ang), fx = f.x * ca + f.z * sa, fz = f.z * ca - f.x * sa;
+  const port = innerWidth < innerHeight, fy = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), d = Math.max((port ? 1.6 : 3.2) / (2 * fy), (port ? 2.0 : 2.8) / (2 * fy * camera.aspect)); // room for the whole head and shoulders, even on a narrow upright phone
+  out.set(H.x + fx * d, H.y + 0.06, H.z + fz * d); look.set(H.x, H.y, H.z);
+  const Hh = innerHeight; let yf = 0.42, top = 0.18, bot = port ? 0.7 : 0.9;
+  // the clear band: below the words box, above the buttons (or above the box, when it sits low)
+  for (const id of ['dlg']) { const e = $(id); if (!e) continue; const r = e.getBoundingClientRect(); if (r.height <= 0) continue;
+    if (r.top < Hh * 0.55) top = Math.max(top, r.bottom / Hh + 0.02); else bot = Math.min(bot, r.top / Hh - 0.02); }
+  yf = clamp((top + bot) / 2 + (bot - top < 0.3 ? 0.04 : 0), 0.24, 0.72);
+  look.y -= (1 - 2 * yf) * fy * d;
+  return d;
+}
+function dcBoxTop() { const e = $('dlg'); if (!e) return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight * 0.4; }
+function dcamTick(dt) {
+  const D = DCAM;
+  let want = !D.off && MODE === 'dialog' && DLG && !PH.on && !(typeof BOAT !== 'undefined' && BOAT.on) && !(BOSS && BOSS.alive && S.flags.fighting) && !P.dead;
+  if (want && DLG !== D.dlg) { D.dlg = DLG; D.mate = dcMate(); D.side = 0; D.spk = undefined; D.first = true; }
+  const m = want ? D.mate : null;
+  if (m) { m.updateMatrixWorld(); const mp = m.getWorldPosition(_dT), dd = Math.hypot(mp.x - P.x, mp.z - P.z); if (dd < 0.5 || dd > 7.5 || !m.visible || !m.parent) want = false; } else want = false;
+  if (want) {
+    const A = dcHead(P.model, _dA), B = dcHead(m, _dB);
+    if (!D.side) { const cx = camPos.x - P.x, cz = camPos.z - P.z, ax = B.x - A.x, az = B.z - A.z; D.side = ax * cz - az * cx >= 0 ? 1 : -1; }
+    const spk = TALK.who === P.model ? 'popo' : TALK.who === m ? 'mate' : 'other';
+    if (spk !== D.spk && spk !== 'other') { D.spk = spk; D.t = 0;
+      // the same side of the pair for both speakers, so a cut between them never seems to jump across; a wider turn if the
+      // other one would block the shot, and the other side only as a last try
+      const sm = spk === 'popo' ? P.model : m, H = spk === 'popo' ? A : B, O = spk === 'popo' ? B : A, s0 = D.side * (spk === 'popo' ? 1 : -1);
+      let ok = false;
+      const prev = D.shot, pAng = D.ang;
+      for (const ang of [0.5 * s0, 0.85 * s0, 0.25 * s0, 1.2 * s0, -0.5 * s0, -0.85 * s0]) { dcShot(sm, H, ang, D.wantP, D.wantL);
+        if (Math.hypot(D.wantP.x - O.x, D.wantP.z - O.z) < 0.6) continue;
+        { // the listener must not stand in front of the speaker's face
+          const vx = H.x - D.wantP.x, vy = H.y - D.wantP.y, vz = H.z - D.wantP.z, L2 = vx * vx + vy * vy + vz * vz, t = clamp(((O.x - D.wantP.x) * vx + (O.y - D.wantP.y) * vy + (O.z - D.wantP.z) * vz) / (L2 || 1), 0, 1);
+          if (t > 0.05 && t < 0.95 && Math.hypot(D.wantP.x + vx * t - O.x, D.wantP.y + vy * t - O.y, D.wantP.z + vz * t - O.z) < 0.55) continue; }
+        if (dcClear(D.wantL.x, D.wantL.y, D.wantL.z, D.wantP.x, D.wantP.y, D.wantP.z)) { ok = true; D.ang = ang; D.shot = spk; break; } }
+      if (!ok) { if (prev) { D.shot = prev; D.ang = pAng; } else { want = false; D.shot = ''; } } // no clean shot of this speaker: stay on the last one rather than jump back to the play view
+      else { if (!D.first) { D.pos.copy(D.wantP); D.look.copy(D.wantL); } else { D.pos.copy(D.wantP); D.look.copy(D.wantL); D.first = false; } } // a clean cut to the new speaker
+    }
+    if (want && D.shot) {
+      // stay with the speaker (heads move a little) and drift slowly in while the line plays
+      D.t += dt; const sm = D.shot === 'popo' ? P.model : m, H = D.shot === 'popo' ? A : B;
+      dcShot(sm, H, D.ang, D.wantP, D.wantL); D.wantP.lerp(H, 0.1 * ease(Math.min(1, D.t / 5)));
+      D.pos.lerp(D.wantP, Math.min(1, dt * 4)); D.look.lerp(D.wantL, Math.min(1, dt * 5)); D.tgt = H;
+    }
+  }
+  D.on = !!(want && D.shot);
+  D.k = D.on ? Math.min(1, D.k + dt / 0.55) : Math.max(0, D.k - dt / 0.45);
+  if (!D.on && D.k <= 0) { D.tgt = null; if (MODE !== 'dialog') { D.dlg = null; D.mate = null; } }
+  return D.k > 0.001;
+}
+// the listener's reaction: a nod at the end of a happy line, a small tilt at a sad one (Popo's own in livePose)
+function dcReact(dt) {
+  const D = DCAM, pg = TALK.page;
+  if (pg && D.k > 0.5 && TALK.who && TALK.t > TALK.len && D.reactPage !== pg) { D.reactPage = pg; if (TALK.mood === 1 || TALK.mood === 2) { D.nod = 0.0001; D.nodMood = TALK.mood; D.nodWho = TALK.who; } }
+  if (D.nod > 0) { D.nod += dt; if (D.nod > 0.9) D.nod = 0; }
+  // a nod for the one listening (not Popo, whose own is in livePose), kept apart from what its own life adds
+  const m = D.mate, h = m && m !== P.model && m.userData && m.userData.head;
+  if (D.nodObj && D.nodObj !== h) { D.nodObj.rotation.x -= D.nodPX || 0; D.nodObj.rotation.z -= D.nodPZ || 0; D.nodObj = null; D.nodPX = D.nodPZ = 0; }
+  if (!h) return;
+  if (TALK.who === m) { D.nodObj = null; D.nodPX = D.nodPZ = 0; return; } // while it speaks, its talking pose sets the head
+  const k = D.nod > 0 && D.nodWho !== m ? Math.sin(Math.PI * D.nod / 0.9) : 0, vx = D.nodMood === 1 ? 0.16 * Math.sin(D.nod * 14) * k : 0, vz = D.nodMood === 2 ? 0.12 * k : 0;
+  h.rotation.x += vx - (D.nodObj === h ? D.nodPX : 0); h.rotation.z += vz - (D.nodObj === h ? D.nodPZ : 0); D.nodObj = h; D.nodPX = vx; D.nodPZ = vz;
+}
 /* ================= Version 51.7 test: cinematic play =================
    Foes that spot Popo get an ink-brush mark and an eye glint; a boss's new phase gets a short slow-motion look at its new move;
    on the last heart the edges of the world go grey with a slow heartbeat until ramen or a perfect dodge brings the colour back. */
@@ -6340,7 +6493,7 @@ const TIPMIN = 5, tipMs = t => Math.max(TIPMIN * 1000, readMs(t)), TVIS = { toas
 // and a tip that game news has to cut short comes back once afterwards
 function toast(t, again) {
   try { if (MODE === 'cine' && CINE && CINE.kind === 'zone') { setTimeout(() => toast(t, again), 500); return; } } catch (e) { /* not ready yet */ }
-  try { TLOG.push([t, performance.now()]); if (TLOG.length > 8) TLOG.shift(); if (PV.on) { if (t !== PV.line) setTimeout(() => toast(t, again), 600); return; } } catch (e) {} // Version 51.7 test: nothing pops over a new-move preview // Version 47.6h: a tip waits until the area's opening sweep ends, so it never covers the area's name
+  try { TLOG.push([t, performance.now()]); if (TLOG.length > 8) TLOG.shift(); if (PV.on) { if (t !== PV.line) setTimeout(() => toast(t, again), 600); return; } if (DCAM.on && MODE === 'dialog') { setTimeout(() => toast(t, again), 700); return; } } catch (e) {} // Version 51.8 test: a message waits until a filmed talk is over, so it never sits on a face // Version 51.7 test: nothing pops over a new-move preview // Version 47.6h: a tip waits until the area's opening sweep ends, so it never covers the area's name
   const e = $('toast'), on = e.classList.contains('show'), age = performance.now() - (+e.dataset.at || 0), isTip = /^Tip: /.test(t);
   if (on && toastCur && toastCur !== t && TVIS.toast < TIPMIN && typeof HN !== 'undefined') {
     if (isTip) { if (!HN.q.some(q => 'Tip: ' + q.t === t)) HN.q.push({ t: t.slice(5), at: 0, still: zoneTipStill() }); return; }
@@ -10877,6 +11030,62 @@ const AIRFLECK = {
   fields: [['#fff6e0', '#f4f0e6'], 0.16, 0.07], cliffs: [['#c9d27a', '#e0b04a', '#9fbf5a'], 0.2, 0.12], rooftops: [['#ffc8d4', '#ffe0e6'], 0.12, 0.12],
   kamibi: [['#ffcf8a', '#ffe6b8', '#ff9a5a'], 0.14, 0.06, 'ember'], foxtower: [['#ffcf8a', '#ffe6b8'], 0.1, 0.06, 'ember']
 };
+/* ---- Version 51.8 test: a few soft flecks drift right in front of the lens, out of focus, so the picture has a near layer
+   as well as a far one: warm dust in daylight, or glowing embers where the place burns. Places that already fill the air
+   near Popo (petals, leaves, snow, ash, their own flecks) keep only their own. They stay faint, start at the sides of the
+   picture and fade if they drift into the middle. Off on Battery saver, in the rain, under water and at night. ---- */
+const FGM = { pts: null, n: 14, p: null, v: null, a: null, life: null, age: null, col: null, kind: '', t: 0, w: 0 };
+const _fgR = new THREE.Vector3(), _fgU = new THREE.Vector3(), _fgF = new THREE.Vector3(), _fgQ = new THREE.Vector3();
+function fgmBuild() {
+  const n = FGM.n, g = new THREE.BufferGeometry();
+  FGM.p = new Float32Array(n * 3); FGM.col = new Float32Array(n * 3); FGM.a = new Float32Array(n); FGM.sz = new Float32Array(n); FGM.v = new Float32Array(n * 3); FGM.life = new Float32Array(n); FGM.age = new Float32Array(n).fill(99);
+  g.setAttribute('position', new THREE.BufferAttribute(FGM.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(FGM.col, 3)); g.setAttribute('alpha', new THREE.BufferAttribute(FGM.a, 1)); g.setAttribute('sz', new THREE.BufferAttribute(FGM.sz, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, uniforms: { projS: { value: 600 } },
+    vertexShader: 'attribute vec3 color; attribute float alpha, sz; uniform float projS; varying vec3 vC; varying float vA; void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(sz * projS / max(-mv.z, 0.3), 2.0, 64.0); }',
+    fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; float a = (1.0 - r) * (1.0 - r) * vA; gl_FragColor = vec4(vC, a); }' });
+  FGM.pts = new THREE.Points(g, m); FGM.pts.frustumCulled = false; FGM.pts.renderOrder = 5; FGM.pts.userData.noAO = true; scene.add(FGM.pts);
+}
+function fgmKind() {
+  const L = AMB.look || {};
+  if (Z.under || L.rain || (WX && WX.rain > 0.15)) return '';
+  if (Z.embers || (AIRF && AIRF[3] === 'ember')) return 'ember';
+  // places that already fill the air near Popo (petals, leaves, snow, ash, their own flecks) keep only those
+  if (L.petals || L.leaves || L.snow || L.ash || AIRF || Z.ink) return '';
+  if (Z.night || (typeof DAY !== 'undefined' && DAY.night > 0.5)) return '';
+  return 'dust';
+}
+const FGM_COL = { snow: ['#ffffff', '#e8f2ff'], ash: ['#7a6e6a', '#9a8e88'], ember: ['#ffb070', '#ff8a3a'], petal: ['#ffc8d4', '#ffe0e6'], leaf: ['#c9d27a', '#e0b04a'], ink: ['#2a2630', '#3a3640'], dust: ['#fff0d0', '#ffe6b8'] };
+function fgmSpawn(i, fresh) {
+  const cam = camera, fy = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), fx = fy * cam.aspect, R = Math.random;
+  const z = 1.4 + R() * 4.6, side = R() < 0.5 ? -1 : 1, xs = side * (0.42 + R() * 0.5), ys = (R() - 0.35) * 1.4;
+  _fgF.set(0, 0, -1).applyQuaternion(cam.quaternion); _fgR.set(1, 0, 0).applyQuaternion(cam.quaternion); _fgU.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  _fgQ.copy(cam.position).addScaledVector(_fgF, z).addScaledVector(_fgR, xs * fx * z).addScaledVector(_fgU, ys * fy * z);
+  FGM.p[i * 3] = _fgQ.x; FGM.p[i * 3 + 1] = _fgQ.y; FGM.p[i * 3 + 2] = _fgQ.z;
+  const k = FGM.kind, wx = (GST && GST.dir ? GST.dir[0] : 1) * 0.5, wz = (GST && GST.dir ? GST.dir[1] : 0) * 0.5;
+  FGM.v[i * 3] = wx + (R() - 0.5) * 0.3; FGM.v[i * 3 + 1] = k === 'ember' ? 0.35 + R() * 0.3 : k === 'dust' ? (R() - 0.5) * 0.08 : -0.25 - R() * 0.25; FGM.v[i * 3 + 2] = wz + (R() - 0.5) * 0.3;
+  const c = new THREE.Color(FGM_COL[k][R() < 0.5 ? 0 : 1]); FGM.col[i * 3] = c.r; FGM.col[i * 3 + 1] = c.g; FGM.col[i * 3 + 2] = c.b;
+  FGM.sz[i] = (k === 'dust' ? 0.035 : k === 'snow' ? 0.05 : 0.06) * (0.7 + R() * 0.6);
+  FGM.life[i] = 4 + R() * 4; FGM.age[i] = fresh ? R() * FGM.life[i] : 0;
+}
+function fgmTick(dt) {
+  const on = Q.id !== 'fast' && Z && (MODE === 'play' || MODE === 'dialog' || MODE === 'cine') && !(typeof BOAT !== 'undefined' && BOAT.on && BOAT.sled) && !FGM.off;
+  FGM.t -= dt; if (FGM.t <= 0) { FGM.t = 1; const k = on ? fgmKind() : ''; if (k !== FGM.kind) { FGM.kind = k; if (k) { if (!FGM.pts) fgmBuild(); for (let i = 0; i < FGM.n; i++) fgmSpawn(i, true); } } }
+  const want = on && FGM.kind ? 1 : 0; FGM.w += (want - FGM.w) * Math.min(1, dt * 2);
+  if (!FGM.pts) return; FGM.pts.visible = FGM.w > 0.01 && !!FGM.kind; if (!FGM.pts.visible) return;
+  FGM.pts.material.uniforms.projS.value = innerHeight * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  const cam = camera, fy = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), fx = fy * cam.aspect, base = (FGM.kind === 'ember' ? 0.55 : FGM.kind === 'dust' ? 0.32 : 0.4) * FGM.w * (BOSS && S.flags.fighting ? 0.6 : 1);
+  cam.updateMatrixWorld(); const inv = cam.matrixWorldInverse;
+  for (let i = 0; i < FGM.n; i++) {
+    FGM.age[i] += dt; const j = i * 3, t = FGM.age[i];
+    FGM.p[j] += (FGM.v[j] + Math.sin(T * 0.7 + i) * 0.08) * dt; FGM.p[j + 1] += FGM.v[j + 1] * dt; FGM.p[j + 2] += (FGM.v[j + 2] + Math.cos(T * 0.6 + i * 1.7) * 0.08) * dt;
+    _fgQ.set(FGM.p[j], FGM.p[j + 1], FGM.p[j + 2]).applyMatrix4(inv); const z = -_fgQ.z;
+    if (t > FGM.life[i] || z < 0.6 || z > 7.5 || Math.abs(_fgQ.x) > fx * z * 1.15 || Math.abs(_fgQ.y) > fy * z * 1.15) { fgmSpawn(i, false); FGM.a[i] = 0; continue; }
+    // fade in and out, and fade a fleck that drifts toward the middle of the picture
+    const mid = 1 - clamp((0.3 - Math.abs(_fgQ.x / (fx * z))) / 0.3, 0, 1) * 0.8;
+    FGM.a[i] = base * Math.min(1, t / 1.2, (FGM.life[i] - t) / 1.2) * mid;
+  }
+  const g = FGM.pts.geometry; g.attributes.position.needsUpdate = true; g.attributes.alpha.needsUpdate = true; g.attributes.color.needsUpdate = true; g.attributes.sz.needsUpdate = true;
+}
 let AIRF = null, AIRK = 1;
 function ambientFX(dt) {
   const L = AMB.look; if (!L || !Z || MODE === 'title' && !P.model) return; const R = Math.random, k = Q.leafDens;
@@ -10968,7 +11177,11 @@ function frame(now) {
   if (POST) {
     const ttlDof = MODE === 'title' && !PHONE && Q.id === 'high' && $('title').classList.contains('show');
     const cine = MODE === 'cine' && CINE && !PHONE;
-    bokeh.enabled = !!cine || ttlDof;
+    const dlgDof = DCAM.k > 0.55 && DCAM.tgt && MODE === 'dialog' && Q.id !== 'fast'; // Version 51.8 test: story talks get a soft background, phones included
+    bokeh.enabled = !!cine || ttlDof || dlgDof;
+    if (dlgDof && !cine && !ttlDof) { const h = DCAM.tgt; bokeh.uniforms.focus.value = camera.position.distanceTo(h); bokeh.uniforms.aperture.value = 0.0042 * DCAM.k; bokeh.uniforms.maxblur.value = 0.0075; } else bokeh.uniforms.maxblur.value = 0.008;
+    atmosTick(Math.min(0.05, dt || 0.016));
+    try { fgmTick(Math.min(0.05, dt || 0.016)); } catch (e) { if (!FGM.err) { FGM.err = 1; console.warn('fgm', e); } }
     if (ttlDof) { bokeh.uniforms.focus.value = Math.hypot(camera.position.x - P.x, camera.position.y - 0.8, camera.position.z - P.z); bokeh.uniforms.aperture.value = 0.0035; }
     else if (cine) { const f = CINE.focus; const tgt = f || ((CINE.kind === 'boss' || CINE.kind === 'win' || CINE.kind === 'roar' || CINE.kind === 'boss2' || CINE.kind === 'win2' || CINE.kind === 'boss3' || CINE.kind === 'win3' || CINE.kind === 'boss4' || CINE.kind === 'win4' || CINE.kind === 'boss5' || CINE.kind === 'kage3' || CINE.kind === 'win5' || CINE.kind === 'boss6' || CINE.kind === 'kaza3' || CINE.kind === 'win6') && BOSS ? BOSS : P); bokeh.uniforms.focus.value = Math.hypot(camera.position.x - tgt.x, camera.position.y - (tgt.y || 0) - (f ? 0 : 1), camera.position.z - tgt.z); bokeh.uniforms.aperture.value = CINE.ap || 0.004; }
     if (mist.enabled) mist.uni.pp.value.set(P.x, P.y || 0, P.z);
@@ -22773,3 +22986,4 @@ const F11 = { elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, k
   if ($('tTga')) $('tTga').onclick = () => { if (!titleLive() || START.pending) return; const F2 = { dayT: 0.62, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, tut_art: 1, strawDone: 1, cleave: 1, gemPrac: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1 };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zone: 'summit', flags: F2, hp: 10, maxhp: 10, coins: 0, ramen: 1 })); } catch (e) {} startSoon(true, $('tTga')); };
 })();
+try { Object.assign(window.__g, { LIV, DCAM, ATM, atmos, FGM, dtap, say, tutHide, get DLG() { return DLG; }, TALK }); } catch (e) {} // Version 51.8 test hooks
