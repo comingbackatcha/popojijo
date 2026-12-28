@@ -444,7 +444,10 @@ function cloudShadowTick(dt) {
   c.x = 0.83; c.y = 0.55; c.z = (c.z + dt * 2.4) % 100000;
 }
 // Version 42: an impact frame, the picture held as ink on paper for a beat as a finishing blow lands, then fading back
-function impactFrame(hold) { PUNCH.imp = 1; PUNCH.impH = Math.max(PUNCH.impH, hold || 0.07); }
+function impactFrame(hold) { PUNCH.imp = 1; PUNCH.impH = Math.max(PUNCH.impH, hold || 0.07); PUNCH.gold = 0; }
+/* Version 51.7 test: a gold impact frame, one held black-and-gold ink beat when Popo's timing is right (parry, perfect dodge, the first blow into a boss's opening) */
+function goldImpact(hold, k) { PUNCH.imp = Math.max(PUNCH.imp, k || 0.8); PUNCH.impH = Math.max(PUNCH.impH, hold || 0.06); PUNCH.gold = 1; IMPG.n++; }
+const IMPG = { n: 0 };
 function punch(f, ca, flash) { PUNCH.fov = Math.max(PUNCH.fov, f); PUNCH.ca = Math.max(PUNCH.ca, ca || 0); PUNCH.flash = Math.max(PUNCH.flash, flash || 0); }
 function burst(x, y, z, n, color, spd, size, life, up, add) {
   const P = add === false ? DUST : FX;
@@ -2430,7 +2433,7 @@ function updateEnemies(dt) {
     const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), hidden = P.smoke > 0 || MODE !== 'play';
     if (!hidden && !e.shy && d < (e.kind === 'lantern' ? 9 : 7.5)) e.alert = Math.max(e.alert, 3);
     if (hidden || e.shy) e.alert = Math.min(e.alert, 0.5);
-    e.alert = Math.max(0, e.alert - dt); if (e.alert > 2.5 && !(e.al0 > 0.6) && d < 26 && MODE === 'play') SNDE('spot', e.x, e.z, { kind: e.kind }, { key: 'spot', cd: 0.45, y: 1.2 }); e.al0 = e.alert; if (e.alert > 0 && d < 16) fighting = true;
+    e.alert = Math.max(0, e.alert - dt); if (e.alert > 2.5 && !(e.al0 > 0.6) && d < 18 && MODE === 'play') { try { spotMark(e); } catch (er) {} } if (e.alert > 2.5 && !(e.al0 > 0.6) && d < 26 && MODE === 'play') SNDE('spot', e.x, e.z, { kind: e.kind }, { key: 'spot', cd: 0.45, y: 1.2 }); e.al0 = e.alert; if (e.alert > 0 && d < 16) fighting = true;
     e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.pow(0.02, dt); e.kz *= Math.pow(0.02, dt);
     if (e.broken > 0) brokenHold(e, dt);
     if (e.stunT > 0 && (e.kind === 'wisp' || e.kind === 'crow')) stunTick(e, dt);
@@ -2500,6 +2503,7 @@ function shoot(x, y, z, tx, tz, sp, dmg) {
 
 /* ---------------- the player ---------------- */
 function hurtPlayer(dmg, fx, fz, src) {
+  if (typeof PV !== 'undefined' && PV.on) return; // Version 51.7 test: nothing can hurt Popo during a new-move preview (no blinking either)
   if (P.dodge > 0 && MODE === 'play' && !P.dead) { if (!P.perfect) perfectDodge(); return; }
   if (src && P.parryT > 0 && MODE === 'play' && !P.dead && P.falling <= 0) { parry(src); return; }
   if (P.inv > 0 || P.lunge > 0 || P.smoke > 0 || MODE !== 'play' || P.dead || P.adash > 0) return;
@@ -2598,7 +2602,7 @@ function startDodge() {
   HIT('lunge', 0.55, 1.3, 'lunge'); dustRing(P.x, P.z, 0.35); rumble('dodge'); dashPetals(dx, dz, false); voxSay('huff', 0.5, { v: 0.85 }); VOX.ex += 0.06;
 }
 function perfectDodge() {
-  P.perfect = true; FOCUS.t = 1.6; artGain(30); moonStart(); punch(4, 0.01, 0.25); rumble('perfect'); HIT('stun', 0.45, 1.6, 'blip');
+  P.perfect = true; FOCUS.t = 1.6; artGain(30); goldImpact(0.05, 0.7); try { lhRelief(); } catch (e) {} moonStart(); punch(4, 0.01, 0.25); rumble('perfect'); HIT('stun', 0.45, 1.6, 'blip');
   sparks(P.x, 0.9, P.z, PHONE ? 14 : 24, '#bfe4ff', 6); fxLight(P.x, 1.2, P.z, '#9fd0ff', 20, 0.5);
   const cwo = courageOpen(); banner('Perfect dodge', cwo ? 'BARK NOW: COURAGE WITHIN' : S.flags.katana ? 'SHADOW FANG READY' : 'TIME SLOWS'); clFill(); fangReady();
   try { if (BOSS && BOSS.alive && BOSS.kind === 'dragon') efPerfect(); } catch (e) {}
@@ -2615,7 +2619,7 @@ function parry(src) {
   P.yaw = a; P.knock = [-Math.sin(a) * 2.5, -Math.cos(a) * 2.5]; if (P.swing <= 0) startSwing(1);
   SND('parry'); HIT('clink', 1, 1.3); rumble('parry'); try { if (typeof musicParry === 'function') musicParry(); } catch (e) {}
   sparks(cx, y, cz, PHONE ? 16 : 28, '#ffe08a', 8); fxLight(cx, y + 0.3, cz, '#ffe6a0', 26, 0.3); punch(3.5, 0.007, 0.18); shake(0.14, 0.2); hitstop(0.09);
-  FOCUS.t = Math.max(FOCUS.t, 0.55); artGain(12); critPop('PARRY');
+  FOCUS.t = Math.max(FOCUS.t, 0.55); artGain(12); critPop('PARRY'); goldImpact(0.05, 0.7);
   if (src.bossBlade) { try { sgParried(src); } catch (e) {} return; }
   if (s) {
     // the fireball flies back the way it came, gold now, and burns whatever it meets
@@ -5088,6 +5092,7 @@ function hintBoss() { if (T - BOSS.hintT > 7) { BOSS.hintT = T; if (BOSS.kind ==
 function hitBoss(dmg, kind) {
   const B = BOSS; if (!B || !B.alive) return; if (dmg > 0) dailyTick('hits');
   if (dmg > 0 && CIN_BIG[kind] && B.state !== 'intro') { try { const g = bossGemPos(); impactHit(g.x, g.y, g.z, 1); } catch (e) {} }
+  if (dmg > 0 && kind !== 'art' && MODE === 'play' && ((B.stun || 0) > 0 || /stun|down|daze|tired|open|knee|reel|slump|fallen|wobble|topple/i.test(B.state || '')) && T - (B.goldT || -9) > 2.5) { B.goldT = T; goldImpact(0.07, 0.85); hitstop(0.05); }
   if (B.kind === 'kage' || B.kind === 'echo') return hitBoss5(dmg, kind);
   if (B.kind === 'kaza') return hitBoss6(dmg, kind);
   if (B.kind === 'jijo') return hitBoss7(dmg, kind);
@@ -5611,6 +5616,28 @@ function rayBox(ox, oy, oz, dx, dy, dz, s) {
   return tmin;
 }
 const CAMF = { d: 0, lx: 0, lz: 0, p: 0 };
+/* Version 51.7 test: the battle camera. In a group or boss fight the camera eases up and out until every foe that is after
+   Popo, and the boss, sits inside the picture (the phone's narrow upright view included), then settles back once they are gone. */
+const BCAM = { d: 0, p: 0, need: 0, max: 4.0, yaw: 0, noYaw: true }, _bv = new THREE.Vector3();
+function bcamTick(dt, lockOn) {
+  let need = 0, n = 0, sw = 0, swN = 0, swL = 0, swR = 0; const boss = BOSS && BOSS.alive && !BOSS.hidden && BOSS.state !== 'sleep' && BOSS.state !== 'intro' && S.flags.fighting;
+  if (MODE === 'play' && !BOAT.on && !(CLM && CLM.st)) {
+    const chk = (x, y, z, near) => { n++; _bv.set(x, y, z).project(camera); const bh = _bv.z > 1 || _bv.z < -1;
+      if (near && (bh || Math.abs(_bv.x) > 0.9)) { const a = Math.atan2(x - P.x, z - P.z), d = angDiff(camYaw, a); sw += d; swN++; if (d < 0) swL++; else swR++; }
+      if (bh) { need = Math.max(need, 1.3); return; } need = Math.max(need, Math.abs(_bv.x) / 0.92, _bv.y > 0 ? _bv.y / 0.8 : -_bv.y / 0.85); };
+    for (const e of ENT.enemies) { if (e.dead || e.gone || e.passive || e.scat || !(e.alert > 0)) continue; const dx = e.x - P.x, dz = e.z - P.z, dd = dx * dx + dz * dz; if (dd < 144) chk(e.x, (e.y || 0) + 0.9, e.z, dd < 81); }
+    if (boss) chk(BOSS.x, (BOSS.y || 0) + 1.4, BOSS.z, false);
+    if (n < (boss ? 1 : 2)) { need = 0; swN = 0; }
+  }
+  BCAM.need = need;
+  // a foe close by but out of the picture on one side: the view turns a little toward it (never while the player steers the camera, never against a lock)
+  let yw = 0; if (swN && !BCAM.noYaw && !lockOn && camManualT <= 0 && (swL === 0 || swR === 0)) yw = clamp(sw / swN * 0.6, -0.55, 0.55);
+  BCAM.yaw = yw; if (yw) camYaw += yw * Math.min(1, dt * 1.6);
+  const mx = BCAM.max * (innerWidth < innerHeight ? 1 : 0.75);
+  if (need > 1) BCAM.d = Math.min(mx, BCAM.d + dt * 2.2 * Math.min(2, need));
+  else if (need < 0.75) BCAM.d = Math.max(0, BCAM.d - dt * (need ? 0.7 : 1.4));
+  BCAM.p += ((BCAM.d > 0.4 ? 0.12 : 0) - BCAM.p) * Math.min(1, dt * 2);
+}
 function updateCamera(dt) {
   if (MODE === 'photo') return photoCamera(dt);
   if (MODE === 'end' && endHold) return;
@@ -5636,7 +5663,8 @@ function updateCamera(dt) {
   { let n = 0, cx = 0, cz = 0; if (MODE === 'play' && !lk && !lock) for (const e of ENT.enemies) { if (e.dead || e.gone) continue; const ex = e.x - P.x, ez = e.z - P.z; if (ex * ex + ez * ez < 81) { n++; cx += ex; cz += ez; } }
     const kk = Math.min(1, dt * 1.6); CAMF.d = lerp(CAMF.d, n ? Math.min(2.2, 0.7 + n * 0.5) : 0, kk); CAMF.lx = lerp(CAMF.lx, n ? clamp(cx / n * 0.22, -2, 2) : 0, kk); CAMF.lz = lerp(CAMF.lz, n ? clamp(cz / n * 0.22, -2, 2) : 0, kk);
     let ledge = 0; if (MODE === 'play' && spd > 2 && !P.air && P.falling <= 0) { const ux = P.vx / spd, uz = P.vz / spd; if (!onFloor(P.x + ux * 2.2, P.z + uz * 2.2, floorsNow())) ledge = 1; } CAMF.p = lerp(CAMF.p, ledge * 0.14, Math.min(1, dt * 2.5)); }
-  dist += CAMF.d; const pitch = clamp(camPitch + CAMF.p, 0.12, 1.15);
+  try { bcamTick(dt, !!(lk || lock)); } catch (e) {}
+  dist += CAMF.d + BCAM.d; const pitch = clamp(camPitch + CAMF.p + BCAM.p, 0.12, 1.15);
   let ox = -Math.sin(camYaw) * Math.cos(pitch), oy = Math.sin(pitch), oz = -Math.cos(camYaw) * Math.cos(pitch);
   // pull in when a wall or building is between the camera and Popo-Jijo
   let hit = 1;
@@ -5664,11 +5692,91 @@ function updateCamera(dt) {
   if (((C12 && S.zone === 'kamibi') || S.zone === 'bellstair') && dist * hit - 0.35 < 2.6) { /* Version 47.6h: the Bell Stair entry lifts over the dark passage too */ const r = c12CamLift(tx, ty, tz, dist, pitch); if (r) { ox = r[0]; oy = r[1]; oz = r[2]; dd = r[3]; } else dd = Math.max(1.3, dist * hit - 0.35); }
   const want = lift ? new THREE.Vector3(tx + lift[0], ty + lift[1], tz + lift[2]) : new THREE.Vector3(tx + ox * dd, ty + oy * dd, tz + oz * dd);
   if (snapCam) { camPos.copy(want); camLook.set(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz); snapCam = false; }
-  camPos.lerp(want, Math.min(1, dt * 8)); camLook.lerp(new THREE.Vector3(tx + CAMF.lx, ty + 0.75, tz + CAMF.lz), Math.min(1, dt * 12));
+  { let lx = tx + CAMF.lx, ly = ty + 0.75, lz = tz + CAMF.lz; // Version 51.7 test: during a new-move preview the shot frames Popo and the boss together, the boss's height included
+    if (PV.on && BOSS && BOSS.alive) { const by = (BOSS.y || 0) + 1.6, kk = Math.min(1, PV.t / 0.35); lx = lerp(lx, (tx + BOSS.x) / 2, kk); ly = lerp(ly, Math.max(ly, (ty + 0.75 + by) / 2), kk); lz = lerp(lz, (tz + BOSS.z) / 2, kk);
+      const bd = Math.hypot(BOSS.x - tx, BOSS.z - tz); want.addScaledVector(want.clone().sub(new THREE.Vector3(tx, ty, tz)).normalize(), Math.min(1.5, Math.max(0, bd - 10) * 0.08 + Math.max(0, by - 3) * 0.4) * kk); }
+    camPos.lerp(want, Math.min(1, dt * 8)); camLook.lerp(new THREE.Vector3(lx, ly, lz), Math.min(1, dt * 12)); }
   camera.position.copy(camPos);
   if (shakeT > 0) { shakeT -= dt; const a = shakeAmt * Math.min(1, shakeT * 3); camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; camera.position.z += (Math.random() - 0.5) * a; } else shakeAmt = 0;
   camera.lookAt(camLook);
 }
+
+/* ================= Version 51.7 test: cinematic play =================
+   Foes that spot Popo get an ink-brush mark and an eye glint; a boss's new phase gets a short slow-motion look at its new move;
+   on the last heart the edges of the world go grey with a slow heartbeat until ramen or a perfect dodge brings the colour back. */
+let SPOTTEX = null, GLINTTEX = null; const SPOTM = [], SPOT = { cd: 0, n: 0 };
+function spotTex() {
+  if (SPOTTEX) return SPOTTEX; const c = document.createElement('canvas'); c.width = 128; c.height = 160; const x = c.getContext('2d');
+  // a vermilion ink splash behind, then a tapered brush stroke and a dot in dark ink with a paper-white edge
+  x.fillStyle = 'rgba(200,50,40,0.9)'; x.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = 40 + ((i * 37) % 11) - (i % 3) * 4; x.lineTo(64 + Math.cos(a) * r, 78 + Math.sin(a) * r * 1.05); } x.closePath(); x.fill();
+  const stroke = (col, w) => { x.fillStyle = col; x.beginPath(); x.moveTo(52 - w, 30 - w); x.quadraticCurveTo(64, 24 - w, 78 + w, 30 - w); x.lineTo(68 + w * 0.4, 100 + w); x.quadraticCurveTo(64, 106 + w, 60 - w * 0.4, 100 + w); x.closePath(); x.fill(); x.beginPath(); x.arc(64, 124, 10 + w, 0, Math.PI * 2); x.fill(); };
+  stroke('#fff4dc', 5); stroke('#1a1214', 0);
+  SPOTTEX = new THREE.CanvasTexture(c); SPOTTEX.colorSpace = THREE.SRGBColorSpace; return SPOTTEX;
+}
+function glintTex() {
+  if (GLINTTEX) return GLINTTEX; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,240,200,0.6)'); g.addColorStop(1, 'rgba(255,220,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(31, 2, 2, 60); x.fillRect(2, 31, 60, 2);
+  GLINTTEX = new THREE.CanvasTexture(c); return GLINTTEX;
+}
+function spotMark(e) {
+  if (!e || e.passive || e.dead || T - (e.spotT || -9) < 5 || SPOT.cd > 0 || SPOTM.length >= 3 || MODE !== 'play') return;
+  _bv.set(e.x, 1, e.z).project(camera); if (_bv.z > 1 || Math.abs(_bv.x) > 1.05 || Math.abs(_bv.y) > 1.05) return; // only foes Popo can see
+  e.spotT = T; SPOT.cd = 0.15; SPOT.n++;
+  const hy = (e.m && e.m.userData && e.m.userData.hy) || 1.2;
+  const sm = new THREE.SpriteMaterial({ map: spotTex(), transparent: true, depthTest: false, depthWrite: false, fog: false }), spr = new THREE.Sprite(sm); spr.renderOrder = 30; spr.scale.set(0.01, 0.0125, 1);
+  const gm = new THREE.SpriteMaterial({ map: glintTex(), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), gl = new THREE.Sprite(gm); gl.renderOrder = 31; gl.scale.set(0.01, 0.01, 1);
+  scene.add(spr); scene.add(gl); SPOTM.push({ e, spr, gl, t: 0, hy });
+  try { SND('drumHit', { f: 220, v: 0.32 }); } catch (er) {}
+}
+function spotTick(dt) {
+  SPOT.cd = Math.max(0, SPOT.cd - dt);
+  for (let i = SPOTM.length - 1; i >= 0; i--) { const m = SPOTM[i]; m.t += dt; const e = m.e, k = m.t;
+    const pop = k < 0.12 ? k / 0.12 * 1.25 : k < 0.24 ? lerp(1.25, 1, (k - 0.12) / 0.12) : 1, s = clamp(camera.position.distanceTo(m.spr.position) * 0.075, 0.7, 1.6) * pop, fade = k > 1.0 ? Math.max(0, 1 - (k - 1.0) / 0.35) : 1;
+    m.spr.scale.set(s, s * 1.25, 1); m.spr.material.opacity = fade; m.spr.position.set(e.x, (e.y || 0) + m.hy + 0.55 + Math.min(0.25, k * 0.6), e.z);
+    const gk = k < 0.3 ? Math.sin(k / 0.3 * Math.PI) : 0; m.gl.scale.set(0.7 * gk + 0.01, 0.7 * gk + 0.01, 1); m.gl.material.opacity = gk;
+    const toCam = camera.position.clone().sub(new THREE.Vector3(e.x, 0, e.z)).setY(0).normalize().multiplyScalar(0.35); m.gl.position.set(e.x + toCam.x, (e.y || 0) + m.hy * 0.82, e.z + toCam.z);
+    if (k > 1.35 || e.dead || !m.spr.parent || MODE === 'title') { scene.remove(m.spr); scene.remove(m.gl); m.spr.material.dispose(); m.gl.material.dispose(); SPOTM.splice(i, 1); } }
+}
+/* the new-move preview: after a boss's phase-change shot, two seconds of slow motion with the boss framed and Popo safe, so the
+   first swing of its new move is seen before it can hurt. A tap or any button skips it. */
+const PV = { pend: 0, on: false, t: 0, len: 2.0, n: 0, skip: false, line: '' }, TLOG = [];
+function pvStart(ph) {
+  PV.on = true; PV.t = 0; PV.wait = 0; PV.skip = false; PV.ph = ph; PV.n++; const B = BOSS;
+  if (B && typeof B.cd === 'number') B.cd = Math.min(B.cd, 0.15);
+  cinema(true); const tag = $('pvTag'); if (tag) tag.classList.add('show');
+  // the boss's own words about its new move sit low in the frame as a caption, not in a card over the boss
+  const ts = $('toast'), now = performance.now(), recent = TLOG.filter(q => now - q[1] < 6000 && !/^Tip: /.test(q[0])).pop(); PV.line = recent ? recent[0] : '';
+  if (ts.classList.contains('show')) { ts.classList.remove('show', 'hold'); toastCur = ''; } try { if (typeof HN !== 'undefined' && PV.line) HN.q = HN.q.filter(q => q.t !== PV.line); } catch (e) {}
+  if (PV.line) { const c = $('cap'); c.textContent = PV.line; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); CAPW.txt = PV.line; CAPW.age = 0; CAPW.rel = true; }
+}
+function pvEnd() { PV.on = false; slowmo = Math.min(slowmo, 0.05); cinema(false); const tag = $('pvTag'); if (tag) tag.classList.remove('show'); if (PV.line) { const c = $('cap'); if (c.textContent === PV.line) { c.classList.remove('show'); CAPW.txt = ''; } PV.line = ''; } }
+document.addEventListener('pointerdown', () => { if (PV.on && PV.t > 0.3) PV.skip = true; }, true);
+document.addEventListener('keydown', () => { if (PV.on && PV.t > 0.3) PV.skip = true; }, true);
+function pvTick(rd) {
+  if (PV.pend && MODE === 'play' && BOSS && BOSS.alive && !P.dead) { const ph = PV.pend; PV.pend = 0; pvStart(ph); }
+  else if (PV.pend && (!BOSS || !BOSS.alive)) PV.pend = 0;
+  if (!PV.on) return;
+  // the clock waits (up to 2 s) while the boss is out of sight, so the shot shows its move and not an empty arena
+  const seen = BOSS && !BOSS.hidden && BOSS.m && BOSS.m.visible !== false; PV.wait = (PV.wait || 0) + (seen ? 0 : rd);
+  if (seen || PV.wait > 3) PV.t += rd; else PV.t = Math.min(PV.t + rd, 0.3);
+  if (MODE !== 'play' || !BOSS || !BOSS.alive || P.dead) { pvEnd(); return; }
+  if (seen || PV.wait > 3) slowmo = Math.max(slowmo, 0.08); // full speed until the boss comes into sight, then slow motion
+  if (PV.t > PV.len || PV.skip) pvEnd();
+}
+/* the last heart */
+const LH = { k: 0, beat: 0, relief: 0, was: false, n: 0 };
+function lhRelief() { if (LH.k > 0.2) { LH.relief = 6; flashScreen('rgba(255,214,140,0.32)'); } }
+function lhTick(rd) {
+  const on = (MODE === 'play' || MODE === 'dialog') && !P.dead && S.hp > 0 && S.hp <= 2 && S.maxhp >= 4 && !(typeof CHAL !== 'undefined' && CHAL && CHAL.on && CHAL.noLow);
+  if (LH.was && !on && S.hp > 2 && !P.dead) flashScreen('rgba(255,214,140,0.32)'); // ramen, a heart or a shrine brings it back warm
+  LH.was = on; LH.relief = Math.max(0, LH.relief - rd);
+  const want = on && LH.relief <= 0 ? 1 : 0; LH.k += (want - LH.k) * Math.min(1, rd * (want ? 1.6 : 3));
+  if (want && LH.k > 0.5) { LH.beat -= rd; if (LH.beat <= 0) { LH.beat = 1.15; LH.n++; try { SND('heartbeat'); } catch (e) {} } } else LH.beat = 0.3;
+  const pulse = LH.beat > 0.85 ? (LH.beat - 0.85) / 0.3 : 0;
+  try { grade.uniforms.lowK.value = LH.k * (0.85 + 0.15 * pulse); } catch (e) {}
+}
+function cin2Tick(rd) { spotTick(rd); pvTick(rd); lhTick(rd); }
 // mist banks: soft walls of fog standing between the rings of trees, so each layer of forest sits further back than the last
 let MISTTEX = null;
 /* Mistwood light: warm morning shafts slanting through the canopy, each landing in a soft pool of light on the moss, with motes drifting in them */
@@ -6163,7 +6271,7 @@ function ease(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
 function endCine(force) {
   if (!force && CINE && capWaiting()) { if (!CINE.hold) { CINE.hold = true; CINE.holdT = CINE.t; $('cap').classList.add('wait'); } return; }
   CAPW.txt = ''; $('cap').classList.remove('wait');
-  const C = CINE, k = CINE.kind; if (C && C.prevAfter) recapCard('PREVIOUSLY', C.prevAfter); CINE = null; snapCam = k !== 'roar'; prevShow(null); if (k === 'win3' && C.jijo) ZG.remove(C.jijo); if (k === 'win4') { if (C.jijo && C.jijo.parent) C.jijo.parent.remove(C.jijo); if (C.lad && C.lad.g.parent) C.lad.g.parent.remove(C.lad.g); if (C.star && C.star.parent) C.star.parent.remove(C.star); } rays.uni.amt.value = (LOOKS[S.zone] || LOOKS.village).rays[1]; fovOvr = null; $('cap').classList.remove('show'); cinema(false);
+  const C = CINE, k = CINE.kind; try { if (C && C.ph >= 2 && BOSS && BOSS.alive && (k === 'roar' || k === 'kage3' || k === 'kaza3')) PV.pend = C.ph; } catch (e) {} if (C && C.prevAfter) recapCard('PREVIOUSLY', C.prevAfter); CINE = null; snapCam = k !== 'roar'; prevShow(null); if (k === 'win3' && C.jijo) ZG.remove(C.jijo); if (k === 'win4') { if (C.jijo && C.jijo.parent) C.jijo.parent.remove(C.jijo); if (C.lad && C.lad.g.parent) C.lad.g.parent.remove(C.lad.g); if (C.star && C.star.parent) C.star.parent.remove(C.star); } rays.uni.amt.value = (LOOKS[S.zone] || LOOKS.village).rays[1]; fovOvr = null; $('cap').classList.remove('show'); cinema(false);
   if (k === 'roar') { MODE = 'play'; hud(); return; }
   if (k === 'courage') { MODE = 'play'; hud(); fovOvr = null; courageLand(); return; }
   if (C6END[k]) return C6END[k](C);
@@ -6231,7 +6339,8 @@ const TIPMIN = 5, tipMs = t => Math.max(TIPMIN * 1000, readMs(t)), TVIS = { toas
 // Version 38: a tip never cuts another message short. A tip that arrives while a message is still being read waits its turn,
 // and a tip that game news has to cut short comes back once afterwards
 function toast(t, again) {
-  try { if (MODE === 'cine' && CINE && CINE.kind === 'zone') { setTimeout(() => toast(t, again), 500); return; } } catch (e) { /* not ready yet */ } // Version 47.6h: a tip waits until the area's opening sweep ends, so it never covers the area's name
+  try { if (MODE === 'cine' && CINE && CINE.kind === 'zone') { setTimeout(() => toast(t, again), 500); return; } } catch (e) { /* not ready yet */ }
+  try { TLOG.push([t, performance.now()]); if (TLOG.length > 8) TLOG.shift(); if (PV.on) { if (t !== PV.line) setTimeout(() => toast(t, again), 600); return; } } catch (e) {} // Version 51.7 test: nothing pops over a new-move preview // Version 47.6h: a tip waits until the area's opening sweep ends, so it never covers the area's name
   const e = $('toast'), on = e.classList.contains('show'), age = performance.now() - (+e.dataset.at || 0), isTip = /^Tip: /.test(t);
   if (on && toastCur && toastCur !== t && TVIS.toast < TIPMIN && typeof HN !== 'undefined') {
     if (isTip) { if (!HN.q.some(q => 'Tip: ' + q.t === t)) HN.q.push({ t: t.slice(5), at: 0, still: zoneTipStill() }); return; }
@@ -10841,8 +10950,8 @@ function frame(now) {
     // Version 42: speed lines on dashes, the impact frame, and heat haze over lava
     const gu = grade.uniforms, sp = MODE === 'play' && !P.boat ? (P.lunge > 0 ? 1 : P.adash > 0 ? 0.85 : P.dodge > 0 ? 0.45 : 0) : 0;
     gu.speed.value += (sp - gu.speed.value) * Math.min(1, rd * (sp > gu.speed.value ? 20 : 5)); if (gu.speed.value < 0.002) gu.speed.value = 0;
-    if (PUNCH.impH > 0) PUNCH.impH -= rd; else PUNCH.imp = Math.max(0, PUNCH.imp - rd * 4.5); gu.impact.value = PUNCH.imp;
-    gu.heat.value = Z && Z.lava && (MODE === 'play' || MODE === 'cine') ? (PHONE ? 0.7 : 1) : 0; cinTick(Math.min(0.05, dt || 0.016), rd); }
+    if (PUNCH.impH > 0) PUNCH.impH -= rd; else PUNCH.imp = Math.max(0, PUNCH.imp - rd * 4.5); gu.impact.value = PUNCH.imp; if (PUNCH.imp <= 0) PUNCH.gold = 0; if (gu.impG) gu.impG.value = PUNCH.gold || 0;
+    gu.heat.value = Z && Z.lava && (MODE === 'play' || MODE === 'cine') ? (PHONE ? 0.7 : 1) : 0; cinTick(Math.min(0.05, dt || 0.016), rd); try { cin2Tick(rd); } catch (e) {} }
   LK.U.time.value = (LK.U.time.value + dt) % 10000; grade.uniforms.time.value = LK.U.time.value;
   try { auraTick(Math.min(0.05, dt || 0.016)); vistaTick(); shaftsTick(Math.min(0.05, dt || 0.016)); cloudShadowTick(Math.min(0.05, dt || 0.016)); waterTick(Math.min(0.05, dt || 0.016)); } catch (e) {}
   if (BRUSH.warm > 0 && --BRUSH.warm === 0) for (const me of BRUSH.pool) if (!(me.material.uniforms.uOp.value > 0)) me.visible = false;
@@ -22458,6 +22567,7 @@ window.__chars = {
 window.__gC22 = { get T() { return T; }, get C22() { return C22; }, C22S, ch22Goal, startCh22, c22LandingDone, c22Memories, setupWasuremon, wmBark, wmKneel, hitBoss22 };
 
 try { Object.defineProperty(window.__g, 'C4', { get: () => C4 }); Object.defineProperty(window.__g, 'CLM', { get: () => CLM }); Object.defineProperty(window.__g, 'STM', { get: () => STM }); } catch (e) {} // test pages: puzzle proofs read these
+try { Object.assign(window.__g, { BCAM, SPOTM, SPOT, PV, LH, IMPG, spotMark, goldImpact, pvStart, lhRelief, get PUNCH() { return PUNCH; } }); } catch (e) {} // Version 51.7 test hooks
 window.__g.C7 = window.__gC7; window.__g.C8 = window.__gC8; window.__g.C9 = window.__gC9; window.__g.C10 = window.__gC10; window.__g.C11 = window.__gC11; window.__g.C12 = window.__gC12; window.__g.C13 = window.__gC13; window.__g.C14 = window.__gC14; window.__g.C15 = window.__gC15; window.__g.C16 = window.__gC16; window.__g.C17 = window.__gC17; window.__g.C18 = window.__gC18; window.__g.C19 = window.__gC19; window.__g.C20 = window.__gC20; window.__g.C21 = window.__gC21; window.__g.C22 = window.__gC22; window.__g.T2 = { TZ2, tease2Can, tease2Start, tease2End };
 window.__g.artGain = artGain; window.__g.leapCatch = leapCatch;
 
@@ -22606,7 +22716,7 @@ window.__g.popoLook = popoLook; window.__g.popoGuard = popoGuard; window.__g.PGD
 /* test copy only: jump straight to the start of Chapter 15 or 16 (remove before going live) */
 (function () {
   if (!document.getElementById('tT15')) return;
-const F11 = { gArtEmber: 1, elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, strawDone: 1, cleave: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1, ch2boss: 1, ch3: 1, ch3boss: 1, fangDone: 1, ch4: 1, ch4boss: 1, ch5: 1, ch5boss: 1, fest0: 1, ch6: 1, ch6boss: 1, kazane: 1, hotaru: 1, ch7: 1, ch7met: 1, c7boss: 1, westRoad: 1, ch8: 1, c8met: 1, c8in: 1, c8pA: 1, c8pB: 1, c8pC: 1, c8rip: 1, c8hush: 1, c8boss: 1, ch9: 1, c9met: 1, c9up: 1, c9pA: 1, c9pB: 1, c9pC: 1, c9steam: 1, c9hush: 1, c9boss: 1, c9land: 1, ch10: 1, c10met: 1, c10up: 1, c10kite: 1, c10pA: 1, c10pB: 1, c10pC: 1, c10race: 1, c10boss: 1, c10end: 1, ch11: 1, c11met: 1, c11bub: 1, c11down: 1, c11pA: 1, c11pB: 1, c11pC: 1, c11tora: 1, c11seal: 1, c11boss: 1, c11rise: 1, c11end: 1, band: 'lantern' };
+const F11 = { elder: 1, drums: 1, katana: 1, smoke: 1, shuriken: 1, bridge: 1, key: 1, tut_move: 1, tut_look: 1, tut_claw: 1, tut_dodge: 1, tut_talk: 1, strawDone: 1, cleave: 1, boss: 1, ch2: 1, ch2road: 1, span1: 1, span2: 1, seal: 1, ch2boss: 1, gArtEmber: 1, /* Version 51.7: Emberfang's gift comes just before the Storm Shogun fight, so the test saves for the Emberfang fight, the Chapter 2 start and the Storm Shogun fight do not have it yet */ ch3: 1, ch3boss: 1, fangDone: 1, ch4: 1, ch4boss: 1, ch5: 1, ch5boss: 1, fest0: 1, ch6: 1, ch6boss: 1, kazane: 1, hotaru: 1, ch7: 1, ch7met: 1, c7boss: 1, westRoad: 1, ch8: 1, c8met: 1, c8in: 1, c8pA: 1, c8pB: 1, c8pC: 1, c8rip: 1, c8hush: 1, c8boss: 1, ch9: 1, c9met: 1, c9up: 1, c9pA: 1, c9pB: 1, c9pC: 1, c9steam: 1, c9hush: 1, c9boss: 1, c9land: 1, ch10: 1, c10met: 1, c10up: 1, c10kite: 1, c10pA: 1, c10pB: 1, c10pC: 1, c10race: 1, c10boss: 1, c10end: 1, ch11: 1, c11met: 1, c11bub: 1, c11down: 1, c11pA: 1, c11pB: 1, c11pC: 1, c11tora: 1, c11seal: 1, c11boss: 1, c11rise: 1, c11end: 1, band: 'lantern' };
   const F12 = Object.assign({}, F11, { ch12: 1, c12met: 1, c12mask: 1, c12kiku: 1, c12up: 1, c12tail: 1, c12ck: 1, c12seen: 1, c12boss: 1, c12win: 1, c12end: 1 });
   const F13 = Object.assign({}, F12, { ch13: 1, c13met: 1, c13mallet: 1, c13d1: 1, c13d2: 1, c13d3: 1, c13wake: 1, c13m1: 1, c13m2: 1, c13m3: 1, c13m4: 1, c13m5: 1, c13boss: 1, c13win: 1, c13end: 1 });
   const F14 = Object.assign({}, F13, { ch14: 1, c14met: 1, c14lantern: 1, c14fire: 1, c14b1: 1, c14b2: 1, c14b3: 1, c14up: 1, c14mem: 1, c14boss: 1, c14win: 1, c14end: 1 });

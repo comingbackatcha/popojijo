@@ -510,9 +510,9 @@ export function shaft(color, w, h, opacity) {
 
 /* ---------- colour grade, vignette and grain (after tone mapping) ---------- */
 export const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 }, inkK: { value: 0 }, burstK: { value: 0 }, burstS: { value: 0 }, burstC: { value: new THREE.Vector2(0.5, 0.5) }, wK: { value: 0 }, wR: { value: 0 }, wG: { value: 0 }, wC: { value: new THREE.Vector2(0.5, 0.5) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sat: { value: 1.12 }, contrast: { value: 1.08 }, warm: { value: new THREE.Vector3(1.06, 1.0, 0.92) }, cool: { value: new THREE.Vector3(0.92, 1.0, 1.08) }, vig: { value: 0.36 }, grain: { value: 0.03 }, ca: { value: 0.0012 }, flash: { value: 0 }, paper: { value: 0 }, aspect: { value: 1.6 }, speed: { value: 0 }, impact: { value: 0 }, heat: { value: 0 }, inkK: { value: 0 }, burstK: { value: 0 }, burstS: { value: 0 }, burstC: { value: new THREE.Vector2(0.5, 0.5) }, wK: { value: 0 }, wR: { value: 0 }, wG: { value: 0 }, wC: { value: new THREE.Vector2(0.5, 0.5) }, impG: { value: 0 }, lowK: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat, inkK, burstK, burstS, wK, wR, wG; uniform vec2 burstC, wC; uniform vec3 warm, cool; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sat, contrast, vig, grain, ca, flash, paper, aspect, speed, impact, heat, inkK, burstK, burstS, wK, wR, wG, impG, lowK; uniform vec2 burstC, wC; uniform vec3 warm, cool; varying vec2 vUv;
 
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // Version 42.3: sine-free
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -567,7 +567,7 @@ void main(){
   // Version 42: the impact frame, one held ink-on-paper beat as a finishing blow lands (fades, never flickers)
   if (impact > 0.001) {
     float il = dot(c, vec3(0.299, 0.587, 0.114));
-    vec3 ink = mix(vec3(0.07, 0.05, 0.06), vec3(1.0, 0.95, 0.84), smoothstep(0.34, 0.5, il));
+    vec3 ink = mix(vec3(0.07, 0.05, 0.06), mix(vec3(1.0, 0.95, 0.84), vec3(1.0, 0.78, 0.34), impG), smoothstep(0.34, 0.5, il)); // Version 51.7: gold for good timing
     c = mix(c, ink, clamp(impact, 0.0, 1.0) * 0.85);
   }
   // Version 51.3: colour comes back. After a boss falls the place goes grey for a breath, then a ring of colour spreads out
@@ -579,6 +579,12 @@ void main(){
     vec3 grey = mix(c, vec3(wl) * vec3(0.95, 0.96, 1.0), wG), rich = mix(vec3(wl), c, 1.28) * 1.04;
     c = mix(c, mix(grey, rich, inside), wK);
     c += vec3(1.0, 0.84, 0.5) * rim * 0.42 * wK;
+  }
+  // Version 51.7 test: the last heart. The edges of the world lose their colour and dim a little; the middle, where Popo is, stays clear
+  if (lowK > 0.001) {
+    vec2 dq = abs(vUv - 0.5) * 2.0; float ed = smoothstep(0.42, 1.05, max(dq.x, dq.y) * 0.55 + length(dq) * 0.45);
+    float ll = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, vec3(ll) * vec3(0.9, 0.92, 0.98) * 0.82, clamp(lowK, 0.0, 1.0) * ed * 0.85);
   }
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`
