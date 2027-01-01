@@ -89,7 +89,11 @@ function atmosTick(dt) {
   if (scene.fog) u.mistCol.value.copy(scene.fog.color).lerp(_atmW, 0.12);
   const sd = u.sunDir.value, up = clamp((sd.y + 0.05) / 0.25, 0, 1);
   atmos.sun = (Z.under ? 0 : 0.6 * air * up) * ATM.mul[2]; u.sunCol.value.copy(sun.color).multiplyScalar(clamp(sun.intensity / 3, 0, 1.3) * 0.32);
+  if (MODE !== 'cine') WIPE.k = 0; atmos.wipe = WIPE.k; u.wipeAt.value = WIPE.at; u.wipeDir.value.set(WIPE.dx, WIPE.dz); u.wipeRad.value = WIPE.rad ? 1 : 0; u.wipeC.value.set(WIPE.cx || 0, WIPE.cz || 0);
+  const wc = WIPE.moon ? WIPE_MOON : WIPE_SUN; u.wipeLit.value.copy(wc[0]); u.wipeDark.value.copy(wc[1]); u.wipeEdge.value.copy(wc[2]);
 }
+const WIPE_SUN = [new THREE.Vector3(1.1, 1.0, 0.88), new THREE.Vector3(0.42, 0.48, 0.66), new THREE.Vector3(0.16, 0.1, 0.03)], WIPE_MOON = [new THREE.Vector3(1.06, 1.1, 1.22), new THREE.Vector3(0.3, 0.3, 0.42), new THREE.Vector3(0.14, 0.16, 0.26)];
+const WIPE = { k: 0, at: 0, dx: 1, dz: 0, rad: false, cx: 0, cz: 0, moon: false }; // the boss-win films' sunrise sweep over the ground (atmos.js part 4)
 const _atmW = new THREE.Color(1, 1, 1);
 const rays = new EP.GodRaysPass(); composer.addPass(rays);
 const RAYQ = { high: [0.5, 40], balanced: [0.34, 24], fast: null };
@@ -2117,15 +2121,15 @@ function nfTick(e, dt, dx, dz, d, hidden) {
     u.head.scale.setScalar(k); u.tail.scale.setScalar(k); u.legs.forEach(l => l.scale.setScalar(k));
     if (e.st === 'walk') {
       let tx, tz, sp;
-      if (act) { tx = P.x; tz = P.z; sp = 1.5; } else { tx = e.hx + Math.cos(e.t * 0.35) * 2; tz = e.hz + Math.sin(e.t * 0.3) * 2; sp = 0.8; }
+      if (act && e.wait) { tx = e.slotX; tz = e.slotZ; sp = 1.5; } else if (act) { tx = P.x; tz = P.z; sp = 1.5; } else { tx = e.hx + Math.cos(e.t * 0.35) * 2; tz = e.hz + Math.sin(e.t * 0.3) * 2; sp = 0.8; }
       if (e.shy) { [tx, tz] = shyPoint(e, tx, tz, 6.5); sp = 2; }
-      const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez), mv = ed > (act ? 3.4 : 0.5);
+      const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez), mv = ed > (act && !e.wait ? 3.4 : 0.5);
       if (mv) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(ex, ez)) * Math.min(1, dt * 6); }
       else if (act) e.m.rotation.y += angDiff(e.m.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 6);
       const w = Math.sin(e.t * 10) * (mv ? 0.4 : 0.05); u.legs[0].rotation.x = w; u.legs[3].rotation.x = w; u.legs[1].rotation.x = -w; u.legs[2].rotation.x = -w;
       u.body.position.y = -0.55 + Math.abs(Math.sin(e.t * 10)) * (mv ? 0.03 : 0.005); u.spin.rotation.x *= Math.pow(0.001, dt); u.tail.rotation.y = Math.sin(e.t * 4) * 0.4;
       if (act && e.cd <= 0 && d < 8.5 && d > 1.2 && MODE === 'play') { e.st = 'curl'; e.stT = 0; e.aim = Math.atan2(dx, dz); e.tele = nfStrip(e.x, e.z, e.aim, 7.5); }
-      if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+      if (d < e.r + P.r && !e.shy && !e.wait) hurtPlayer(1, e.x, e.z, e); /* a foe waiting its turn does no harm */
     } else if (e.st === 'curl') {
       e.m.rotation.y += angDiff(e.m.rotation.y, e.aim) * Math.min(1, dt * 8); u.body.position.x = Math.sin(e.t * 50) * 0.04 * Math.min(1, e.stT * 2);
       if (e.tele) e.tele.userData.m.opacity = 0.45 + 0.4 * Math.pow(Math.sin(e.stT * 14), 2);
@@ -2146,15 +2150,15 @@ function nfTick(e, dt, dx, dz, d, hidden) {
     if (e.st === 'hop') {
       const per = act ? 0.55 : 0.8; e.hopT += dt;
       if (e.hopT >= per) { e.hopT -= per; e.hops++; if (e.hops > 1 && Math.random() < 0.5) DUST.emit(e.x, 0.08, e.z, 0, 0.4, 0, 0.4, 0.25, '#cbbca0', 0.4);
-        let tx, tz; if (act) { tx = P.x; tz = P.z; } else { const a = Math.random() * 6.283; tx = e.hx + Math.cos(a) * 2.5; tz = e.hz + Math.sin(a) * 2.5; }
+        let tx, tz; if (act && e.wait) { tx = e.slotX; tz = e.slotZ; } else if (act) { tx = P.x; tz = P.z; } else { const a = Math.random() * 6.283; tx = e.hx + Math.cos(a) * 2.5; tz = e.hz + Math.sin(a) * 2.5; }
         if (e.shy) [tx, tz] = shyPoint(e, e.hx, e.hz, 7);
-        const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez) || 1, step = Math.min(act ? 1.25 : 0.7, Math.max(0, ed - (act ? 1.4 : 0)));
+        const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez) || 1, step = Math.min(act ? 1.25 : 0.7, Math.max(0, ed - (act && !e.wait ? 1.4 : 0)));
         e.hvx = ex / ed * step / per; e.hvz = ez / ed * step / per; if (ed > 0.2) e.face = Math.atan2(ex, ez);
         if (act && e.hops >= 3 && e.cd <= 0 && d < 7 && MODE === 'play') { e.hops = 0; nfLeap(e); return; }
       }
       const k = e.hopT / per; e.x += e.hvx * dt; e.z += e.hvz * dt; u.body.position.y = Math.sin(Math.PI * k) * 0.42;
       e.m.rotation.y += angDiff(e.m.rotation.y, e.face || 0) * Math.min(1, dt * 6); u.tongue.rotation.x = 0.5 + Math.sin(e.t * 8) * 0.2; u.canopy.rotation.z = Math.sin(e.t * 5) * 0.05;
-      if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+      if (d < e.r + P.r && !e.shy && !e.wait) hurtPlayer(1, e.x, e.z, e); /* a foe waiting its turn does no harm */
     } else if (e.st === 'leap') {
       const k = Math.min(1, e.stT / 0.9); e.x = lerp(e.lx, e.tx, k); e.z = lerp(e.lz, e.tz, k); u.body.position.y = Math.sin(Math.PI * k) * 3.2; u.canopy.rotation.y += dt * 9;
       if (e.mark) e.mark.material.opacity = 0.35 + 0.45 * k;
@@ -2165,14 +2169,25 @@ function nfTick(e, dt, dx, dz, d, hidden) {
     }
   } else if (e.kind === 'ink') {
     let tx, tz, sp = e.small ? 3.5 : 2.7;
-    if (act) { const side = Math.sin(e.t * 3 + e.zig) * 2.2, a = Math.atan2(dx, dz); tx = P.x + Math.cos(a) * side; tz = P.z - Math.sin(a) * side; }
+    if (act && e.wait) { tx = e.slotX; tz = e.slotZ; sp *= 0.8; }
+    else if (act) { const side = Math.sin(e.t * 3 + e.zig) * 2.2, a = Math.atan2(dx, dz); tx = P.x + Math.cos(a) * side; tz = P.z - Math.sin(a) * side; }
     else { tx = e.hx + Math.cos(e.t * 0.5 + e.zig) * 2.4; tz = e.hz + Math.sin(e.t * 0.6) * 2.4; sp = 1.2; }
     if (e.shy) { [tx, tz] = shyPoint(e, tx, tz, 6.5); sp = 2.6; }
-    const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez); if (ed > 0.4) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
+    // Version 52.2 test: an ink imp's turn in a team fight: it squashes down and shivers, then springs at Popo in a straight line
+    if (e.ws && (!TEAM.on || TEAM.tok !== e || hidden)) e.ws = null;
+    if (act && !e.wait && TEAM.on && TEAM.tok === e) { e.wsT = (e.wsT || 0) + dt;
+      if (!e.ws) { if (d < 2.8) { e.ws = 'wind'; e.wsT = 0; e.wdx = dx / (d || 1); e.wdz = dz / (d || 1); } }
+      else if (e.ws === 'wind') { sp = 0; u.body.scale.set(1.25, 0.7 + Math.sin(e.wsT * 45) * 0.04, 1.25); e.m.rotation.y = Math.atan2(e.wdx, e.wdz); if (e.wsT > 0.5) { e.ws = 'dash'; e.wsT = 0; e.hitW = false; } }
+      else if (e.ws === 'dash') { sp = 0; const nx = e.x + e.wdx * 9 * dt, nz = e.z + e.wdz * 9 * dt; if (!blocked(nx, nz, 0.3, Z.solids)) { e.x = nx; e.z = nz; } u.body.position.y = Math.sin(Math.min(1, e.wsT / 0.35) * Math.PI) * 0.6; if (!e.hitW && d < e.r + P.r + 0.15) { e.hitW = true; hurtPlayer(1, e.x, e.z, e); } if (e.wsT > 0.35) { e.ws = 'back'; e.wsT = 0; } }
+      else if (e.ws === 'back') { tx = e.x - dx; tz = e.z - dz; if (e.wsT > 0.6) e.ws = 'done'; }
+      else { sp = 0; } }
+    const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez); if (ed > 0.4 && sp > 0) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
+    const inkSpring = e.ws === 'wind' || e.ws === 'dash'; if (inkSpring && Math.random() < dt * 2.5) FX.emit(e.x, 0.12, e.z, 0, 0, 0, 0.8, 0.16, '#262a3e', 0.6);
+    if (!inkSpring) {
     const hk = Math.abs(Math.sin(e.t * (e.small ? 13 : 10))); u.body.position.y = hk * 0.22; u.body.scale.set(1 + (1 - hk) * 0.1, 1 - (1 - hk) * 0.12, 1 + (1 - hk) * 0.1);
     e.m.rotation.y += angDiff(e.m.rotation.y, act ? Math.atan2(dx, dz) : Math.atan2(ex, ez)) * Math.min(1, dt * 8);
     if (Math.random() < dt * 2.5) FX.emit(e.x, 0.12, e.z, 0, 0, 0, 0.8, 0.16, '#262a3e', 0.6);
-    if (d < e.r + P.r && !e.shy) hurtPlayer(1, e.x, e.z, e);
+    if (d < e.r + P.r && !e.shy && !e.wait) hurtPlayer(1, e.x, e.z, e); /* a foe waiting its turn does no harm */ }
   }
   { const ddx = e.x - P.x, ddz = e.z - P.z, dd = Math.hypot(ddx, ddz), need = e.r + P.r + 0.05; if (dd < need && !(e.kind === 'kasa' && e.st === 'leap') && MODE === 'play') { const k = dd > 0.001 ? need / dd : 0; e.x = dd > 0.001 ? P.x + ddx * k : P.x + need; e.z = dd > 0.001 ? P.z + ddz * k : e.z; } }
 }
@@ -2241,7 +2256,8 @@ function samuraiTick(e, dt, dx, dz, d, hidden) {
   const want = Math.atan2(dx, dz), act = e.alert > 0 && !hidden && !e.shy;
   let turn = 2.1, sp = 0, face = want;
   if (e.st === 'guard') {
-    if (act) { if (d > 1.9) sp = 1.6; if (e.cd <= 0 && d < 2.7 && Math.abs(angDiff(e.face, want)) < 0.55) { e.st = 'wind'; e.stT = 0; SNDE('samWind', e.x, e.z); tipOnce('samurai', 'A hollow samurai! Its shield blocks from the front. Dodge past it to reach its back, or strike right after its big swing.', 0.2); } }
+    if (act && e.wait) { sp = d > 3.9 ? 1.3 : 0; }
+    else if (act) { if (d > 1.9) sp = 1.6; if (e.cd <= 0 && d < 2.7 && Math.abs(angDiff(e.face, want)) < 0.55) { e.st = 'wind'; e.stT = 0; SNDE('samWind', e.x, e.z); tipOnce('samurai', 'A hollow samurai! Its shield blocks from the front. Dodge past it to reach its back, or strike right after its big swing.', 0.2); } }
     else { const hx = e.hx - e.x, hz = e.hz - e.z, hd = Math.hypot(hx, hz); if (hd > 0.6) { sp = 1.0; face = Math.atan2(hx, hz); } else turn = 0; }
   } else if (e.st === 'wind') { turn = 0.65; if (e.stT > 0.8) { e.st = 'swing'; e.stT = 0; e.hitDone = false; SNDE('samSwing', e.x, e.z); } }
   else if (e.st === 'swing') { turn = 0;
@@ -2251,7 +2267,7 @@ function samuraiTick(e, dt, dx, dz, d, hidden) {
   else if (e.st === 'stagger') { turn = 0; if (e.stT > 1.5) { e.st = 'guard'; e.stT = 0; e.cd = 1.0; } }
   if (e.shy) { const [tx, tz] = shyPoint(e, e.hx, e.hz, 6.5), ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez); if (ed > 0.5) { e.x += ex / ed * 1.8 * dt; e.z += ez / ed * 1.8 * dt; } if (e.st !== 'guard') { e.st = 'guard'; e.stT = 0; } }
   e.face += clamp(angDiff(e.face, face), -turn * dt, turn * dt);
-  if (sp > 0 && !e.shy) { const mx = act ? dx / (d || 1) : Math.sin(face), mz = act ? dz / (d || 1) : Math.cos(face); e.x += mx * sp * dt; e.z += mz * sp * dt; }
+  if (sp !== 0 && !e.shy) { const mx = act ? dx / (d || 1) : Math.sin(face), mz = act ? dz / (d || 1) : Math.cos(face); e.x += mx * sp * dt; e.z += mz * sp * dt; }
   e.m.rotation.y = e.face;
   // the pose: shield up in guard, swung aside with the blade high in the wind-up, both dropped and heaving after the swing
   const k = Math.min(1, dt * 10), st = e.st, wk = st === 'wind' ? Math.min(1, e.stT / 0.5) : 0;
@@ -2259,7 +2275,7 @@ function samuraiTick(e, dt, dx, dz, d, hidden) {
   const shY = st === 'wind' ? 0.85 * wk : st === 'open' || st === 'stagger' ? 0.95 : 0, shX = st === 'open' || st === 'stagger' ? 0.55 : -e.bump * 1.2;
   u.swA.rotation.x = st === 'swing' ? swX : lerp(u.swA.rotation.x, swX, k); u.shA.rotation.y = lerp(u.shA.rotation.y, shY, k); u.shA.rotation.x = lerp(u.shA.rotation.x, shX, k);
   const bend = st === 'open' ? 0.22 + Math.sin(e.t * 9) * 0.04 : st === 'stagger' ? -0.18 + Math.sin(e.t * 20) * 0.05 : st === 'swing' ? 0.25 : 0;
-  u.body.rotation.x = lerp(u.body.rotation.x, bend, k); u.body.position.y = sp > 0 ? Math.abs(Math.sin(e.t * 6.5)) * 0.05 : 0; u.body.rotation.z = sp > 0 ? Math.sin(e.t * 6.5) * 0.04 : 0;
+  u.body.rotation.x = lerp(u.body.rotation.x, bend, k); u.body.position.y = sp !== 0 ? Math.abs(Math.sin(e.t * 6.5)) * 0.05 : 0; u.body.rotation.z = sp !== 0 ? Math.sin(e.t * 6.5) * 0.04 : 0;
   u.glint.material.opacity = st === 'wind' ? Math.pow(wk, 2) * (0.7 + 0.3 * Math.sin(e.t * 40)) : 0;
   u.aura.material.opacity = st === 'open' || st === 'stagger' ? 0.04 : 0.12 + 0.04 * Math.sin(e.t * 2);
 }
@@ -2279,13 +2295,13 @@ function foxTick(e, dt, dx, dz, d, hidden) {
     if (act && e.cd <= 0) { e.st = 'out'; e.stT = 0; SND('foxBlink'); tipOnce('fox', 'A snow fox! It blinks from place to place. Watch for the snow puff, dodge its pounce, then strike while it catches its breath.', 0.2); } }
   else if (st === 'out') { foxFade(e, 1 - Math.min(1, e.stT / 0.22)); if (e.stT > 0.22) { foxPuff(e.x, e.z); const sp = act ? foxSpot(e) : [e.hx, e.hz]; e.gone = true; if (sp) { e.x = sp[0]; e.z = sp[1]; } e.st = 'hide'; e.stT = 0; } }
   else if (st === 'hide') { foxFade(e, 0); if (e.stT > (act ? 0.4 : 1.5)) { e.st = 'in'; e.stT = 0; e.gone = false; foxPuff(e.x, e.z); SNDE('foxBlink', e.x, e.z); } }
-  else if (st === 'in') { foxFade(e, Math.min(1, e.stT / 0.18)); e.m.rotation.y = want; if (e.stT > 0.18) { foxFade(e, 1); e.st = act ? 'aim' : 'sit'; e.stT = 0; if (!act) { e.hx = e.x; e.hz = e.z; } } }
+  else if (st === 'in') { foxFade(e, Math.min(1, e.stT / 0.18)); e.m.rotation.y = want; if (e.stT > 0.18) { foxFade(e, 1); e.st = act && !e.wait ? 'aim' : 'sit'; e.stT = 0; if (e.st === 'sit') { e.hx = e.x; e.hz = e.z; } } }
   else if (st === 'aim') { e.m.rotation.y += angDiff(e.m.rotation.y, want) * Math.min(1, dt * 8); u.body.position.y = -0.08 * Math.min(1, e.stT / 0.2); u.eyeM.color.setRGB(0.4 + Math.sin(e.t * 30) * 0.3, 0.8, 1);
     if (e.stT > 0.55) { e.st = 'pounce'; e.stT = 0; e.pdx = Math.sin(e.m.rotation.y); e.pdz = Math.cos(e.m.rotation.y); e.hitDone = false; SNDE('foxPounce', e.x, e.z); } }
   else if (st === 'pounce') { const v = 10.5 * (1 - e.stT / 0.4); const nx = e.x + e.pdx * v * dt, nz = e.z + e.pdz * v * dt; if (onFloor(nx, nz, floorsNow()) && !blocked(nx, nz, 0.4, Z.solids)) { e.x = nx; e.z = nz; } u.body.position.y = Math.sin(Math.min(1, e.stT / 0.4) * Math.PI) * 0.5; u.eyeM.color.set('#2a7aff');
     if (!e.hitDone && d < 0.95) { e.hitDone = true; hurtPlayer(1, e.x, e.z, e); }
     if (e.stT > 0.4) { e.st = 'rest'; e.stT = 0; u.body.position.y = 0; } }
-  else if (st === 'rest') { u.body.position.y = 0; u.body.scale.y = 1 + Math.sin(e.t * 14) * 0.04; u.head.rotation.x = 0.25; if (e.stT > 1.1) { u.body.scale.y = 1; u.head.rotation.x = 0; e.st = act ? 'out' : 'sit'; e.stT = 0; e.cd = 0.4; if (e.st === 'out') SND('foxBlink'); } }
+  else if (st === 'rest') { u.body.position.y = 0; u.body.scale.y = 1 + Math.sin(e.t * 14) * 0.04; u.head.rotation.x = 0.25; if (e.stT > 1.1) { u.body.scale.y = 1; u.head.rotation.x = 0; e.st = act && !e.wait && !TEAM.on ? 'out' : 'sit'; e.stT = 0; e.cd = 0.4; if (e.st === 'out') SND('foxBlink'); } }
   // legs trot while pouncing, tuck while resting
   for (let i = 0; i < 4; i++) u.legs[i].rotation.x = st === 'pounce' ? Math.sin(e.t * 26 + i * 1.6) * 0.8 : st === 'aim' ? 0.3 : 0;
 }
@@ -2436,8 +2452,45 @@ function shyPoint(e, tx, tz, far) {
   if (ad < 0.3) { ax = e.x - P.x; az = e.z - P.z; ad = Math.hypot(ax, az) || 1; }
   return [P.x + ax / ad * far, P.z + az / ad * far];
 }
+/* Version 52.2 test: team foes. When two or more foes are on Popo at once, they fight as a team: one at a time takes its turn
+   to attack (the one Popo can see, nearest first), and it is marked with the "!" as its turn starts. The others hold back in
+   a loose ring, circling, and cannot start an attack until the one before them has finished and stepped back. */
+const TEAM = { on: false, tok: null, gap: 0, turnT: 0, seen: false, rc: 0, ang: 0, n: 0 };
+const TEAMK = { wisp: 1, crow: 1, samurai: 1, fox: 1, tanuki: 1, kasa: 1, ink: 1 };
+function teamAtk(e) { const s = e.st;
+  switch (e.kind) { case 'wisp': return e.ws === 'wind' || e.ws === 'dash'; case 'crow': return e.wind > 0 || e.dive > 0; case 'samurai': return s === 'wind' || s === 'swing' || s === 'open';
+    case 'fox': return s !== 'sit'; case 'tanuki': return s === 'curl' || s === 'roll' || s === 'dizzy'; case 'kasa': return s === 'leap' || s === 'stuck'; case 'ink': return e.ws === 'wind' || e.ws === 'dash'; }
+  return false; }
+function teamTick(dt) {
+  const hid = P.smoke > 0 || MODE !== 'play', F = floorsNow(), en = [];
+  TEAM.gap = Math.max(0, TEAM.gap - dt); TEAM.rc = Math.max(0, TEAM.rc - dt); TEAM.ang += dt * 0.22;
+  for (const e of ENT.enemies) { e.wait = false; if (e.dead || e.passive || e.practice || !TEAMK[e.kind] || e.shy || e.alert <= 0 || hid || (e.stunT > 0) || (e.broken > 0)) continue; const d = Math.hypot(P.x - e.x, P.z - e.z); if (d < 10) { e.td = d; en.push(e); } }
+  const was = TEAM.on; TEAM.on = en.length >= 2 && !(BOSS && BOSS.alive && S.flags.fighting && en.length < 2); TEAM.n = en.length;
+  if (!TEAM.on) { if (TEAM.tok && !en.includes(TEAM.tok)) TEAM.tok = null; if (was) TEAM.tok = null; return; }
+  if (!was && MODE === 'play') tipOnce('teamFoes', 'When foes gang up, they take turns. Watch for the ! over the one about to strike, dodge it, then hit back.', 0.6);
+  let t = TEAM.tok;
+  if (t && (!en.includes(t))) t = TEAM.tok = null;
+  if (t) { TEAM.turnT += dt; const a = teamAtk(t); if (a) TEAM.seen = true; if ((TEAM.seen && !a) || (!TEAM.seen && TEAM.turnT > 5) || TEAM.turnT > 6.5) { t = TEAM.tok = null; TEAM.gap = 0.65; } }
+  // anyone already mid-attack when the team forms keeps that attack
+  if (!t) { const mid = en.find(e => teamAtk(e) && e.kind !== 'ink'); if (mid) { t = TEAM.tok = mid; TEAM.turnT = 0; TEAM.seen = true; } }
+  if (!t && TEAM.gap <= 0) {
+    let best = null, bs = 1e9; for (const e of en) { _bv.set(e.x, 1, e.z).project(camera); const vis = _bv.z < 1 && Math.abs(_bv.x) < 0.92 && Math.abs(_bv.y) < 0.92; const sc = e.td + (vis ? 0 : 6) + (e.kind === 'fox' && e.st !== 'sit' ? 3 : 0) + (T - (e.turnAt == null ? -99 : e.turnAt) < 7 ? 4.5 : 0); /* turns go round the pack */ if (sc < bs) { bs = sc; best = e; } }
+    if (best) { t = TEAM.tok = best; best.turnAt = T; TEAM.turnT = 0; TEAM.seen = false; teamMark(best); }
+  }
+  // the others wait their turn in a loose ring round Popo, each in its own place, drifting slowly round
+  const rest = en.filter(e => e !== t).sort((a, b) => Math.atan2(a.x - P.x, a.z - P.z) - Math.atan2(b.x - P.x, b.z - P.z)), n = rest.length;
+  const a0 = rest.length ? Math.atan2(rest[0].x - P.x, rest[0].z - P.z) : 0;
+  rest.forEach((e, i) => { e.wait = true; e.cd = Math.max(e.cd, 0.35); const R = e.kind === 'crow' ? 3.9 : e.kind === 'samurai' ? 3.5 : 3.7, a = a0 + i * (6.283 / Math.max(3, n + 1)) + Math.sin(TEAM.ang + i) * 0.35;
+    let x = P.x + Math.sin(a) * R, z = P.z + Math.cos(a) * R; if (!onFloor(x, z, F) || blocked(x, z, 0.5, Z.solids) || e.td < R - 0.2) { x = e.x; z = e.z; } /* a waiting foe never backs away, so Popo can always walk up and strike it */ e.slotX = x; e.slotZ = z; });
+}
+function teamMark(e) { // the "!" over the foe whose turn it is, with its own short tap so it reads as a warning
+  if (!e || MODE !== 'play' || T - (e.teamT || -9) < 1.2) return; e.teamT = T; if (T - (e.spotT == null ? -9 : e.spotT) < 1.3) return; // it was just marked when it noticed Popo
+  const keep = e.spotT, cd = SPOT.cd; e.spotT = -9; SPOT.cd = 0; try { spotMark(e); } catch (er) {} if (!(e.spotT > 0) && keep != null) e.spotT = keep; SPOT.cd = Math.max(SPOT.cd, cd);
+  try { SNDE('spot', e.x, e.z, { kind: e.kind }, { key: 'teamspot', cd: 0.5, y: 1.2 }); } catch (er) {}
+}
 function updateEnemies(dt) {
   const L = Z.solids; let fighting = false;
+  teamTick(dt);
   CALM.on = calmNow(); CALM.k = Math.max(0, Math.min(1, CALM.k + (CALM.on ? dt * 2 : -dt * 1.2)));
   for (const e of ENT.enemies) {
     if (e.dead) continue; e.t += dt; e.flash = Math.max(0, e.flash - dt); e.cd -= dt; e.prov = Math.max(0, (e.prov || 0) - dt);
@@ -2454,13 +2507,24 @@ function updateEnemies(dt) {
     if (e.broken > 0) brokenHold(e, dt);
     if (e.stunT > 0 && (e.kind === 'wisp' || e.kind === 'crow')) stunTick(e, dt);
     else if (e.kind === 'wisp') {
-      let tx, tz, sp;
+      let tx, tz, sp, by = 1.0 + Math.sin(e.t * 2.4) * 0.18; const wb = e.m.userData.body;
       if (e.alert > 0 && !hidden) { tx = P.x; tz = P.z; sp = 2.9; } else { tx = e.hx + Math.cos(e.t * 0.4) * 2.5; tz = e.hz + Math.sin(e.t * 0.5) * 2.5; sp = 1.2; }
+      // Version 52.2 test: in a team fight a wisp waits in the ring, and on its turn it rises and shivers, then darts in a straight line
+      if (e.ws && (!TEAM.on || TEAM.tok !== e || hidden)) { e.ws = null; wb.scale.setScalar(1); }
+      if (e.wait) { tx = e.slotX; tz = e.slotZ; sp = 2.4; }
+      else if (TEAM.on && TEAM.tok === e && !hidden) {
+        e.wsT = (e.wsT || 0) + dt;
+        if (!e.ws) { if (d < 3.3) { e.ws = 'wind'; e.wsT = 0; e.wdx = dx / (d || 1); e.wdz = dz / (d || 1); SNDE('orb', e.x, e.z, null, { y: 1 }); } }
+        else if (e.ws === 'wind') { sp = 0; tx = e.x; tz = e.z; by = 1.0 + Math.min(1, e.wsT / 0.55) * 0.5; wb.scale.setScalar(1 + Math.sin(e.wsT * 40) * 0.06 + e.wsT * 0.3); e.flash = Math.max(e.flash, 0.06 * (Math.sin(e.wsT * 30) > 0 ? 1 : 0)); if (e.wsT > 0.6) { e.ws = 'dash'; e.wsT = 0; wb.scale.setScalar(1); e.hitW = false; } }
+        else if (e.ws === 'dash') { sp = 0; const nx = e.x + e.wdx * 8 * dt, nz = e.z + e.wdz * 8 * dt; if (!blocked(nx, nz, 0.3, L)) { e.x = nx; e.z = nz; } by = 0.9; if (!e.hitW && d < e.r + P.r + 0.15) { e.hitW = true; hurtPlayer(1, e.x, e.z, e); } if (e.wsT > 0.5) { e.ws = 'back'; e.wsT = 0; } }
+        else if (e.ws === 'back') { tx = e.x - dx; tz = e.z - dz; sp = 2.2; if (e.wsT > 0.7) e.ws = 'done'; }
+        else if (e.ws === 'done') { tx = e.x; tz = e.z; sp = 0; }
+      }
       if (e.shy) { [tx, tz] = shyPoint(e, tx, tz, 6.5); sp = 2.6; }
       const ex = tx - e.x, ez = tz - e.z, ed = Math.hypot(ex, ez);
-      if (ed > 0.6) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
-      e.m.userData.body.position.y = 1.0 + Math.sin(e.t * 2.4) * 0.18; e.m.rotation.y = Math.atan2(dx, dz);
-      if (d < e.r + P.r + 0.1 && !e.shy) hurtPlayer(1, e.x, e.z, e);
+      if (ed > 0.6 && sp > 0) { e.x += ex / ed * sp * dt; e.z += ez / ed * sp * dt; }
+      wb.position.y = lerp(wb.position.y, by, Math.min(1, dt * 8)); e.m.rotation.y = e.ws === 'dash' ? Math.atan2(e.wdx, e.wdz) : Math.atan2(dx, dz);
+      if (d < e.r + P.r + 0.1 && !e.shy && !e.wait && !(TEAM.on && TEAM.tok === e && e.ws !== 'dash' && e.ws)) hurtPlayer(1, e.x, e.z, e);
     } else if (e.kind === 'crow') {
       const ud = e.m.userData;
       if (e.shy && (e.dive > 0 || e.wind > 0)) { e.dive = 0; e.wind = 0; e.cd = Math.max(e.cd, 1.2); }
@@ -2475,7 +2539,7 @@ function updateEnemies(dt) {
         if (d < 0.9) hurtPlayer(1, e.x, e.z, e);
         if (e.dive <= 0) e.cd = 2.2 + Math.random();
       } else {
-        const R = 2.6, a = e.t * 1.4; let cx = e.alert > 0 && !hidden ? P.x : e.hx, cz = e.alert > 0 && !hidden ? P.z : e.hz;
+        const R = e.wait ? 3.9 : 2.6, a = e.t * (e.wait ? 0.9 : 1.4); let cx = e.alert > 0 && !hidden ? P.x : e.hx, cz = e.alert > 0 && !hidden ? P.z : e.hz;
         if (e.shy) [cx, cz] = shyPoint(e, e.hx, e.hz, 7.5);
         const tx = cx + Math.cos(a) * R, tz = cz + Math.sin(a) * R;
         e.x = lerp(e.x, tx, dt * 1.8); e.z = lerp(e.z, tz, dt * 1.8); ud.body.position.y = lerp(ud.body.position.y, 1.8 + Math.sin(e.t * 3) * 0.2, dt * 3);
@@ -2489,7 +2553,7 @@ function updateEnemies(dt) {
       if (e.shy) e.cd = Math.max(e.cd, 0.9);
       if (e.alert > 0 && !hidden) {
         e.m.rotation.y += angDiff(e.m.rotation.y, want) * Math.min(1, dt * 3);
-        if (e.cd <= 0 && d < 10) { e.cd = 2.1; shoot(e.x, 1.35, e.z, P.x, P.z, 7.5); }
+        if (e.cd <= 0 && d < 10 && !(TEAM.on && (TEAM.rc > 0 || (TEAM.tok && teamAtk(TEAM.tok))))) { e.cd = 2.1; shoot(e.x, 1.35, e.z, P.x, P.z, 7.5); if (TEAM.on) TEAM.rc = 1.8; }
         ud.fireM.emissive.setRGB(1, 0.3 + (e.cd < 0.5 ? 0.5 : 0), 0.1);
       } else { e.m.rotation.y += dt * 0.5; ud.fireM.emissive.set('#ff6a1a'); }
       ud.halo.material.opacity = 0.45 + Math.sin(e.t * 5) * 0.1 + (e.cd < 0.5 && e.alert > 0 ? 0.3 : 0);
@@ -5235,7 +5299,7 @@ function bossDie() {
   { const g = bossGemPos(); sparks(g.x, g.y, g.z, 60, '#fff2b0', 13); if (B.kind !== 'jijo' && B.kind !== 'heron' && B.kind !== 'kettle' && B.kind !== 'gkite' && B.kind !== 'eel' && B.kind !== 'pdragon' && B.kind !== 'gbell' && B.kind !== 'gmoth' && B.kind !== 'danmari' && B.kind !== 'kogarashi' && B.kind !== 'ikari' && B.kind !== 'kagetora' && B.kind !== 'aun' && B.kind !== 'nukegara' && B.kind !== 'warazuka' && B.kind !== 'wasuremon') explode(g.x, g.y, g.z, 1.6); fxLight(g.x, g.y, g.z, '#ffe0a0', 120, 1.4); }
   cinema(true);
   try { const g = bossGemPos(); waveStart(g.x, g.y, g.z); } catch (e) {}
-  ENT.enemies.forEach(e => hurtEnemy(e, 99, B.x, B.z));
+  ENT.enemies.forEach(e => { if (e.kind !== 'spar') hurtEnemy(e, 99, B.x, B.z); }); // (pressure test) the sparring post is not a foe: hitting it here showed its ward tip over the win
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) return chalWin();
   if (B.kind === 'jijo') return jijoDie();
   if (B.kind === 'heron') return heronDie();
@@ -5248,8 +5312,8 @@ function bossDie() {
   if (kg) return kageDie();
   if (so) return soraDie();
   if (ob) return oboroDie();
-  if (sg) { const bx = ENT.bell ? ENT.bell.x : 0, bz = ENT.bell ? ENT.bell.z : 12.4; MODE = 'cine'; CINE = { t: 0, kind: 'win2', len: 14.2, jx: bx + 2.6, jz: bz - 3.2 }; save(); return; }
-  MODE = 'cine'; CINE = { t: 0, kind: 'win', len: 10.8 }; save();
+  if (sg) { const bx = ENT.bell ? ENT.bell.x : 0, bz = ENT.bell ? ENT.bell.z : 12.4; MODE = 'cine'; CINE = { t: 0, kind: 'win2', len: 20, jx: bx + 2.6, jz: bz - 3.2 }; save(); return; }
+  MODE = 'cine'; CINE = { t: 0, kind: 'win', len: 20.2 }; save();
 }
 // Version 42: the big walkers shake the ground: a footfall sound from where the boss is, every stride it covers
 const BSTEP = { dragon: 3.0, shogun: 2.4, kaza: 2.2, kage: 2.6 };
@@ -5366,7 +5430,9 @@ function updateBoss(dt) {
     if (B.t < 4.5 && Math.random() < 0.7) flame(B.x + (Math.random() - 0.5) * 4, 0.6 + Math.random() * 3, B.z + (Math.random() - 0.5) * 4, 0, 2.5, 0, 0.7, 1 + Math.random(), '#ffffff', 1.6);
     if (B.t < 5 && Math.random() < 0.4) smoke(B.x + (Math.random() - 0.5) * 4, 1 + Math.random() * 2, B.z + (Math.random() - 0.5) * 4, 0, 1.6, 0, 2.2, 1.8, '#241c1e', 0.5, 2);
     if (Math.abs(B.t - 3.2) < 0.03 && !B.blast) { B.blast = true; explode(B.x, 2, B.z, 2.2); shake(1, 1); punch(6, 0.015, 0.5); HIT('heavy', 1, 0.5, 'slam'); }
-    u.mats.forEach(mm => { mm.transparent = true; mm.opacity = Math.max(0, 1 - Math.max(0, B.t - 3) / 2.5); });
+    // Boss-win film (Dec 31): Emberfang no longer melts away; the curse burns off and he lies down and curls up to sleep
+    // on his mountain (the pose itself is set after the generic pose below, by dragonSleepPose)
+    if (B.t > 4.2 && Math.random() < 0.5) FX.emit(B.x + (Math.random() - 0.5) * 5, 0.6 + Math.random() * 2.4, B.z + (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 0.3, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 2.2, 0.16, Math.random() < 0.5 ? '#ffd890' : '#ffe9b8', 0.85);
   }
   // stay in the arena
   const rr = Math.hypot(B.x, B.z); if (rr > 11) { B.x *= 11 / rr; B.z *= 11 / rr; }
@@ -5407,8 +5473,25 @@ function updateBoss(dt) {
   u.gemHalo.material.opacity = B.glow * (0.7 + Math.sin(T * 12) * 0.2);
   u.mats.forEach(mm => { if (!mm.userData.e0) mm.userData.e0 = mm.emissive.clone(); if (B.flash > 0) mm.emissive.setRGB(0.32, 0.22, 0.14); else if (mm !== u.gem.material) mm.emissive.copy(mm.userData.e0); });
   u.shadow.position.y = -B.y + 0.04; u.shadow.scale.setScalar(1 - Math.min(0.5, B.y / 14));
+  if (B.state === 'die') dragonSleepPose(B, u, dt);
   // ramen drops in the arena
   for (const r of ENT.decor) if (r.ramen && !r.got && Math.hypot(r.x - P.x, r.z - P.z) < 1) { r.got = true; ZG.remove(r.ramen); S.ramen++; try { sfx('ramenGet'); } catch (e) {} hud(); toast('Ramen +1'); }
+}
+// Boss-win film (Dec 31): Emberfang's last breath of rage goes out and he settles down to sleep: legs fold, wings close,
+// his neck curls round to his flank and his tail wraps the other way to meet it, and his eyes close
+function dragonSleepPose(B, u, dt) {
+  const k = ease(clamp((B.t - 2.4) / 4.2, 0, 1)), br = Math.sin(T * 1.1) * 0.025 * k;
+  if (u.b0 == null) { u.b0 = u.body.position.y; u.eyes0 = []; B.m.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.color && o.material.color.r > 1.5 && o.material.color.g > 1) u.eyes0.push(o); }); u.eyes0.forEach(o => o.userData.sy = o.scale.y); }
+  u.body.position.y = u.b0 - 1.05 * k + br; u.body.rotation.z = 0.08 * k;
+  u.legs.forEach((l, i) => { l.rotation.x = (i < 2 ? -1.35 : 1.3) * k; });
+  u.wings.forEach(w => { w.arm.rotation.z = lerp(w.arm.rotation.z, w.s * 0.12, k); w.arm.rotation.y = lerp(w.arm.rotation.y, -w.s * 1.05, k); w.arm.rotation.x = lerp(w.arm.rotation.x, -0.25, k); });
+  u.neck.rotation.x = lerp(u.neck.rotation.x, 0.55, k); u.neck.rotation.y = 0.75 * k;
+  u.nk.forEach((n, i) => { n.rotation.x = lerp(n.rotation.x, 0.12 + i * 0.05, k); n.rotation.y = 0.24 * k; });
+  u.head.rotation.x = 0.35 * k; u.jaw.rotation.x = lerp(u.jaw.rotation.x, 0, k);
+  u.tail.forEach((s, i) => { s.rotation.y = lerp(s.rotation.y, -0.34 - i * 0.02, k); s.rotation.x = 0.06 * k; });
+  const shut = clamp((B.t - 5.6) / 0.8, 0, 1); u.eyes0.forEach(o => o.scale.y = o.userData.sy * (1 - 0.88 * shut));
+  u.gemHalo.material.opacity *= 1 - k; u.mouthGlow.material.opacity = 0;
+  u.gem.material.emissive.setRGB(lerp(1, 0.32, k), lerp(0.3, 0.12, k), lerp(0.06, 0.04, k)); u.gem.scale.setScalar(1 - 0.4 * k);
 }
 const MP = new THREE.Vector3();
 function mouthPos() { BOSS.m.userData.mouthGlow.getWorldPosition(MP); return MP; }
@@ -5696,7 +5779,7 @@ function bcamTick(dt, lockOn) {
 function updateCamera(dt) {
   if (MODE === 'photo') return photoCamera(dt);
   if (MODE === 'end' && endHold) return;
-  if (MODE === 'cine' && CINE) return cineCamera(dt);
+  if (MODE === 'cine' && CINE) return cineFilm(dt);
   if (BOAT.on) return BOAT.sled ? sledCamera(dt) : boatCamera(dt);
   if (camera.up.y < 0.999) camera.up.set(0, 1, 0);
   camManualT -= dt;
@@ -6083,6 +6166,86 @@ function updateStorm(dt) {
 // after the final blow the ash clears and the sun comes up over the peak
 const DAWN = { top: new THREE.Color('#25356a'), mid: new THREE.Color('#e8875a'), bot: new THREE.Color('#f0aa72'), cloud: new THREE.Color('#d89478'), sun: new THREE.Color('#ffe2b0') };
 let DAWN0 = null;
+// Boss-win film, Chapter 1 (Dec 31): five shots that let the ending breathe. Popo-Jijo raises the medallion; the curse burns
+// off Emberfang; he says his thanks and curls up to sleep on his mountain; the first sunrise in a hundred nights comes up
+// behind him; then the camera lifts away as its light runs down toward the valley. Every shot checks that nothing stands
+// between the camera and who it is looking at, and frames for an upright phone as well as sideways.
+function winPick(C, key, cands) { // the first clear camera spot from a list of [x, y, z, lookX, lookY, lookZ]
+  if (C[key]) return C[key];
+  const F = floorsNow(), SL = solidsNow(), hot = typeof HOT !== 'undefined' && HOT.m && HOT.m.visible; // not right beside Hotaru, whose glow would fill the shot
+  // (pressure test) nor with Hotaru floating between the camera and what it looks at
+  const inLine = c => { if (!hot) return false; const vx = c[3] - c[0], vy = c[4] - c[1], vz = c[5] - c[2], L2 = vx * vx + vy * vy + vz * vz || 1, k = ((HOT.x - c[0]) * vx + ((HOT.y || 1.6) - c[1]) * vy + (HOT.z - c[2]) * vz) / L2; if (k < 0 || k > 1.05) return false; return Math.hypot(c[0] + vx * k - HOT.x, c[1] + vy * k - (HOT.y || 1.6), c[2] + vz * k - HOT.z) < 1.2; };
+  for (const c of cands) if (onFloor(c[0], c[2], F) && !blocked(c[0], c[2], 0.8, SL) && !(hot && Math.hypot(c[0] - HOT.x, c[2] - HOT.z) < 1.8) && !inLine(c) && dcClear(c[3], c[4], c[5], c[0], c[1], c[2])) return (C[key] = c);
+  return (C[key] = cands[0]);
+}
+function win1Cam(C, dt) {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, dk = 1 + pt * 0.6;
+  let dx = B.x - P.x, dz = B.z - P.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; let sx = dz, sz = -dx;
+  const L = Math.hypot(SUNDIR.x, SUNDIR.z) || 1, ux = SUNDIR.x / L, uz = SUNDIR.z / L;
+  if (t > 9.0) skyDawn(clamp((t - 9.0) / 5.0, 0, 1));
+  if (t >= 2.6 && !C.placed) { // on the first cut, the two of them are set in the open middle of the summit, so every later shot is clear
+    C.placed = true; B.x = 0; B.z = -2.7; B.yaw = 0; B.m.position.set(B.x, B.y, B.z); B.m.rotation.y = 0; P.x = 0; P.z = 1.2; P.y = 0; P.yaw = Math.PI; P.vx = P.vz = 0; P.model.position.set(0, 0, 1.2); P.model.rotation.y = Math.PI;
+    dx = 0; dz = -1; sx = -1; sz = 0; C.sB = C.sC = C.sD = null; }
+  if (t > 0.5 && !C.med) { C.med = true; const hx = P.x + Math.sin(P.yaw) * 0.25, hz = P.z + Math.cos(P.yaw) * 0.25; fxLight(hx, 1.1, hz, '#ffe2a0', 22, 1.4); burst(hx, 1.1, hz, PHONE ? 14 : 24, '#ffe8b0', 2.5, 0.25, 0.9, 0.6); try { SND('windBell', { v: 0.45 }); } catch (e) {} }
+  if (t < 2.6) { // over Popo-Jijo's shoulder, the medallion's light, the dragon beyond
+    const e = ease(t / 2.6), r = 2.3 + pt * 0.9;
+    const c = winPick(C, 'sA', [1, -1, 0.7, -0.7].map(sd => [P.x + sx * r * sd - dx * r * 0.45, 0.85, P.z + sz * r * sd - dz * r * 0.45, P.x, 0.95, P.z]).concat([[P.x - dx * r, 1.0, P.z - dz * r, P.x, 0.95, P.z]]));
+    camera.position.set(lerp(c[0], P.x, e * 0.14), c[1] + e * 0.08, lerp(c[2], P.z, e * 0.14)); camera.lookAt(P.x + dx * 0.6, 1.0 + e * 0.15, P.z + dz * 0.6); fovOvr = 44 + pt * 8; C.focus = P; C.ap = 0.006;
+  } else if (t < 6.6) { // the curse burns off: his head, from a clear spot in front
+    const H = headPos(), d = 5.6 * dk + 1.2;
+    const c = winPick(C, 'sB', [0.55, -0.55, 0.95, -0.95, 0.2, -0.2, 1.4, -1.4].map(o => { const a = B.yaw + o; return [H.x + Math.sin(a) * d, Math.max(0.9, H.y - 0.7), H.z + Math.cos(a) * d, H.x, H.y, H.z]; }).filter(q => Math.hypot(q[0] - B.x, q[2] - B.z) > 3.6));
+    const e = ease((t - 2.6) / 4.0); camera.position.set(lerp(c[0], H.x, e * 0.18), c[1] - e * 0.15, lerp(c[2], H.z, e * 0.18)); camera.lookAt(H.x, H.y - 0.35 - e * 0.5, H.z); fovOvr = 44 + pt * 8; C.focus = H; C.ap = 0.005;
+  } else if (t < 10.8) { // a low side view of the two of them: the dragon settles and curls up beside the little ninja
+    const mx = (P.x + B.x) / 2, mz = (P.z + B.z) / 2, d = 6.5 + pt * 2.5;
+    const c = winPick(C, 'sC', [1, -1, 0.8, -0.8, 0.6, -0.6].flatMap(sd => [[mx + sx * d * sd - dx * 1.5, 1.3, mz + sz * d * sd - dz * 1.5, mx, 1.1, mz], [mx + sx * d * sd * 0.7 - dx * 3.5, 1.6, mz + sz * d * sd * 0.7 - dz * 3.5, mx, 1.1, mz]]).concat([[P.x - dx * 4 + sx * 2, 1.8, P.z - dz * 4 + sz * 2, mx, 1.1, mz]]));
+    const e = ease((t - 6.6) / 4.2); camera.position.set(c[0] + dx * e * 0.8, c[1] + e * 0.35, c[2] + dz * e * 0.8); camera.lookAt(mx, 1.0 + e * 0.2, mz); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.003;
+  } else if (t < 15.4) { // behind the sleeping dragon, looking into the first sunrise
+    const e = ease((t - 10.8) / 4.6);
+    const c = winPick(C, 'sD', [0, 0.35, -0.35, 0.7, -0.7, 1.0, -1.0].flatMap(o => [7 + pt * 3, 5.5 + pt * 2, 4.4].map(d => { const a = Math.atan2(ux, uz) + o, ax = Math.sin(a), az = Math.cos(a); return [B.x - ax * d, 1.6, B.z - az * d, B.x, 1.2, B.z, ax, az]; })));
+    camera.position.set(c[0] + c[6] * e * 1.2, 1.6 + e * 1.4, c[2] + c[7] * e * 1.2); camera.lookAt(c[0] + c[6] * 60, 5 + e * 10, c[2] + c[7] * 60); fovOvr = 54 + pt * 6 - e * 4; C.focus = null; C.ap = 0.002;
+    rays.uni.amt.value = Math.max(rays.uni.amt.value, 0.55 * e);
+  } else { // the camera lifts away over the summit; the sleeping dragon small in the warm light below
+    const e = ease((t - 15.4) / 4.8), c = C.sD || [B.x - ux * 6, 1.6, B.z - uz * 6, B.x, 1.2, B.z, ux, uz], bx = c[0] - B.x, bz = c[2] - B.z, bl = Math.hypot(bx, bz) || 1;
+    camera.position.set(B.x + bx / bl * (bl + e * 4) + c[7] * 2.5 * e, 4 + e * 11, B.z + bz / bl * (bl + e * 4) - c[6] * 2.5 * e); camera.lookAt(lerp(B.x, B.x + c[6] * 30, e), lerp(0.6, 3, e), lerp(B.z, B.z + c[7] * 30, e)); fovOvr = 52 + pt * 8; C.focus = null; C.ap = 0.002;
+  }
+  capt(t < 0.3 ? '' : t < 2.6 ? 'Popo-Jijo raises the paw medallion, and Master Jijo\'s old seal answers.' : t < 5.6 ? 'The ash curse breaks. The rage goes out of the dragon\'s eyes.' : t < 8.6 ? 'EMBERFANG: ...the mountain... is quiet... thank you, little one.' : t < 10.8 ? 'For the first time in a hundred years, the guardian of the mountain lies down to sleep.' : t < 15.4 ? 'The sun rises over Tsukikage for the first time in a hundred nights.' : 'Its light runs down the mountain, all the way to the valley below.');
+}
+// Boss-win film, Chapter 2 (Dec 31): the crystal cracks; Kurogumo's armour splits and the storm turns to rain; the camera
+// rises above the clouds as the storm breaks into a sunrise; the Wind Bell rings and its song is seen rolling out over the
+// mountain as rings of gold light; then Master Jijo's spirit appears in the bell's light.
+function win2Cam(C, dt) {
+  const B = BOSS, t = C.t, pt = camera.aspect < 0.9 ? 1 : 0, bell = ENT.bell, bx = bell ? bell.x : 0, bz = bell ? bell.z : 12.4;
+  let dx = B.x - P.x, dz = B.z - P.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const sx = dz, sz = -dx;
+  const L = Math.hypot(SUNDIR.x, SUNDIR.z) || 1, ux = SUNDIR.x / L, uz = SUNDIR.z / L;
+  if (t > 6.6) skyDawn(clamp((t - 6.6) / 3.4, 0, 1));
+  if (t < 4.0) { // over Popo-Jijo's shoulder: the crystal cracks and the armour splits apart
+    const e = ease(t / 4.0), r = 3.0 + pt * 1.6;
+    const c = winPick(C, 'sA', [0.6, -0.6, 1.0, -1.0, 0.3, -0.3].map(sd => [P.x - dx * r + sx * r * sd * 0.6, 1.2, P.z - dz * r + sz * r * sd * 0.6, B.x, 2.2, B.z]).concat([[P.x - dx * (r + 2), 1.6, P.z - dz * (r + 2), B.x, 2.2, B.z]]));
+    camera.position.set(lerp(c[0], P.x, e * 0.1), c[1] + e * 0.3, lerp(c[2], P.z, e * 0.1)); camera.lookAt(B.x, 2.3, B.z); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.003;
+  } else if (t < 6.6) { // where he stood, the rain begins
+    const c0 = C.sA, cx0 = c0[0] - P.x, cz0 = c0[2] - P.z;
+    const e = ease((t - 4.0) / 2.6); camera.position.set(P.x + cx0 * (0.8 - e * 0.1), 0.7 + e * 0.5, P.z + cz0 * (0.8 - e * 0.1)); camera.lookAt(B.x, 0.9 + e * 1.2, B.z); fovOvr = 50 + pt * 8; C.focus = null; C.ap = 0.003;
+    if (Math.random() < (PHONE ? 0.5 : 0.9)) { const rx = B.x + (Math.random() - 0.5) * 10, rz = B.z + (Math.random() - 0.5) * 10; FX.emit(rx, 6 + Math.random() * 3, rz, 0, -9, 0, 0.7, 0.05, '#cfe0ff', 0.7); }
+  } else if (t < 10.0) { // up through the last of the storm: above the clouds, the sky breaks into a sunrise
+    const e = ease((t - 6.6) / 3.4);
+    camera.position.set(bx - ux * (6 + e * 6), 6 + e * 16, bz - uz * (6 + e * 6)); camera.lookAt(bx + ux * 80, 9 + e * 6, bz + uz * 80); fovOvr = 56 + pt * 6; C.focus = null; C.ap = 0.002;
+    rays.uni.amt.value = Math.max(rays.uni.amt.value, 0.6 * e);
+  } else if (t < 14.2) { // the Wind Bell rings, and its song rolls out over the mountain as rings of gold light
+    const e = ease((t - 10.0) / 4.2);
+    camera.position.set(bx + 6.5 - e * 1.5 + pt * 2, 2.4 + e * 6.5, bz - 9 - e * 4 - pt * 2); camera.lookAt(bx, 4.2 - e * 1.2, bz); fovOvr = 48 + pt * 8 + e * 6; C.focus = null; C.ap = 0.002;
+    if (bell && !C.rang && t > 10.5) { C.rang = true; bell.swing = 0.55; bell.glow = 1; SND('windBell'); fxLight(bx, 4.5, bz, '#ffe2a0', 70, 1.2); burst(bx, 4.2, bz, 30, '#ffe8b0', 4, 0.5, 1.2, 1); C.rings = []; }
+    if (C.rings && C.rings.length < 4 && t > 10.5 + C.rings.length * 0.9) { const m = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(bx, 4.0, bz); ZG.add(m); C.rings.push({ m, t0: t }); if (C.rings.length > 1) { try { SND('windBell', { v: 0.35 }); } catch (e2) {} } }
+  } else { // in the light of the bell, Master Jijo's spirit
+    if (!C.jijo) { C.jijo = jijoSpirit(); ZG.add(C.jijo); C.jijo.position.set(C.jx, 0, C.jz); P.x = C.jx - 2.2; P.z = C.jz - 1.6; P.yaw = Math.atan2(C.jx - P.x, C.jz - P.z); P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw; C.jijo.rotation.y = Math.atan2(P.x - C.jx, P.z - C.jz); SND('windBell'); C.jijo.userData.mats.forEach(mm => { mm.blending = THREE.NormalBlending; mm.color.set('#d6e8ff'); mm.needsUpdate = true; }); C.jijo.userData.halo.scale.multiplyScalar(0.6); }
+    const e = ease((t - 14.2) / 5.8), mx = (P.x + C.jx) / 2, mz = (P.z + C.jz) / 2, a0 = Math.atan2(C.jx - P.x, C.jz - P.z) - Math.PI / 2, d = (4.4 + pt * 2.0);
+    const jx = C.jx - P.x, jz = C.jz - P.z, jl = Math.hypot(jx, jz) || 1, qx = jx / jl, qz = jz / jl;
+    const c = winPick(C, 'sE', (pt ? [[P.x - qx * 3.4 + qz * 1.1, 1.7, P.z - qz * 3.4 - qx * 1.1, C.jx, 1.1, C.jz], [P.x - qx * 3.4 - qz * 1.1, 1.7, P.z - qz * 3.4 + qx * 1.1, C.jx, 1.1, C.jz]] : []).concat([0, -0.5, 0.5, -1.0, 1.0, Math.PI].map(o => [mx + Math.sin(a0 + o) * d, 1.3, mz + Math.cos(a0 + o) * d, mx, 1.2, mz])));
+    const cx = c[0] - c[3], cz = c[2] - c[5]; camera.position.set(c[3] + cx * (1 + e * 0.3), c[1] + e * 1.6, c[5] + cz * (1 + e * 0.3)); camera.lookAt(c[3], 1.2 + e * 0.8, c[5]); fovOvr = 48 + pt * 8; C.focus = null; C.ap = 0.003;
+    { const a = clamp((t - 14.4) / 1.2, 0, 1) * clamp((20 - t) / 0.8, 0, 1); C.jijo.userData.mats.forEach(mm => mm.opacity = a * 0.62); C.jijo.userData.halo.material.opacity = a * 0.3; } if (Math.random() < 0.4) FX.emit(C.jx + (Math.random() - 0.5) * 1.4, Math.random() * 2, C.jz + (Math.random() - 0.5) * 1.4, 0, 0.8, 0, 1.2, 0.3, '#cfe6ff', 0.9);
+  }
+  if (C.rings) for (const r of C.rings) { const k = (t - r.t0) / 3.6; r.m.scale.setScalar(1 + k * 55); r.m.material.opacity = 0.8 * Math.max(0, 1 - k); r.m.position.y = 4.0 - k * 2.5; r.m.visible = k < 1; }
+  capt(t < 0.3 ? '' : t < 4.0 ? 'The crystal in Kurogumo\'s crown cracks, and the thunder splits the armour from within.' : t < 6.6 ? 'The storm pours out as gentle rain, and keeps pouring, until there is nothing left but rain.' : t < 10.0 ? 'Above the clouds, the last of the storm breaks open into a sunrise.' : t < 14.2 ? 'The Wind Bell swings free. Its song rolls down the mountain, all the way to the valley.' : t < 16.4 ? 'In the light of the bell, a familiar shape appears.' : 'MASTER JIJO: Well done, Popo. Follow the bell\'s song. I am closer than you think.');
+}
 function skyDawn(k) {
   const su = skyMat.uniforms; if (!DAWN0) DAWN0 = { top: su.top.value.clone(), mid: su.mid.value.clone(), bot: su.bot.value.clone(), cloud: su.cloudCol.value.clone(), sun: su.sunCol.value.clone(), amt: su.cloudAmt.value, glow: su.sunGlow.value };
   STORM.dawn = k; const e = ease(k); su.eclipse.value = Math.min(su.eclipse.value, 1 - k); if (k > 0 && STORM.bolt) STORM.bolt.visible = false;
@@ -6094,9 +6257,22 @@ let CINE = null;
 function cine(kind) {
   if (kind === 'drums') { MODE = 'cine'; CINE = { t: 0, kind, len: 5.6 }; cinema(true); }
 }
-function cineCamera(dt) {
+// (pressure test, Dec 31) in the boss-win films and homecomings, while a line is still being read the camera stays on the shot that
+// line belongs to, instead of cutting ahead to the next shot under the old words
+const FILMK = /^(win[2456]?|home)$/; // not Oboro's win, whose next shot is the very loom the held line talks about
+function cineFilm(dt) {
+  cineCameraRaw(dt); const C = CINE;
+  // (pressure test) in the boss-win films Hotaru floats just past Popo on the far side from the camera, so her glow never fills a shot
+  if (C && MODE === 'cine' && /^win\d*$/.test(C.kind) && (!C.hotAt || C.hotAuto)) { let ax = P.x - camera.position.x, az = P.z - camera.position.z; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al; C.hotAt = [P.x + ax * 1.3 + az * 0.5, (P.y || 0) + 2.1, P.z + az * 1.3 - ax * 0.5]; if (!C.hotAuto) HOT.snap = true; /* the film opens on a cut, so she is simply there */ C.hotAuto = true; }
+  if (!C || !C.hold || C.holdT == null || MODE !== 'cine' || !FILMK.test(C.kind)) return;
+  const tr = C.t; C.t = Math.max(0, C.holdT - 0.05); try { cineCameraRaw(0); } finally { if (CINE === C) { C.t = tr; C.lastT = tr; } }
+}
+function cineCameraRaw(dt) {
   const C = CINE; if (C.prevWait) { if (PRESS.has('a') && performance.now() - C.prevWaitAt > 600) { PRESS.delete('a'); prevDone(C); } else return; } CAPW.age += dt; if (C.lastT != null && C.t - C.lastT > 0.5) C.skipAll = true; if (C.hold && !capWaiting()) { C.hold = false; $('cap').classList.remove('wait'); } if (C.pre > 0) { if (!C.preOn) { C.preOn = true; prevShow(C.prev); if (C.prev) C.pre = Math.max(C.pre, capNeed(C.prev) / 1000); C.preUp = 0; } C.pre -= dt; C.preUp += dt; if (C.preUp > 2.5) C.prevRead = true; if (C.pre <= 0) prevShow(null); } else if (C.hold) { if (C.t < C.len && C.t < (C.holdT || 0) + 0.3) C.t += dt * 0.12; } else C.t += dt; C.lastT = C.t; const k = C.t / C.len;
   if (C.kind === 'boat') { if (BOAT.on) boatCamera(dt); if (C.t >= C.len) endCine(); return; }
+  // Boss-win films (Dec 31): Chapters 1 to 6 can be skipped with the Skip button once the final blow has landed (not with
+  // the attack button, so a player still tapping attack never skips the ending by accident)
+  if (!C.skipOn && C.t > 1.5 && /^win[2-6]?$/.test(C.kind)) { C.skipOn = true; $('cine').classList.add('on'); }
   if (C6CAM[C.kind]) { C6CAM[C.kind](C, dt); if (C.t >= C.len) endCine(); return; }
   if (C7CAM[C.kind]) { C7CAM[C.kind](C, dt); if (C.t >= C.len) endCine(); return; }
   if (C.kind === 'tabglide') { tabGlideCam(C); if (C.t >= C.len) endCine(); return; }
@@ -6126,16 +6302,7 @@ function cineCamera(dt) {
     camera.lookAt(H.x, H.y, H.z); C.focus = H; C.ap = 0.005;
     if (C.v42 && !C.beat && C.t > 1.05) { C.beat = 1; impactFrame(0.07); punch(5, 0.012, 0.2); SND('heavyThud', { v: 1 }); shake(0.5, 0.6); AURA.burst = 1; }
     if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeAmt * 0.6; camera.position.y += (Math.random() - 0.5) * shakeAmt * 0.6; }
-  } else if (C.kind === 'win') {
-    if (C.t > 3.6) skyDawn(clamp((C.t - 3.6) / 3.0, 0, 1));
-    // the finishing blow: a slow turn round Popo-Jijo, the dragon falls, then the camera rises to the sky
-    const B = BOSS;
-    capt(C.t < 0.3 ? '' : C.t < 2.6 ? 'Popo-Jijo raises the paw medallion, and Master Jijo\'s old seal answers.' : C.t < 4.6 ? 'The ash curse breaks. The rage goes out of the dragon\'s eyes.' : C.t < 7.0 ? 'EMBERFANG: ...the mountain... is quiet... thank you, little one.' : 'The sun rises over Tsukikage for the first time in a hundred nights.');
-    if (C.t < 1.8) { const a = P.yaw + Math.PI + 0.9 - C.t * 0.7, mx = (P.x + B.x) / 2, mz = (P.z + B.z) / 2; camera.position.set(P.x + Math.sin(a) * 2.4, 0.7, P.z + Math.cos(a) * 2.4); camera.lookAt(lerp(P.x, mx, 0.5), 1.4, lerp(P.z, mz, 0.5)); fovOvr = 44; C.focus = P; C.ap = 0.006; }
-    else if (C.t < 4.4) { const e = (C.t - 1.8) / 2.6, s = B.yaw + Math.PI / 2; camera.position.set(B.x + Math.sin(s) * (9.5 - e * 1.5), 1.6 + e * 0.4, B.z + Math.cos(s) * (9.5 - e * 1.5)); camera.lookAt(B.x, 1.8, B.z); fovOvr = 50; C.focus = null; C.ap = 0.003; }
-    else if (C.t < 6.6) { const e = ease((C.t - 4.4) / 2.1), a = B.yaw + Math.PI / 2 + e * 0.6; camera.position.set(B.x + Math.sin(a) * (9 + e * 10), 2 + e * 9, B.z + Math.cos(a) * (9 + e * 10)); camera.lookAt(B.x, 1 + e * 5, B.z); fovOvr = 52; C.focus = null; C.ap = 0.002; }
-    else { // the last shot holds on the sunrise until it has fully come up
-      const e = ease((C.t - 6.6) / 4.2), L = Math.hypot(SUNDIR.x, SUNDIR.z) || 1, ux = SUNDIR.x / L, uz = SUNDIR.z / L; camera.position.set(-ux * (16 - e * 5), 3.5 + e * 2.5, -uz * (16 - e * 5)); camera.lookAt(ux * 60, 8 + e * 14, uz * 60); fovOvr = 58 - e * 4; C.focus = null; C.ap = 0.002; }
+  } else if (C.kind === 'win') { win1Cam(C, dt);
   } else if (C.kind === 'boss2') {
     // 1: under the storm, looking up past the silent bell; 2: the bolt drops him onto the stone; 3: his mask, close; 4: the sword calls the lightning
     const B = BOSS, H = headPos(), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
@@ -6147,20 +6314,7 @@ function cineCamera(dt) {
     capt(C.t < 0.4 ? '' : C.t < 2.3 ? 'KUROGUMO: So. The little one who brought back the dawn.' : C.t < 3.9 ? '' : C.t < 6.3 ? 'KUROGUMO: Keep your sun. The sky above the clouds belongs to me. I silenced the Wind Bell so no one would hear my storm coming.' : C.t < 8.0 ? 'KUROGUMO: Now no one will hear you fall. Come, ninja. Let the thunder decide!' : '');
     if (C.t > 7.6 && !C.card) { C.card = true; $('bossCard').classList.add('show'); }
     if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeAmt; camera.position.y += (Math.random() - 0.5) * shakeAmt; }
-  } else if (C.kind === 'win2') {
-    // the crown crystal breaks, the armour splits, the storm turns to rain, and the Wind Bell sings again
-    const B = BOSS, bell = ENT.bell, bx = bell ? bell.x : 0, bz = bell ? bell.z : 12.4;
-    if (C.t > 4.0) skyDawn(clamp((C.t - 4.0) / 4.0, 0, 1));
-    if (C.t < 2.6) { const a = P.yaw + Math.PI + 0.9 - C.t * 0.6; camera.position.set(P.x + Math.sin(a) * 2.6, 0.75, P.z + Math.cos(a) * 2.6); camera.lookAt(lerp(P.x, B.x, 0.35), 1.6, lerp(P.z, B.z, 0.35)); fovOvr = 44; C.focus = P; C.ap = 0.006; }
-    else if (C.t < 5.8) { const e = (C.t - 2.6) / 3.2, s = B.yaw + Math.PI / 2; camera.position.set(B.x + Math.sin(s) * (10 - e * 1.5), 1.5 + e * 1.2, B.z + Math.cos(s) * (10 - e * 1.5)); camera.lookAt(B.x, 2.4 + e * 1.5, B.z); fovOvr = 50; C.focus = null; C.ap = 0.003; }
-    else if (C.t < 9.4) { const e = ease((C.t - 5.8) / 3.6); camera.position.set(bx + 6.5 - e * 2.5, 2.2 + e * 0.8, bz - 9 + e * 2.5); camera.lookAt(bx, 4.2, bz); fovOvr = 46; C.focus = null; C.ap = 0.002;
-      if (bell && !C.rang && C.t > 6.4) { C.rang = true; bell.swing = 0.55; bell.glow = 1; SND('windBell'); fxLight(bx, 4.5, bz, '#ffe2a0', 70, 1.2); burst(bx, 4.2, bz, 30, '#ffe8b0', 4, 0.5, 1.2, 1); } }
-    else {
-      if (!C.jijo) { C.jijo = jijoSpirit(); ZG.add(C.jijo); C.jijo.position.set(C.jx, 0, C.jz); P.x = C.jx - 2.2; P.z = C.jz - 1.6; P.yaw = Math.atan2(C.jx - P.x, C.jz - P.z); P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw; C.jijo.rotation.y = Math.atan2(P.x - C.jx, P.z - C.jz); SND('windBell'); }
-      const e = ease((C.t - 9.4) / 4.6), mx = (P.x + C.jx) / 2, mz = (P.z + C.jz) / 2, a = Math.atan2(C.jx - P.x, C.jz - P.z) - Math.PI / 2;
-      camera.position.set(mx + Math.sin(a) * (5.5 + e * 3), 1.3 + e * 3.5, mz + Math.cos(a) * (5.5 + e * 3)); camera.lookAt(mx, 1.3 + e * 1.5, mz); fovOvr = 48; C.focus = null; C.ap = 0.003;
-      setSpirit(C.jijo, clamp((C.t - 9.6) / 1.2, 0, 1) * clamp((14 - C.t) / 0.8, 0, 1)); if (Math.random() < 0.4) FX.emit(C.jx + (Math.random() - 0.5) * 1.4, Math.random() * 2, C.jz + (Math.random() - 0.5) * 1.4, 0, 0.8, 0, 1.2, 0.3, '#cfe6ff', 0.9); }
-    capt(C.t < 0.3 ? '' : C.t < 2.6 ? 'The crystal in Kurogumo\'s crown cracks, and the thunder splits the armour from within.' : C.t < 5.8 ? 'The storm pours out as gentle rain, and keeps pouring, until there is nothing left but rain.' : C.t < 9.4 ? 'The Wind Bell swings free. Its song rolls down the mountain, all the way to the valley.' : C.t < 11.6 ? 'In the light of the bell, a familiar shape appears.' : 'MASTER JIJO: Well done, Popo. Follow the bell\'s song. I am closer than you think.');
+  } else if (C.kind === 'win2') { win2Cam(C, dt);
   } else if (C.kind === 'ch2intro') {
     // a week of sun, then the storm on Kumogami: three shots, then the chapter card
     const M = { x: 0, y: 150, z: 190 };
@@ -6389,7 +6543,7 @@ function capRelease() { if (CINE && CINE.hold) { CAPW.rel = true; CINE.hold = fa
 function capt(cap) {
   const e = $('cap');
   if ((cap || '') !== CAPW.txt && capWaiting()) { if (CINE && !CINE.hold) { CINE.hold = true; CINE.holdT = CINE.t; e.classList.add('wait'); } return; }
-  if (CINE && CINE.hold) { CINE.hold = false; e.classList.remove('wait'); }
+  if (CINE && CINE.hold && !(FILMK.test(CINE.kind) && capWaiting())) { CINE.hold = false; e.classList.remove('wait'); }
   if (!cap) { e.classList.remove('show'); CAPW.txt = ''; return; }
   if (e.textContent !== cap || !e.classList.contains('show')) { e.textContent = cap; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); CAPW.txt = cap; CAPW.age = 0; CAPW.rel = false; }
 }
@@ -6437,9 +6591,9 @@ function endCine(force) {
     return; }
   if (k === 'boss') { $('bossCard').classList.remove('show'); BOSS.y = 0; BOSS.landed = true; BOSS.state = 'walk'; BOSS.t = 0; BOSS.cd = 1.5; MODE = 'play'; hud(); setTimeout(() => toast('A wall of fire seals the arena behind you. It lifts once Emberfang falls.'), 900); }
   else if (k === 'boss2') { if (S.flags.gArtFirst) { delete S.flags.gArtFirst; S.flags.gArtCall = 1; S.art = 100; artUI(); setTimeout(() => { if (MODE === 'play') toast('Your Ninja Art is full. Press ' + actText('x') + ' and Emberfang answers!'); }, 2600); } $('bossCard').classList.remove('show'); BOSS.y = 0; BOSS.landed = true; BOSS.m.visible = true; BOSS.state = 'walk'; BOSS.t = 0; BOSS.cd = 1.6; BOSS.raised = BOSS.roared = true; MODE = 'play'; hud(); setTimeout(() => toast('Dodge the blade and the lightning. When the crystal in his helmet glows, throw a shuriken!'), 900); }
-  else if (k === 'win2') { if (C.jijo) ZG.remove(C.jijo); homeScene(2); }
+  else if (k === 'win2') { if (C.jijo) ZG.remove(C.jijo); if (C.rings) for (const r of C.rings) { ZG.remove(r.m); r.m.material.dispose(); } homeScene(2); }
   else if (k === 'boss3') { $('bossCard').classList.remove('show'); BOSS.y = 1; BOSS.state = 'weave'; BOSS.t = 0; BOSS.cd = 2.4; if (!OB.threads.length) oboroWeave(); MODE = 'play'; hud(); setTimeout(() => toast('Four black threads feed her loom. Cut them all with a full Moon Cleave!'), 900); }
-  else if (k === 'win3') { homeScene(3); }
+  else if (k === 'win3') { WIPE.k = 0; WIPE.rad = WIPE.moon = false; homeScene(3); }
   else if (k === 'boss4') { $('bossCard').classList.remove('show'); BOSS.state = 'rain'; BOSS.t = 0; BOSS.drop = 1.4; BOSS.cd = 99; BOSS.yTo = 3.2; MODE = 'play'; hud(); setTimeout(() => toast('Sora is out of reach. Catch a falling star as its ring blazes, then throw it back with ' + (INPUT.mode === 'touch' ? 'the gold Throw label' : actText('a')) + '!'), 900); }
   else if (k === 'win4') { homeScene(4); }
   else if (k === 'boss5') { $('bossCard').classList.remove('show'); if (BOSS) { BOSS.state = 'roar'; BOSS.t = 0; } MODE = 'play'; hud(); setTimeout(() => toast('Dodge out of the red marks. When Kage kneels to catch its breath, strike!'), 900); }
@@ -7268,9 +7422,10 @@ function hintFirstSight() {
   if (S.zone === 'rooftops' && f.katana && !f.smoke) tipOnce('roofs', 'Rooftop run: hold a direction and press ' + KY('K', 'B') + ' at a roof\'s edge to dash across the gap.', 2.5);
   if (S.hp <= 4 && S.ramen > 0) tipOnce('ramen', 'Low on hearts. ' + (PHONE ? 'Tap the ramen bowl on the left' : 'Press R') + ' to eat a bowl of ramen.');
   if (S.flags.smoke && ENT.enemies.some(e => !e.dead && e.kind === 'wisp' && d(e.x, e.z) < 9)) tipOnce('wisp', 'Wisps cannot see you inside smoke. Slip past, or strike while they search.');
-  const B = BOSS; if (B && B.alive && B.state !== 'sleep' && B.state !== 'intro' && B.glow > 0.8 && f.shuriken && !f['stun_' + B.kind]) tipOnce('gem_' + B.kind, B.kind === 'shogun' ? 'Now! The crystal in his helmet is glowing. Press ' + KY('F', 'D') + '!' : 'Now! His heart gem is glowing. Press ' + KY('F', 'D') + '!');
+  const B = BOSS; if (B && B.alive && B.state !== 'sleep' && B.state !== 'intro' && B.glow > 0.8 && (B.kind === 'dragon' || B.kind === 'shogun') && f.shuriken && !f['stun_' + B.kind]) tipOnce('gem_' + B.kind, B.kind === 'shogun' ? 'Now! The crystal in his helmet is glowing. Press ' + KY('F', 'D') + '!' : 'Now! His heart gem is glowing. Press ' + KY('F', 'D') + '!');
 }
 function bossPhaseTip(kind, ph) {
+  if (kind === 'sora') return; // (pressure test) Sora's own phase line comes as a toast; the default here was Emberfang's dive tip
   if (kind === 'kaza') { tipOnce('bp_kaza' + ph, ph === 2 ? 'A blizzard hides Kazahana! Run to the Winter Bell and ' + useP('Ring', 'to ring it') + '. The wolf will stop to listen.' : 'The northern lights are blazing! Dodge the icy rings, and when Kazahana howls, Bark right back with ' + actText('w') + '.', 3.2); return; }
   if (kind === 'kage') { tipOnce('bp_kage' + ph, ph === 2 ? 'Kage melts into the dark. Ask Hotaru to light a stone lantern, stand in its light, and when Kage reaches for your shadow, Shadow Swap!' : 'Sora is helping from the sky! Catch a falling star as its ring blazes, then throw it at Kage.', 3.2); return; }
   if (kind === 'oboro') { tipOnce('bp_oboro' + ph, ph === 2 ? 'Bring each paper puppet down with a full Moon Cleave or a Shadow Fang. When her thread reaches for you, dodge just before it pulls.' : 'Her shadow strikes a moment after it appears. Throw Hotaru early, then step out of the dark circle.', 3.2); return; }
@@ -7585,7 +7740,7 @@ $('e4Stay').onclick = () => { wake(); $('end4').classList.remove('show'); loadZo
 $('e3Stay').onclick = () => { wake(); $('end3').classList.remove('show'); loadZone('village', [0, 22, 0]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
 $('mAssist').onclick = () => { S.flags.assist = S.flags.assist ? 0 : 1; save(); $('mAssist').textContent = 'Assist: ' + (S.flags.assist ? 'On' : 'Off'); };
 $('e2Stay').onclick = () => { wake(); $('end2').classList.remove('show'); loadZone('summit', [0, -6, Math.PI]); MODE = 'play'; $('hud').classList.add('show'); if (PHONE) $('pad').classList.add('show'); hud(); };
-$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1' || CINE.kind === 'tabglide' || CINE.kind === 'drums')) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
+$('skip').onclick = e => { e.stopPropagation(); if (MODE === 'cine' && CINE && CINE.kind === 'intro') CINE.skipped = true; if (MODE === 'cine' && CINE && (CINE.kind === 'intro' || CINE.kind === 'zone' || CINE.kind === 'ch2intro' || CINE.kind === 'ch3intro' || CINE.kind === 'ch4intro' || CINE.kind === 'ch5intro' || CINE.kind === 'ch6intro' || CINE.kind === 'ch7intro' || CINE.kind === 'c7mem' || CINE.kind === 'tease2' || CINE.kind === 'sledIn' || CINE.kind === 'fallsIn' || CINE.kind === 'crow' || CINE.kind === 'home' || CINE.kind === 'gift1' || CINE.kind === 'tabglide' || CINE.kind === 'drums' || (/^win[2-6]?$/.test(CINE.kind) && CINE.t > 1.5))) { CINE.t = CINE.len; CINE.pre = 0; CINE.skipAll = true; prevSkip(CINE); } };
 
 
 /* ================= Chapter 3: The Moonless Night =================
@@ -8576,7 +8731,7 @@ function oboroDie() {
   obCageEnd(); obGuideOff(); const B = BOSS; S.flags.ch3boss = 1; oboroClearThreads(); oboroPuppetsClear(); OB.sweep = oboroSweepEnd(); shadeKill(); OB.needles = null; OB.darkTo = 0;
   B.hidden = false; B.m.visible = true; if (B.z > 30) { B.x = 0; B.z = 0; } B.y = Math.max(0, B.y);
   ENT.shots.forEach(s => { s.dead = true; ZG.remove(s.m); }); ENT.shots.length = 0;
-  MODE = 'cine'; CINE = { t: 0, kind: 'win3', len: 15.5, jx: 1.4, jz: 1.2 }; save();
+  MODE = 'cine'; CINE = { t: 0, kind: 'win3', len: 16.5, jx: 1.4, jz: 1.2 }; save();
 }
 // the light comes back: the dark moon turns pale and the sky fills with soft blue
 const MOONCLR = { top: new THREE.Color('#0a1030'), mid: new THREE.Color('#2a3a7a'), bot: new THREE.Color('#6a7ac8'), fog: new THREE.Color('#202c60'), cloud: new THREE.Color('#c8d0ff'), sun: new THREE.Color('#fff6e0') };
@@ -8594,24 +8749,32 @@ function moonDawn(k) {
 function win3Cam(C, dt) {
   const B = BOSS;
   if (C.t > 2.6) moonDawn(clamp((C.t - 2.6) / 4.5, 0, 1));
-  if (C.t < 2.6) { if (C.a0 == null) C.a0 = Math.atan2(P.x - B.x, P.z - B.z) + 0.45; const a = C.a0 - C.t * 0.15; camera.position.set(P.x + Math.sin(a) * 2.6, 0.8, P.z + Math.cos(a) * 2.6); camera.lookAt(lerp(P.x, B.x, 0.4), 1.6, lerp(P.z, B.z, 0.4)); fovOvr = 44; C.focus = P; C.ap = 0.006; }
-  else if (C.t < 5.6) { const e = (C.t - 2.6) / 3; if (C.s == null) C.s = Math.round((B.yaw + Math.PI / 2) / (Math.PI / 2)) * (Math.PI / 2); const s = C.s; camera.position.set(B.x + Math.sin(s) * (9 - e * 1.5), 1.4 + e * 1.6, B.z + Math.cos(s) * (9 - e * 1.5)); camera.lookAt(B.x, 2.2 + e * 2.5, B.z); fovOvr = 50; C.focus = null; C.ap = 0.003;
+  // Boss-win film (Dec 31): clear camera spots on an upright phone too, and the returning moonlight seen as a silver ring that
+  // spreads out from the broken loom across the whole arena
+  const pt0 = camera.aspect < 0.9 ? 1 : 0; let dx = B.x - P.x, dz = B.z - P.z; { const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; } const sx = dz, sz = -dx;
+  if (C.t > 3.0 && C.t < 10.6) { if (!C.wave) { C.wave = true; WIPE.rad = true; WIPE.moon = true; WIPE.cx = B.x; WIPE.cz = B.z; } WIPE.at = (C.t - 3.0) * 3.6; WIPE.k = Math.min(1, (C.t - 3.0) / 0.5) * clamp((10.6 - C.t) / 1.0, 0, 1); } else if (C.wave) WIPE.k = 0;
+  if (C.t < 2.6) { const e = ease(C.t / 2.6), r = 2.4 + pt0 * 0.9;
+    const c = winPick(C, 'sA', [1, -1, 0.7, -0.7].map(sd => [P.x + sx * r * sd - dx * r * 0.45, 0.85, P.z + sz * r * sd - dz * r * 0.45, P.x, 0.95, P.z]).concat([[P.x - dx * r, 1.0, P.z - dz * r, P.x, 0.95, P.z]]));
+    camera.position.set(lerp(c[0], P.x, e * 0.14), c[1] + e * 0.08, lerp(c[2], P.z, e * 0.14)); camera.lookAt(P.x + dx * 1.2, 1.2 + e * 0.3, P.z + dz * 1.2); fovOvr = 44 + pt0 * 8; C.focus = P; C.ap = 0.006; }
+  else if (C.t < 5.6) { const e = ease((C.t - 2.6) / 3), H = headPos(), d = 4.6 + pt0 * 2.2;
+    const c = winPick(C, 'sB', [0.5, -0.5, 0.9, -0.9, 0.2, -0.2, 1.4, -1.4].flatMap(o => [d, d * 0.75].map(dd => { const a = B.yaw + o; return [H.x + Math.sin(a) * dd, 1.4, H.z + Math.cos(a) * dd, H.x, H.y - 0.3, H.z]; })));
+    camera.position.set(lerp(c[0], B.x, e * 0.12), 1.4 + e * 1.2, lerp(c[2], B.z, e * 0.12)); camera.lookAt(B.x, Math.max(1.6, H.y - 0.2) + e * 1.6, B.z); fovOvr = 48 + pt0 * 6; C.focus = H; C.ap = 0.004;
     if (Math.random() < 0.8) { const a = Math.random() * 6.283; FX.emit(B.x, 2.5, B.z, Math.cos(a) * 2, 6 + Math.random() * 4, Math.sin(a) * 2, 2, 0.6, '#fff2d0', 0.9); } }
-  else if (C.t < 9.2) { const e = ease((C.t - 5.6) / 3.6); camera.position.set(Math.sin(1.15 + e * 0.8) * (24 + e * 10), 7 + e * 15, Math.cos(1.15 + e * 0.8) * (24 + e * 10)); camera.lookAt(0, 1 + e * 2, 0); fovOvr = 54; C.focus = null; C.ap = 0.002; }
+  else if (C.t < 10.2) { const e = ease((C.t - 5.6) / 4.6); camera.position.set(Math.sin(1.15 + e * 0.8) * (18 + e * 14), 6 + e * 17, Math.cos(1.15 + e * 0.8) * (18 + e * 14)); camera.lookAt(0, 1 + e * 2, 0); fovOvr = 54 + pt0 * 8; C.focus = null; C.ap = 0.002; }
   else {
     if (!C.jijo) { C.jijo = jijoSpirit(); ZG.add(C.jijo); C.jijo.position.set(C.jx, 0, C.jz); P.x = C.jx - 2.2; P.z = C.jz - 1.6; P.yaw = Math.atan2(C.jx - P.x, C.jz - P.z); P.model.position.set(P.x, 0, P.z); P.model.rotation.y = P.yaw; C.jijo.rotation.y = Math.atan2(P.x - C.jx, P.z - C.jz); SND('windBell'); if (B && B.m) B.m.visible = false; }
     const mx = (P.x + C.jx) / 2, mz = (P.z + C.jz) / 2, pt = camera.aspect < 0.9 ? 1 : 0, a = Math.atan2(C.jx - P.x, C.jz - P.z) - Math.PI / 2 - pt * 1.05, dk = 1 + pt * 0.3;
-    if (C.t < 12.4) { const e = ease((C.t - 9.2) / 3.2); camera.position.set(mx + Math.sin(a) * (5.5 + e * 1.5) * dk, 1.3 + e * 0.8, mz + Math.cos(a) * (5.5 + e * 1.5) * dk); camera.lookAt(lerp(mx, C.jx, pt * 0.25), 1.3, lerp(mz, C.jz, pt * 0.25)); fovOvr = 46;
-      setSpirit(C.jijo, clamp((C.t - 9.4) / 1.2, 0, 1) * (pt ? 0.32 : 0.38)); }
+    if (C.t < 13.4) { const e = ease((C.t - 10.2) / 3.2); camera.position.set(mx + Math.sin(a) * (5.5 + e * 1.5) * dk, 1.3 + e * 0.8, mz + Math.cos(a) * (5.5 + e * 1.5) * dk); camera.lookAt(lerp(mx, C.jx, pt * 0.25), 1.3, lerp(mz, C.jz, pt * 0.25)); fovOvr = 46;
+      setSpirit(C.jijo, clamp((C.t - 10.4) / 1.2, 0, 1) * (pt ? 0.32 : 0.38)); }
     else { // his light dims to a shadow that turns and walks away into the dark
-      const e = ease((C.t - 12.4) / 3.1); if (!C.walk) { C.walk = true; C.jijo.rotation.y += Math.PI; C.jijo.userData.mats.forEach(mm => { mm.blending = THREE.NormalBlending; mm.color.set('#140c22'); mm.needsUpdate = true; }); }
+      const e = ease((C.t - 13.4) / 3.1); if (!C.walk) { C.walk = true; C.jijo.rotation.y += Math.PI; C.jijo.userData.mats.forEach(mm => { mm.blending = THREE.NormalBlending; mm.color.set('#140c22'); mm.needsUpdate = true; }); }
       C.jijo.position.set(C.jx + Math.sin(C.jijo.rotation.y) * e * 5, 0, C.jz + Math.cos(C.jijo.rotation.y) * e * 5); C.jijo.userData.mats.forEach(mm => mm.opacity = 0.85 * (1 - Math.max(0, e - 0.6) / 0.4)); C.jijo.userData.halo.material.opacity = 0;
       camera.position.set(mx + Math.sin(a) * (7 + e) * dk, 1.6 + e * 0.6, mz + Math.cos(a) * (7 + e) * dk); camera.lookAt(lerp(mx, C.jijo.position.x, 0.6 - pt * 0.3), 1.1, lerp(mz, C.jijo.position.z, 0.6 - pt * 0.3)); fovOvr = 44; C.focus = null; }
     if (Math.random() < 0.4 && !C.walk) FX.emit(C.jx + (Math.random() - 0.5) * 1.4, Math.random() * 2, C.jz + (Math.random() - 0.5) * 1.4, 0, 0.8, 0, 1.2, 0.3, '#cfe6ff', 0.9);
   }
   capt(C.t < 0.3 ? '' : C.t < 2.6 ? 'Popo-Jijo\'s blade parts the last black thread, and Oboro\'s loom shatters.' : C.t < 5.6 ? 'Moonlight pours out of the broken loom, back into the moon.'
-    : C.t < 7.4 ? 'OBORO: ...I only wanted... a light that would not leave me...' : C.t < 9.2 ? 'HOTARU: Then stay where the light is. The moon is big enough for both of us.'
-    : C.t < 12.4 ? 'MASTER JIJO: You did it, Popo. The seal is whole again, and I am free to walk.' : 'MASTER JIJO: But Oboro was not the one who cut her seal. Someone else did. Find me where the stars fall.');
+    : C.t < 7.9 ? 'OBORO: ...I only wanted... a light that would not leave me...' : C.t < 10.2 ? 'HOTARU: Then stay where the light is. The moon is big enough for both of us.'
+    : C.t < 13.4 ? 'MASTER JIJO: You did it, Popo. The seal is whole again, and I am free to walk.' : 'MASTER JIJO: But Oboro was not the one who cut her seal. Someone else did. Find me where the stars fall.');
 }
 function boss3Cam(C) {
   const B = BOSS, H = headPos(), fw = [Math.sin(B.yaw), Math.cos(B.yaw)];
@@ -8671,17 +8834,34 @@ function homeScene(ch) {
   }
   // the other villagers step aside so nobody stands in the shot
   for (const n of ENT.npcs) if (!who[n.id] && n.id !== 'ume') { n.wander = 0; n.m.visible = false; }
-  MODE = 'cine'; CINE = { t: 0, kind: 'home', ch, len: D.len, who, extra, jx: 0, jz: 4.3 }; cinema(true); $('cine').classList.add('on');
+  const lead = ch === 1 ? 6.4 : 0;
+  MODE = 'cine'; CINE = { t: 0, kind: 'home', ch, len: D.len + lead, lead, who, extra, jx: 0, jz: 4.3 }; cinema(true); $('cine').classList.add('on');
   $('hud').classList.remove('show'); $('pad').classList.remove('show'); $('toast').classList.remove('show'); clearTimeout(toastT);
   for (let i = 0; i < 3; i++) burst(HOME0.x + (Math.random() - 0.5) * 6, 4.5, HOME0.z + 1 + Math.random() * 3, PHONE ? 14 : 26, '#ffc0d4', 1.5, 0.22, 3.2, 0.4);
 }
 // the beat a time falls in: a wide opening, three friends, then Master Jijo
 function homeBeat(C) { const t = C.t; return t < 4.4 ? 0 : t < 8.1 ? 1 : t < 11.8 ? 2 : t < 15.5 ? 3 : t < (C.ch === 1 ? 18.3 : 18.6) ? 4 : (HOME[C.ch].lines[6] && t >= 22.4) ? 6 : 5; }
+// Boss-win film (Dec 31): before the friends gather, a lead-in shot of the dawn reaching the village. The scene's own beats
+// then run on their usual clock, shifted by the lead.
 function homeCam(C, dt) {
-  const D = HOME[C.ch], b = homeBeat(C), pt = camera.aspect < 0.9 ? 1 : 0, dk = 1 + pt * 0.55, px = P.x, pz = P.z;
+  const Ld = C.lead || 0;
+  if (C.t < Ld) { homeLead(C, dt); return; }
+  if (WIPE.k > 0) WIPE.k = Math.max(0, WIPE.k - dt * 1.5);
+  C.t -= Ld; try { homeCamBody(C, dt); } finally { C.t += Ld; }
+}
+function homeLead(C, dt) {
+  const t = C.t, e = ease(t / C.lead), pt = camera.aspect < 0.9 ? 1 : 0, px = P.x, pz = P.z;
+  WIPE.k = Math.min(1, t / 0.6) * (C.lead - t < 0.6 ? Math.max(0, (C.lead - t) / 0.6) : 1); WIPE.dx = 1; WIPE.dz = 0; WIPE.rad = false; WIPE.moon = false; WIPE.at = lerp(46, -30, ease(clamp((t - 0.4) / (C.lead - 1.2), 0, 1)));
+  const LC = window.__LEADCAM || [-6, 6, 10, 40, 1.8, -4]; camera.position.set(px + LC[0] - pt * 2 + e * 1.2, LC[1] + pt * 0.8 - e * 0.5, pz + LC[2] + pt * 2); camera.lookAt(px + LC[3], LC[4] - e * 2, pz + LC[5]); fovOvr = 54 + pt * 8; C.focus = null; C.ap = 0.002;
+  rays.uni.amt.value = Math.max(rays.uni.amt.value, 0.45);
+  C.fov = fovOvr; capt(t < 0.4 ? '' : 'Down in the valley, the first light in a hundred nights reaches Tsukikage.');
+}
+function homeCamBody(C, dt) {
+  // (Dec 31) while a line is still being read, the camera stays on whoever says it, so a name never sits over someone else's face
+  const D = HOME[C.ch], b = (() => { const b0 = homeBeat(C); if (!C.hold) return b0; const i = D.lines.findIndex(l => l[1] === CAPW.txt); return i >= 0 && i < b0 ? i : b0; })(), pt = camera.aspect < 0.9 ? 1 : 0, dk = 1 + pt * 0.55, px = P.x, pz = P.z;
   // friends breathe, turn to Popo-Jijo, and give a little hop when it is their turn to speak
   for (const id in C.who) { const n = C.who[id], sp = D.lines[b][0] === id, u = n.m.userData;
-    if (n.hot) { const k = C.t * 1.6; n.m.position.set(px + 0.75 + Math.sin(k) * 0.12, 1.35 + Math.sin(k * 1.7) * 0.1 + (sp ? Math.abs(Math.sin(C.t * 6)) * 0.08 : 0), pz + 0.35 + Math.cos(k) * 0.1); n.m.rotation.y = sp ? 0.15 : Math.atan2(-0.75, -0.35) + 0.6;
+    if (n.hot) { const k = C.t * 1.6, up = sp || b === 0 || b >= 4 ? 0 : 0.9; n.hu = lerp(n.hu || 0, up, Math.min(1, dt * 3)); n.m.position.set(px + 0.75 + n.hu * 0.4 + Math.sin(k) * 0.12, 1.35 + n.hu + Math.sin(k * 1.7) * 0.1 + (sp ? Math.abs(Math.sin(C.t * 6)) * 0.08 : 0), pz + 0.35 - n.hu * 0.9 + Math.cos(k) * 0.1); n.m.rotation.y = sp ? 0.15 : Math.atan2(-0.75, -0.35) + 0.6;
       for (const w of u.wings) w.rotation.z = w.userData.sd * (0.3 + Math.sin(C.t * 38 + w.userData.k) * 0.55); u.halo.material.opacity = sp ? 0.42 : 0.3; continue; }
     n.m.rotation.y += angDiff(n.m.rotation.y, Math.atan2(px - n.x, pz - n.z)) * Math.min(1, dt * 4);
     if (u.body) u.body.position.y = Math.abs(Math.sin(C.t * 1.6 + n.x)) * 0.03 + (sp ? Math.max(0, Math.sin((C.t % 3.7) * 9)) * 0.06 * Math.max(0, 1 - (C.t % 3.7) * 0.8) : 0); }
@@ -8705,19 +8885,21 @@ function homeCam(C, dt) {
   if (b === 0) { // a slow crane down over the plaza to the gathering
     const e = ease(C.t / 4.4); camera.position.set(lerp(11, 5.5, e) * dk, lerp(8.5, 3.4, e) + pt * 2, pz + lerp(13, 7.5, e) * dk); camera.lookAt(px, lerp(2.2, 1.1, e), pz + 1.2); fovOvr = 50 + pt * 6; C.focus = null; C.ap = 0.002;
   } else if (b <= 3) { // over Popo-Jijo's shoulder to the speaker, easing in
-    const n = spk; if (n && n.hot) { const e = ease((C.t - 4.4) / 3.7); camera.position.set(px + (2.7 - e * 0.4) * dk, 1.3, pz + (3.1 - e * 0.5) * dk); camera.lookAt(px + 0.4, 1.15, pz + 0.2); fovOvr = 40 + pt * 12; C.focus = P; C.ap = 0.006; }
+    const n = spk; if (n && n.hot) { const e = ease((C.t - 4.4) / 3.7); if (pt) { camera.position.set(px - 1.9 + e * 0.15, 1.3, pz + 2.9 - e * 0.2); camera.lookAt(px + 0.75, 1.35, pz + 0.15); } /* (pressure test) upright: from the elder's side, so Mochi no longer stands in front of Hotaru */ else { camera.position.set(px + (2.7 - e * 0.4) * dk, 1.3, pz + (3.1 - e * 0.5) * dk); camera.lookAt(px + 0.4, 1.15, pz + 0.2); } fovOvr = 40 + pt * 12; C.focus = P; C.ap = 0.006; }
     else if (n) { const t0 = [4.4, 8.1, 11.8][b - 1], e = ease((C.t - t0) / 3.7), dx = n.x - px, dz = n.z - pz, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, sd = Math.abs(dx) < 0.5 ? 0.35 : dx > 0 ? -1 : 1;
-      camera.position.set(px - ux * (1.9 - e * 0.35) * dk + uz * sd * 0.9, 1.05 + pt * 0.25, pz - uz * (1.9 - e * 0.35) * dk - ux * sd * 0.9); camera.lookAt(n.x, 0.95 + (n.id === 'mochi' ? -0.2 : 0.1), n.z); fovOvr = 40 + pt * 14; C.focus = n.m.position; C.ap = 0.005; }
+      // (Dec 31) a clean shot of whoever is speaking from just in front of Popo-Jijo, so his back never fills or blocks the shot
+      if (true) { const f0 = pt ? 0.5 : 0.6; camera.position.set(px + ux * (f0 + e * 0.15) + uz * sd * 0.25, 0.98, pz + uz * (f0 + e * 0.15) - ux * sd * 0.25); camera.lookAt(n.x, 0.95 + (n.id === 'mochi' ? -0.2 : 0.1), n.z); fxLight(camera.position.x, 1.6, camera.position.z, '#ffe4c4', 3.5, 0.4); }
+      else { camera.position.set(px - ux * (1.9 - e * 0.35) * dk + uz * sd * 0.9, 1.05, pz - uz * (1.9 - e * 0.35) * dk - ux * sd * 0.9); camera.lookAt(n.x, 0.95 + (n.id === 'mochi' ? -0.2 : 0.1), n.z); } fovOvr = 40 + pt * 12; C.focus = n.m.position; C.ap = 0.005; }
   } else if (D.jijo === 'voice') { // up and over the roofs toward the peak where the medallion glints
     const e = ease((C.t - 15.5) / (C.len - 15.5)); camera.position.set(px - 2.4 - e * 0.6, 1.15 + e * 0.5, pz + 0.9 + e * 0.3); camera.lookAt(px + 9, 1.6 + e * 2.6, pz - 0.6); fovOvr = 50 + pt * 12; C.focus = null; C.ap = 0.002;
   } else { // a side view of the two of them, master and student, under the cherry tree
     const e = ease((C.t - 15.5) / (C.len - 15.5)), mx = (px + C.jx) / 2, mz = (pz + C.jz) / 2;
     camera.position.set(mx - (3.3 + e * 0.9) * dk, 1.1 + e * 0.9, mz - 0.8 - e * 0.2); camera.lookAt(mx, 1.15 + e * 0.4, mz); fovOvr = 46 + pt * 10; C.focus = null; C.ap = 0.003;
   }
-  C.fov = fovOvr; capt(C.t < 0.3 ? '' : D.lines[b][1]);
+  C.fov = fovOvr; capt(C.t < 0.3 ? '' : D.lines[homeBeat(C)][1]);
 }
 function homeEnd(C) {
-  try { cueStop(2.5); } catch (e) {}
+  WIPE.k = 0; try { cueStop(2.5); } catch (e) {}
   $('cine').classList.remove('on'); endHold = true; fovOvr = C.fov || null;
   for (const m of C.extra) if (m.parent) m.parent.remove(m); if (C.jijo && C.jijo.parent) C.jijo.parent.remove(C.jijo);
   for (const n of ENT.npcs) n.m.visible = true;
@@ -9162,7 +9344,7 @@ function win4Cam(C, dt) {
   if (t > 18) { L.rails.forEach(r => r.material.opacity = Math.max(0, 0.65 - (t - 18) * 0.3)); L.rungs.forEach(r => r.material.opacity = Math.max(0, r.material.opacity - dt * 0.4)); }
   // camera
   if (t < 3.2) { const e = ease(t / 3.2); camera.position.set(3.2 * dk, 1.0 + e * 0.6, -3.4 - e * 0.6); camera.lookAt(0, 1.6 + (1 - e) * 1.2, 1.5); fovOvr = 44; C.focus = B.m.position; C.ap = 0.005; }
-  else if (t < 6.5) { const e = ease((t - 3.2) / 3.3); camera.position.set(-1.6 + e * 0.4, 1.3, 0.2 * dk); camera.lookAt(B.x, 1.4, B.z); fovOvr = 40 + pt * 10; C.focus = B.m.position; C.ap = 0.007; }
+  else if (t < 6.5) { const e = ease((t - 3.2) / 3.3); camera.position.set(-1.6 + e * 0.4 - pt * 1.0, 1.3 + pt * 0.3, 0.2 * dk - pt * 2.6); camera.lookAt(B.x, 1.4 + pt * 0.5, B.z); fovOvr = 40 + pt * 10; C.focus = B.m.position; C.ap = 0.007; } /* (Dec 31) further back on an upright phone, so the camera is never inside Sora's robe */
   else if (t < 10.5) { const e = ease((t - 6.5) / 4); camera.position.set(4.5 * dk, 1.2 + e * 0.5, lerp(-9, -4, e)); camera.lookAt(J.position.x, 1.4, J.position.z); fovOvr = 44 + pt * 8; C.focus = J.position; C.ap = 0.005; }
   else if (t < 13.5) { const e = ease((t - 10.5) / 3); camera.position.set(lerp(6, 4, e) * dk, 1.0 + e * 3, -6 + e * 1); camera.lookAt(0, 1.5 + e * 6, 3); fovOvr = 50 + pt * 6; C.focus = null; C.ap = 0.002; }
   else if (t < 18.2) { const e = ease((t - 13.5) / 4.7); camera.position.set(-3.5 * dk, 1.2 + e * 2, -5.5); camera.lookAt(0, lerp(2.5, 26, e), 4); fovOvr = 54 + pt * 6; C.focus = null; C.ap = 0.002; }
@@ -11143,7 +11325,7 @@ function frame(now) {
   try { uiDayTick(dt); } catch (e) {}
   padPoll(dt);
   if (window.__audit) { try { window.__audit(MODE, CINE, scene, P.model, S.zone); } catch (e) {} } // test-only hook: the character check reads every scene (unset in the game)
-  { const ic = MODE === 'cine' && !!CINE && /^(intro|ch\dintro|home|win\d?|fallsIn)$/.test(CINE.kind); if (ic !== FRAME_IC) { FRAME_IC = ic; document.body.classList.toggle('incine', ic); } }
+  { const ic = MODE === 'cine' && !!CINE && /^(intro|ch\d+intro|home|win\d*|fallsIn)$/.test(CINE.kind); if (ic !== FRAME_IC) { FRAME_IC = ic; document.body.classList.toggle('incine', ic); } }
   if (!window.__pause) { try { lifeUndo(); } catch (e) {} try { pnUndo(); } catch (e) {} step(dt); try { lifeApply(dt); } catch (e) { LIFE.on = false; } try { pnApply(dt); } catch (e) { PN.off = true; } }
   if (window.__camOvr) window.__camOvr(camera, P);
   else if (MODE === 'title') titleCam(dt);
@@ -16811,7 +16993,7 @@ C7CAM.tease2 = tease2Cam; C7END.tease2 = tease2End;
 window.__gC8 = { get C8() { return C8; }, ch8Goal, startCh8, c8Bark, c8Restore, c8NagiWake, c8AllLit, heronCrash, heronGem, hitBoss8, heronRaftBark, get BOSS() { return BOSS; }, talk8, c8SkimTick };
 window.__gC7 = { get C7() { return C7; }, ch7Goal, startCh7, c7Clear, jijoOpen, bark, c7Bark, jijoBlow, jijoCast, hitBoss7, parryOpen, die, hurtPlayer, get BOSS() { return BOSS; }, STEPS };
 
-window.__g = { WAVE, WLD, TRL, FNS, fnsStar, skyMat, DAY, DIVE, STEP, NMV, hurtPlayer, FOCUS, FFX, KITE, GA, gaList, startArt, makeEnemy, ZG, camPitchSet: v => { camPitch = v; },  kageHands, soraCometStart, get SO2() { return SO; }, KEEPS, KS, storyOpen, obCageStart, obCageEnd, sgParried, sgRematch, sgGlint, efTele, efPerfect, efRematch, RES, TELE, COURAGE, courageTry, courageOpen, resStart, tutStepStart, tutShow, LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
+window.__g = { TEAM, teamTick, WAVE, WLD, TRL, FNS, fnsStar, skyMat, DAY, DIVE, STEP, NMV, hurtPlayer, FOCUS, FFX, KITE, GA, gaList, startArt, makeEnemy, ZG, camPitchSet: v => { camPitch = v; },  kageHands, soraCometStart, get SO2() { return SO; }, KEEPS, KS, storyOpen, obCageStart, obCageEnd, sgParried, sgRematch, sgGlint, efTele, efPerfect, efRematch, RES, TELE, COURAGE, courageTry, courageOpen, resStart, tutStepStart, tutShow, LOST, hintsUI, get SNF() { return SNF; }, SUNDIR, BRUSH, AURA, VISTA, PUNCH, Q, get PHONE() { return PHONE; }, camSet: (d, p, y) => { camDist = d; camPitch = p; if (y != null) camYaw = y; camManualT = 99; }, BLINK, wowLv, WOW, SHF, LAVA, WR, OBH, MWH, homeOnNow, crowCan, crowStart, homeGateStart, INK, BLOT, TRAIL, RIP, ripple, inkHit, MTW, MTW_SPOTS, mtwAt, mtwPress, mtwStoneUse, mtwEnd, MV, JUMP, AD, CAMF, anchorPick, anchorsBuild, jumpPress, airDash, startQuake, starPick, wallNormal, solidsNow, airReset, STORY, WHY, CAPW, RECAP, CMP_FINAL, capWaiting, capRelease, recapCard, recapClose, goalWhy, storyOpen, storyClose, lastTimeText, storyNow, readMs, endCine, PREV, get GW() { return GW; }, PRAC, pracSpawn, pracGone, tutReset, tutEnd, RMB, RUMBLE, rumble, rumbleTest: { hurtPlayer, startSwing, shake, startDodge, iosTick, get TICK() { return TICK; }, IOS }, TTL, LANT, save, grade, OPT, optSave, IBUF,  CUTE, cuteZoom, IDLE,  get C5() { return C5; }, get KG() { return KG; }, startCh5, festOn, swapReady, shadowSwap, setupKage, kageStarHit, kageSwapStrike, echoStart, echoGone, ch5Goal, ending5, hitBoss5, c5HotAct, twinBandGift, talk5, scrollUse, get ECALL() { return ECALL; }, RUN, CHAL, CHAL_B, chalStart, chalWin, chalOpen, chalLeave, GST, gustStart, WET, PRT, wetShake, prtStep, SNF, snfPlan, snfStart, snfGridBegin, snfGridStep, MCK, NUDGE, LDEMO, mckBuild, get fading() { return fading; }, transition, get CLM() { return CLM; }, get TRIAL() { return TRIAL; }, get MAP() { return MAP; }, mapDraw: () => mapDraw(), DAY, WX, dayApply, wxPick, LK, FLOW, get FIN() { return FIN; }, EXC, excite, finTarget, balHit, MIST: mist, get C4() { return C4; }, get SO() { return SO; }, startCh4, setupSora, starDrop, starThrow, soraStarHit, ch4Goal, dialTurn, starSealBreak, ending4, homeScene, CALM, calmNow, PH, photoEnter, photoExit, photoShot, photoSetPose, photoHide, IDLE, EAR, SPAR, CL, FANG, BTN, KEY, doCleave, hurtEnemy, makeEnemy, spawnStraw, cleaveBoss, fangReady, ctlBuild, legendBuild, PT, ptTick, ptFlush, fall, toTitle, ending2, CMP, get HN() { return HN; }, TUT, GP, INPUT, get tutStart() { return tutStart; }, get tutUpdate() { return tutUpdate; }, get legendUI() { return legendUI; }, get setMode() { return setMode; }, get ctlOpen() { return ctlOpen; }, get onPadBtn() { return onPadBtn; }, get bossPhaseTip() { return bossPhaseTip; }, get hintsUI() { return hintsUI; }, useAction, promptUI, useP, hint, toast, soundToggle, soundUI, UIDAY, uiDayTick, TVIS, TIPMIN, popoRect, hintDodge, dlgPlace, uiTaken, say, get whisper() { return whisper; }, get cmpGoal() { return cmpGoal; }, get startCh2() { return startCh2; }, get ending() { return ending; }, get setupShogun() { return setupShogun; }, get talk() { return talk; }, STORM, stormBolt, skyDawn, cineTick: (dt) => updateCamera(dt), die, LK, EP, rays, FIRE, SMOKE, applyQuality, explode, hitBoss, bossDie, get CINE2() { return CINE; }, get gtao() { return gtao; }, S, P, ENT, get Z() { return Z; }, get BOSS() { return BOSS; }, get MODE() { return MODE; }, set MODE(v) { MODE = v; }, MRG, mergeZone, mergeHero, get CINE() { return CINE; }, TEST, PRESS, loadZone, startGame, step, onFloor, solidsNow, blocked, unstick, renderer, scene, camera, hud, transition, refreshGates, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, BOAT, HOT, startCh3, setupOboro, hotAct, boatStart, get OB() { return OB; }, oboroThrow, puppetDown, cutThread, sbrUpdate, floorsNow, LOOKS, LOCK, lockToggle, lockPos, threatNow, parryCue, get C6() { return C6; }, get KZ() { return KZ; }, startCh6, sledReset, sledHop, beamTrace, mirTurn, c6Bark, kazaBell, kazaHowlBack, hitBoss6, ch6Goal, ending6, kazaCast, bellRing, kazaPhaseStart, kazaCleave, talk6, sledUse, kazaPose, kazaModel, get C6CAM() { return C6CAM; } };
 window.__g.V37 = { DSH, dshZone, get camPitch() { return camPitch; }, set camPitch(v) { camPitch = v; }, FFLY, PUD, DIG, BRK, MOON, MOOD, bark, digStart, digZone, moonCounter, moonStart, dashPetals, chapterNow, perfectDodge, get FOCUS() { return FOCUS; }, DUST, FX, get ZG() { return ZG; }, get Z() { return Z; } };
 window.__g.V47H = { zoneRayK, sweepPick, sweepBest, circK };
 window.__g.DUST = DUST; window.__g.V478 = { FURNIGHT, surfAt, get AIRF() { return AIRF; }, hitReact, groundKick, sandAt, get DUSTLIVE() { let c = 0; for (let i = 0; i < DUST.n; i++) if (DUST.life[i] > 0) c++; return c; } };
