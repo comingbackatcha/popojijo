@@ -3003,8 +3003,10 @@ function wagTick(u, dt, run) {
 function happyPose(u, x, run) {
   if (x < 0.02) return; const st = 1 - run;
   // the whole back end wiggles opposite the tail, a little bounce on the spot, ears up, mouth open
-  u.body.rotation.z += -Math.sin(EXC.ph) * 0.09 * x; u.body.position.y += Math.abs(Math.sin(EXC.ph2 * 1.6)) * 0.05 * x * st;
-  u.head.rotation.z += Math.sin(EXC.ph2) * 0.06 * x; u.head.rotation.x -= 0.08 * x * st;
+  /* Version 52.4 test (Sean: "Why does his whole body still shake"): on the title this fast wiggle and bounce (four times a second)
+     ran after every tap and every little act and read as shaking; there only the tail and the open mouth show the joy */
+  if (MODE !== 'title') { u.body.rotation.z += -Math.sin(EXC.ph) * 0.09 * x; u.body.position.y += Math.abs(Math.sin(EXC.ph2 * 1.6)) * 0.05 * x * st;
+    u.head.rotation.z += Math.sin(EXC.ph2) * 0.06 * x; u.head.rotation.x -= 0.08 * x * st; }
   if (u.mouth && x > 0.25) { u.mouth.visible = true; u.mouth.scale.set(1, Math.max(u.mouth.scale.y, 0.32 * x + Math.abs(Math.sin(T * 11)) * 0.08 * x), 1); }
   if (x > 0.8 && Math.random() < x * 0.02 && MODE !== 'photo') FX.emit( /* Version 42: fewer sparkles, so joy shows in the body, not in stickers */P.x + (Math.random() - 0.5) * 0.5, 1.6 + Math.random() * 0.3, P.z + (Math.random() - 0.5) * 0.5, 0, 0.7, 0, 0.9, 0.12, Math.random() < 0.5 ? '#ffb3c8' : '#ffe08a', 0.9);
 }
@@ -4216,6 +4218,23 @@ function idlePose(u, w, a, t, L, live, extra) {
       u.armL.rotation.x = lerp(u.armL.rotation.x, -tr * 0.8, on); u.armR.rotation.x = lerp(u.armR.rotation.x, tr * 0.8, on);
       u.body.position.y += Math.abs(Math.sin(T * 21)) * 0.05 * on; bz = 0.2 * on; hy = 0.55 * on;
       u.tail.rotation.y += Math.sin(T * 28) * 0.5 * on; mo = 0.3 * on;
+    } else if (a === 'barkwag') {
+      // Version 52.3 test: ears up, chin up, one big bark, then the whole back end wags
+      const bk = sm01(0.12, 0.3, t) * (1 - sm01(0.45, 0.8, t)), wg = sm01(0.3, 0.6, t) * (1 - sm01(L - 0.5, L - 0.1, t)) * w;
+      u.head.rotation.x -= (0.18 * bk + 0.06 * wg) * w; mo = 0.75 * bk * w; u.body.rotation.x -= 0.06 * bk * w;
+      /* Version 52.4 test (Sean: "Can't" see his tail wag): he turns a little side-on, looks back at you over his shoulder,
+         and the tail comes up high and swings wide, so the wag shows; the turn is slow and smooth so the ears don't jolt */
+      const tn = sm01(0.25, 0.75, t) * (1 - sm01(L - 0.65, L - 0.1, t)) * w;
+      const tr = (P.model && u === P.model.userData) ? 0 : 1.05 * tn; /* on the title the turn is added in titlePose, smoothed, so a second tap mid-turn never snaps him round */
+      u.tail.rotation.x -= 0.5 * wg; u.tail.rotation.y += Math.sin(T * 20) * 0.8 * wg; bz = 0; hy = -0.71 * tr + Math.sin(t * 2.4) * 0.06 * wg; /* only the tail wags fast; the body stays steady (Sean: "Why does he shake") */
+      if (t < 0.1) u.barkEar = false; if (EAR.E && bk > 0.5 && !u.barkEar) { u.barkEar = true; EAR.E.forEach(e => { if (e) e.vy = (e.vy || 0) + 0.6; }); } // one lift of the ears, not a push every frame
+    } else if (a === 'screensniff') {
+      // Version 52.3 test: leans right up to the glass, nose first, with quick little sniffs, then sits back happy
+      const ln = sm01(0.15, 0.6, t) * (1 - sm01(L - 0.6, L - 0.1, t)) * w, sn = [0.55, 1.05, 1.5].reduce((m, c) => Math.max(m, 1 - Math.min(1, Math.abs(t - c) / 0.14)), 0); /* three soft sniffs, one per sniff sound, instead of a fast jitter */
+      u.body.rotation.x += 0.2 * ln; u.body.position.y += 0.02 * ln; u.head.rotation.x -= 0.22 * ln + 0.05 * sn * sn * (3 - 2 * sn);
+      u.armL.rotation.x = lerp(u.armL.rotation.x, -0.5, ln); u.armR.rotation.x = lerp(u.armR.rotation.x, -0.5, ln);
+      u.tail.rotation.y += Math.sin(T * 18) * 0.35 * ln; hy = Math.sin(t * 1.7) * 0.08 * ln;
+      u.eyes.forEach(e => e.scale.y = lerp(e.scale.y, 1.05, ln * 0.6));
     } else if (a === 'roll') {
       // over onto the back, paws in the air, a happy wiggle, then up again
       const dn = sm01(0.1, 0.6, t) * (1 - sm01(L - 0.7, L - 0.15, t)) * w;
@@ -6391,12 +6410,22 @@ function titleBand() {
   return { yc: 1 - (top + bot) / H, fr: (bot - top) / H };
 }
 function titleCam(dt) {
+  if (TTL.sw) return swoopTick(dt);
   TTL.bandT -= dt; if (TTL.bandT <= 0 || !TTL.band) { TTL.band = titleBand() || TTL.band || { yc: 0.1, fr: 0.28 }; TTL.bandT = 0.5; }
   const B = TTL.band, tn = Math.tan(camera.fov * Math.PI / 360), fr = clamp(B.fr * 0.8, 0.15, 0.36), d = clamp(1.5 / (2 * fr * tn), 3.4, 9);
   // Version 40: a slow, wide drift around Popo with a gentle push in and out, a little lower so the sky and the lanterns frame them
-  const s = Math.sin(T * 0.07) * 0.4 + Math.sin(T * 0.023 + 1) * 0.12, a = TTL.a0 + s, ch = 1.02 + Math.sin(T * 0.11) * 0.14, pu = 1 + Math.sin(T * 0.045) * 0.07;
-  P.x = TTL.px; P.y = 0; P.z = TTL.pz; TTL.yaw += (TTL.a0 + s * 0.6 - TTL.yaw) * Math.min(1, dt * 2); P.yaw = TTL.yaw;
+  /* Version 52.4 test (Sean: "Can we also try a cinematic 360 pan view that's epic"): the camera circles all the way round Popo,
+     one slow lap about every 50 seconds, dipping low for a hero angle and rising again twice a lap, with a gentle push in and out;
+     Popo turns with it so he always faces you, and the whole village, the mountains and the sky sweep past behind him */
+  TTL.orb = ((TTL.orb || 0) + Math.min(dt, 0.05) * (Math.PI * 2 / 50)) % (Math.PI * 2);
+  const s = Math.sin(T * 0.07) * 0.12, a = TTL.a0 + TTL.orb + s, ch = 1.05 - Math.cos(TTL.orb * 2) * 0.22, pu = (1 + Math.sin(TTL.orb * 2 + 0.8) * 0.08) * (1 - 0.3 * (TTL.act === 'screensniff' ? sm01(0.2, 0.7, TTL.t) * (1 - sm01(TTL.len - 0.7, TTL.len - 0.1, TTL.t)) : 0));
+  P.x = TTL.px; P.y = 0; P.z = TTL.pz; { let dy = TTL.a0 + TTL.orb + s * 0.6 - TTL.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); TTL.yaw += dy * Math.min(1, dt * 2); TTL.yaw = Math.atan2(Math.sin(TTL.yaw), Math.cos(TTL.yaw)); } { const y0 = P.yaw; P.yaw = TTL.yaw; if (P.model) P.model.rotation.y += Math.atan2(Math.sin(P.yaw - y0), Math.cos(P.yaw - y0)); } /* the body was posed before the camera moved, so it turned one frame late; catch it up now so he doesn't jitter when frames come unevenly */ /* kept between -pi and pi so nothing downstream sees a growing angle */
   camera.position.set(P.x + Math.sin(a) * d * pu, ch, P.z + Math.cos(a) * d * pu); camera.lookAt(P.x, 0.78 - B.yc * d * pu * tn, P.z);
+  { /* Version 52.4 test pressure test: when the lap swings round so the sun is behind Popo, the sky light lifts a little so his face doesn't go dark */
+    const sx = sun.position.x - sun.target.position.x, sz = sun.position.z - sun.target.position.z, sl = Math.hypot(sx, sz) || 1;
+    const back = Math.max(0, (-Math.sin(a) * sx - Math.cos(a) * sz) / sl), bk = back * back * (3 - 2 * back);
+    if (Math.abs(hemi.intensity - (TTL.hset || 0)) > 1e-4) TTL.hbase = hemi.intensity;
+    hemi.intensity = TTL.hset = TTL.hbase * (1 + 0.8 * bk); TTL.back = bk; }
   titleFX(dt);
 }
 // Version 40: the living title: petals drifting close past the lens, sparks rising from the stone lanterns, fireflies at dusk
@@ -6414,13 +6443,18 @@ function titlePose(u, dt) {
   if (!TTL.act) { TTL.gap -= dt; if (TTL.gap <= 0) titleAct(); }
   if (TTL.act) { const t0 = TTL.t; TTL.t += dt; const at = x => t0 < x && TTL.t >= x;
     if (TTL.act === 'bow' && at(1.0)) SND('boof', { v: 0.6 }); if (TTL.act === 'tilt' && at(0.4)) SND('flutter', { v: 0.6 });
+    if (TTL.act === 'barkwag' && at(0.22)) SND('bark', { v: 0.9 }); if (TTL.act === 'screensniff') { if (at(0.55) || at(1.05) || at(1.5)) SND('sniff', { v: 0.7 }); }
     if (TTL.t >= TTL.len) { TTL.act = null; TTL.gap = 2.6 + (TTL.n % 3) * 1.2; } }
   TTL.w = TTL.act ? Math.min(1, TTL.w + dt * 3) : Math.max(0, TTL.w - dt * 7); if (TTL.act) TTL.last = TTL.act;
+  { const bw = TTL.act === 'barkwag', tg = bw && (TTL.t >= 0.25 || (TTL.tr || 0) > 0.05) ? 1.05 * (1 - sm01(TTL.len - 0.65, TTL.len - 0.1, TTL.t)) : 0;
+    TTL.tr = (TTL.tr || 0) + (tg - (TTL.tr || 0)) * Math.min(1, dt * 3.2); }
   idlePose(u, TTL.w, TTL.last, TTL.t, TTL.len, !!TTL.act);
+  if (TTL.tr > 1e-4 && P.model && u === P.model.userData) { P.model.rotation.y += TTL.tr; u.head.rotation.y -= 0.71 * TTL.tr; } // turned side-on to show the wag, head looking back at you
 }
 $('title').addEventListener('pointerdown', e => {
-  if (MODE !== 'title' || e.target.closest('button')) return; const r = popoRect(); if (!r) return; const pd = 36;
-  if (e.clientX > r.x0 - pd && e.clientX < r.x1 + pd && e.clientY > r.y0 - pd && e.clientY < r.y1 + pd) { const A = TTL_ACTS.filter(q => q[0] !== TTL.act); titleAct(A[Math.floor(Math.random() * A.length)]); excite(1, 2.4); SND('yip'); }
+  if (MODE !== 'title' || TTL.sw || e.target.closest('button')) return; const r = popoRect(); if (!r) return; const pd = 36;
+  // Version 52.3 test: a tap on Popo gets an answer: your dog's real bark and a wagging tail, and the next tap he comes right up to sniff the screen
+  if (e.clientX > r.x0 - pd && e.clientX < r.x1 + pd && e.clientY > r.y0 - pd && e.clientY < r.y1 + pd) { if (TTL.act === 'barkwag' || TTL.act === 'screensniff') { if (TTL.t < 0.9) return; } TTL.tap = (TTL.tap || 0) + 1; titleAct(['barkwag', 2.3]); /* Version 52.4 test (Sean: "I do like when I touch him he does bark and the tail wag"): every tap is the bark and wag */ excite(1, 2.4); }
 });
 // ---- the opening: dusk, smoke from Ember Peak, the lanterns lit one by one, and Popo on a rooftop who leaps down into play ----
 const ROOF = [-7, 5.82, 24], SPAWN = [0, 18], FOC1 = { x: 50, y: 14, z: -6 }, FOC2 = { x: 0, y: 1, z: 2 };
@@ -7663,6 +7697,7 @@ $('phPrevX').onclick = e => { e.stopPropagation(); $('phPrev').classList.remove(
 }
 $('bRamen').addEventListener('touchstart', e => { e.preventDefault(); wake(); eatRamen(); }, { passive: false }); $('bRamen').onclick = () => eatRamen();
 function toTitle() {
+  try { swoopEnd(); } catch (e) {}
   try { const rt = $('raceT'); if (rt) rt.classList.remove('show'); if (typeof C10 !== 'undefined' && C10 && C10.race) C10.race = null; } catch (e) {}
   try { $('cap').classList.remove('show', 'wait'); CAPW.txt = ''; } catch (e) {} // a scene's last caption never carries over to the title or the next scene
   if (typeof CHAL !== 'undefined' && CHAL && CHAL.on) chalAbort();
@@ -7709,15 +7744,44 @@ function tutResume() {
   };
   setTimeout(f, 900);
 }
-function titleLive() { return MODE === 'title' && $('title').classList.contains('show') && !FILM.hold && !(FILM.guard && performance.now() < FILM.guard); }
+function titleLive() { return MODE === 'title' && !TTL.sw && $('title').classList.contains('show') && !FILM.hold && !(FILM.guard && performance.now() < FILM.guard); }
 const START = { pending: false };
 function startSoon(cont, btn) {
   if (START.pending) return; START.pending = true; const tok = START.tok = (START.tok || 0) + 1;
   if (btn) { btn.dataset.lbl = btn.dataset.lbl || btn.textContent; btn.textContent = 'Loading\u2026'; btn.classList.add('loading'); }
   /* start once the Loading sign has painted, or after 0.15 s at most, whichever comes first; a trip back to the title cancels it */
-  let done = false; const go = () => { if (done) return; done = true; if (START.tok !== tok) return; START.pending = false; if (MODE !== 'title') return; startGame(cont); };
+  let done = false; const go = () => { if (done) return; done = true; if (START.tok !== tok) return; START.pending = false; if (MODE !== 'title') { swoopEnd(); return; } startGame(cont); swoopAfter(); };
+  /* Version 52.4 test (Sean picked "Swoop into play"): the camera sweeps round and down behind Popo first, the title fades away,
+     then a quick dip to dark hides the loading and play starts from right behind him */
+  if (swoopStart(go)) return;
   requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 150);
 }
+const SWOOP_LEN = 1.6;
+function swoopStart(go) {
+  if (MODE !== 'title' || !P.model || TTL.sw) return false;
+  const c = camera.position, a = Math.atan2(c.x - P.x, c.z - P.z), d = Math.hypot(c.x - P.x, c.z - P.z);
+  const fwd = TTL.yaw; let a1 = fwd + Math.PI; a1 = a + Math.atan2(Math.sin(a1 - a), Math.cos(a1 - a)); // round the nearer way to his back
+  TTL.sw = { t: 0, go, a0: a, a1, d0: d, h0: c.y, fwd, fired: false, dark: false }; TTL.act = null; TTL.gap = 99;
+  const ti = $('title'); ti.style.transition = 'opacity .5s ease-out'; ti.style.opacity = '0'; ti.style.pointerEvents = 'none';
+  return true;
+}
+function swoopTick(dt) {
+  const W = TTL.sw; W.t += Math.min(dt, 0.05); const s = clamp(W.t / SWOOP_LEN, 0, 1), k = s * s * (3 - 2 * s), kh = 1 - Math.pow(1 - s, 3);
+  const a = lerp(W.a0, W.a1, k), d = lerp(W.d0, 2.9, k), h = lerp(W.h0, 1.45, kh) + Math.sin(Math.PI * s) * 0.35; // a little rise in the middle of the arc, then down to his shoulder
+  P.x = TTL.px; P.z = TTL.pz; P.yaw = W.fwd;
+  camera.position.set(P.x + Math.sin(a) * d, h, P.z + Math.cos(a) * d);
+  const kl = sm01(0.5, 1, s) * 4, ux = -Math.sin(a), uz = -Math.cos(a); // look through Popo and on past him, so he stays in the middle all the way round
+  const lx = P.x + ux * kl, lz = P.z + uz * kl, ly = lerp(0.85, 1.1, k);
+  camera.lookAt(lx, ly, lz);
+  if (!W.dark && W.t >= SWOOP_LEN - 0.3) { W.dark = true; const fd = $('fade'); if (fd) { fd.style.transition = 'opacity .28s ease-in'; fd.style.opacity = '1'; } }
+  if (!W.fired && W.t >= SWOOP_LEN) { W.fired = true; setTimeout(W.go, 30); }
+  titleFX(dt);
+}
+function swoopAfter() {
+  const ti = $('title'); ti.style.transition = ''; ti.style.opacity = ''; ti.style.pointerEvents = ''; TTL.sw = null; TTL.gap = 2.2;
+  const fd = $('fade'); if (!fd) return; requestAnimationFrame(() => requestAnimationFrame(() => { fd.style.transition = 'opacity .7s ease-out'; fd.style.opacity = '0'; setTimeout(() => { if (fd.style.opacity === '0') { fd.style.transition = ''; fd.style.opacity = ''; } }, 800); }));
+}
+function swoopEnd() { if (!TTL.sw) return; TTL.sw = null; swoopAfter(); }
 function startLabels() { START.pending = false; START.tok = (START.tok || 0) + 1; for (const id of ['tCont', 'tNew']) { const b = $(id); if (b && b.dataset.lbl) { b.textContent = b.dataset.lbl; b.classList.remove('loading'); } } }
 $('tNew').onclick = () => { if (!titleLive() || START.pending || $('confirm').classList.contains('show')) return; if (loadSave()) { $('confirm').classList.add('show'); } else startSoon(false, $('tNew')); };
 $('cYes').onclick = () => { $('confirm').classList.remove('show'); if (!titleLive() || START.pending) return; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} startSoon(false, $('tNew')); };
